@@ -1,4 +1,4 @@
-﻿Program VerifySimWeather;
+Program VerifySimWeather;
 {$APPTYPE CONSOLE}
 {$STRONGLINKTYPES ON}
 {$RTTI EXPLICIT METHODS([vcPublic])}

@@ -1,3 +1,4 @@
+{$StackFrames On}
 Unit ChecklistU;
 
 Interface
@@ -44,7 +45,7 @@ Interface
 Implementation
 
  Uses
-  System.DateUtils, System.Generics.Defaults, Data.DB;
+  System.DateUtils, System.Generics.Defaults, Data.DB, AppLogU;
 
  Function ParseTime(Const UTC : String; Out Time : TDateTime) : Boolean;
   Var
@@ -152,10 +153,17 @@ Implementation
     State := Root.GetValue('checklists').ToJSON;
     If Root.GetValue('activeChecklistId') <> Nil Then
      State := State + Root.GetValue('activeChecklistId').ToJSON;
+    If (fLastState = '') And (TJSONArray(Root.GetValue('checklists')).Count = 0) Then
+     Begin
+      fLastRaw := Raw;
+      Exit;
+     End;
     If State <> fLastState Then
      Begin
       fDB.Connection.ExecSQL('insert into trip_checklists(trip,captured_utc,sim_utc,payload) values(:t,:c,:s,:p)',
       [Trip, Root.GetValue('captured_utc').Value, UTC, Raw]);
+      If fLastState = '' Then
+       Log(2, Format('Checklist recorded: trip=%d lists=%d', [Trip, TJSONArray(Root.GetValue('checklists')).Count]));
       fLastState := State;
      End;
     fLastRaw := Raw;

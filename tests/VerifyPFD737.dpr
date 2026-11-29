@@ -1,4 +1,4 @@
-﻿Program VerifyPFD737;
+Program VerifyPFD737;
 {$APPTYPE CONSOLE}
 {$STRONGLINKTYPES ON}
 {$RTTI EXPLICIT METHODS([vcPublic])}

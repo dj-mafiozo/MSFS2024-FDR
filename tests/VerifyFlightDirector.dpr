@@ -1,4 +1,4 @@
-﻿Program VerifyFlightDirector;
+Program VerifyFlightDirector;
 {$APPTYPE CONSOLE}
 {$STRONGLINKTYPES ON}
 {$RTTI EXPLICIT METHODS([vcPublic])}

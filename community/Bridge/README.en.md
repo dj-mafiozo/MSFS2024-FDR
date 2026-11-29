@@ -32,11 +32,45 @@ historical real METAR never substitute today's simulator weather for old flights
 TAF availability depends on the simulator. METAR decoding retains unknown groups.
 New weather terminology uses English fallback outside Polish where not translated.
 
-Build: python tools/build_bridge_addon.py stages the ready package in bin.
+Build: python tools/build_bridge_addon.py stages the ready package in
+`bin\Optional-Community\MSFS24-FDR-Bridge`.
 The supplied SPB was generated with the MSFS 2024 SDK. Rebuild its XML definition
 with --compiler <path-to-fspackagetool.exe> when changing the panel definition.
-HTTP/Coherent responses were tested with mocks. In-simulator operation and panel
-lifetime still require live validation; opening the toolbar panel is required.
+HTTP/Coherent responses were tested with mocks. In-simulator EFB auto-start,
+toolbar `<ingame-ui>` window chrome and live checklist/ATC payloads still require
+live validation in MSFS 2024.
+
+## Manual installation and update
+
+To install or update `MSFS24-FDR-Bridge` manually without the Setup wizard:
+
+1. Close MSFS 2024 (the simulator scans `Community` packages on startup).
+2. Locate the ready staged folder `Optional-Community\MSFS24-FDR-Bridge`:
+   - in a portable release archive: `Optional-Community\MSFS24-FDR-Bridge`
+   - in a local build tree: run `python tools/build_bridge_addon.py` and use
+     `bin\Optional-Community\MSFS24-FDR-Bridge`
+   (Do NOT copy the raw `community\Bridge` source folder directly because it lacks
+   the generated `layout.json`.)
+3. Locate your MSFS 2024 `Community` folder:
+   - Microsoft Store / Xbox App default:
+     `%LocalAppData%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\Packages\Community`
+   - Steam default:
+     `%AppData%\Microsoft Flight Simulator 2024\Packages\Community`
+   - Custom install: `<InstalledPackagesPath>\Community` (see `UserCfg.opt`).
+4. When updating an existing installation, delete the old
+   `Community\MSFS24-FDR-Bridge` folder first so obsolete files are not left behind.
+5. Copy the entire `MSFS24-FDR-Bridge` folder into `Community`, so the resulting
+   folder `Community\MSFS24-FDR-Bridge` contains:
+   - `manifest.json`
+   - `layout.json`
+   - `InGamePanels\InGamePanel_FDRBridge.spb`
+   - `html_ui\efb_ui\efb_apps\FDRBridge\` (`FDRBridge.js`, `FDRBridge.css`, `icon.svg`)
+   - `html_ui\InGamePanels\FDRBridge\` (`FDRBridge.html`, `FDRBridge.css`, `FDRBridge.js`,
+     `weather-config.js`, `weather-bridge.js`, `atc-bridge.js`, `checklist-bridge.js`)
+   - `html_ui\icons\toolbar\ICON_TOOLBAR_FDR_BRIDGE.svg`
+6. Start MSFS 2024. The background EFB host loads automatically during flight;
+   you do not need to open the toolbar panel unless you want to inspect status or
+   use the fallback mode. Do not copy `MSFS2024-FDR.exe` into `Community`.
 
 Native ATC: the same panel now registers JS_LISTENER_ATC and posts ATCDialogLine
 events to /atc/messages. Known string/object text fields are extracted; the raw
@@ -51,15 +85,18 @@ for that connection. The native listener payload still needs in-simulator valida
 
 ## Read-only native checklists
 
-The bridge registers `JS_LISTENER_CHECKLIST` and receives `ChecklistWholeData`,
-`ChecklistCompletion` and `ChecklistEvaluation` through Coherent, matching the native
-MSFS 2024 checklist service. It never sends checklist control events.
+The bridge registers `JS_LISTENER_CHECKLIST` and reads checklists through the
+MSFS 2024 EFB pull API (`GET_CHECKLIST_GROUPS` and `GET_CHECKLIST_PAGE`,
+including nested checkpoint blocks via `aChildren`) while keeping compatibility
+with legacy Coherent `ChecklistWholeData`, `ChecklistCompletion` and
+`ChecklistEvaluation` events. It never sends checklist control events.
 The normalized schema-1 snapshot is posted to the loopback `/checklists/state`
 endpoint. Only changed states are stored in `trip_checklists` with recording time.
 The Checklists tab provides a dropdown and a read-only checklist; unknown completion
 is distinct from an explicitly unchecked item. Seeking restores historical state.
-Native names are supplied by the simulator; proprietary add-on checklists may not
-be exposed. Payload shapes are covered by fixtures; a live simulator session is
-still required to verify every aircraft's checklist payload.
+Native names are supplied by the simulator; proprietary add-on checklists that do
+not expose MSFS checklist XML may not be available. Payload shapes are covered by
+fixtures; a live simulator session is still required to verify every aircraft's
+checklist payload.
 
 SDK: https://docs.flightsimulator.com/msfs2024/retail/programming-apis/javascript/coherent-listeners/js_listener_checklist/

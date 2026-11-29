@@ -1,4 +1,4 @@
-﻿{$StackFrames On}
+{$StackFrames On}
 Unit FlightDatabaseU;
 
 Interface

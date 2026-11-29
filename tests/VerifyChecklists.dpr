@@ -60,6 +60,14 @@ Procedure TChecklistTests.RecordingAndReplay;
    Recorder := TChecklistRecorder.Create(DB);
    Replay   := TChecklistReplay.Create;
    HTTP     := THTTPClient.Create;
+   Body     := TStringStream.Create('{"schema":1,"captured_utc":"' + DateToISO8601(TTimeZone.Local.ToUniversalTime(Now), True) + '","checklists":[]}', TEncoding.UTF8);
+   Try
+    Assert.AreEqual(202, HTTP.Post('http://127.0.0.1:' + IntToStr(Bridge.Port) + '/checklists/state', Body).StatusCode);
+   Finally
+    Body.Free;
+   End;
+   Recorder.Tick(Bridge, Trip, '2026-11-24T11:59:58Z', True);
+   Assert.AreEqual(0, Integer(DB.Connection.ExecSQLScalar('select count(*) from trip_checklists')), 'Initial empty checklist snapshot is not stored');
    Send(False);
    Recorder.Tick(Bridge, Trip, '2026-11-24T12:00:00Z', False);
    Assert.AreEqual(0, Integer(DB.Connection.ExecSQLScalar('select count(*) from trip_checklists')));
@@ -172,6 +180,23 @@ Procedure TChecklistTests.ListenerNormalization;
    Assert.IsTrue(Pos('"checked":null', Root.GetValue('aircraftChanged').ToJSON) > 0, 'Aircraft change clears old completion');
    Snapshot := TJSONObject(Root.GetValue('cleared'));
    Assert.AreEqual('[]', Snapshot.GetValue('checklists').ToJSON);
+   Assert.IsTrue(Pos('GET_CHECKLIST_GROUPS', Root.GetValue('coherentCalls').ToJSON) > 0, 'MSFS 2024 pull API requests checklist groups');
+   Assert.IsTrue(Pos('GET_CHECKLIST_PAGE', Root.GetValue('coherentCalls').ToJSON) > 0, 'MSFS 2024 pull API requests checklist pages');
+   Assert.AreEqual('[]', Root.GetValue('coherentTriggers').ToJSON, 'No Coherent checklist control triggers');
+   Snapshot := TJSONObject(Root.GetValue('msfs24Initial'));
+   Assert.IsTrue(ValidChecklistSnapshot(Snapshot), 'MSFS 2024 groups snapshot validates');
+   Lists := TJSONArray(Snapshot.GetValue('checklists'));
+   Assert.AreEqual(2, Lists.Count, 'Normal and abnormal groups included');
+   Rows := TJSONArray(TJSONObject(Lists.Items[0]).GetValue('items'));
+   Assert.AreEqual(2, Rows.Count, 'Nested aChildren checkpoint block flattened');
+   Assert.AreEqual('false', TJSONObject(Rows.Items[0]).GetValue('checked').Value);
+   Assert.IsTrue(Pos('[Fuel] Fuel pumps', TJSONObject(Rows.Items[1]).GetValue('text').Value) > 0, 'Block title preserved for nested checkpoint');
+   Assert.IsTrue(Pos('Abnormal: ENGINE FIRE', TJSONObject(Lists.Items[1]).GetValue('name').Value) > 0, 'Abnormal group prefixed');
+   Snapshot := TJSONObject(Root.GetValue('msfs24Checked'));
+   Assert.IsTrue(ValidChecklistSnapshot(Snapshot), 'Updated MSFS 2024 snapshot validates');
+   Lists := TJSONArray(Snapshot.GetValue('checklists'));
+   Rows  := TJSONArray(TJSONObject(Lists.Items[0]).GetValue('items'));
+   Assert.AreEqual('true', TJSONObject(Rows.Items[0]).GetValue('checked').Value, 'Manual check reflected on next refresh');
   Finally
    Value.Free;
   End;

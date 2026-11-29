@@ -1,8 +1,12 @@
-﻿# Historia zmian
+# Historia zmian
 
 Historia zaczyna się od initial Preview, następnie obejmuje wydania `0.1.0`, `0.1.1` i kolejne. Zmiany są grupowane według wersji wydania `Major.Minor.Release`. Kolejne buildy uzupełniają wpis tego samego wydania; nie mają osobnych sekcji ani oznaczeń w tej historii.
 
 ## 0.1.1
+
+- Naprawiono zczytywanie natywnych checklist MSFS 2024 w `MSFS24-FDR-Bridge`: dodano obsługę nowego protokołu EFB (`GET_CHECKLIST_GROUPS` i `GET_CHECKLIST_PAGE` wraz z zagnieżdżonymi blokami `aChildren`) przy zachowaniu zgodności ze starszymi zdarzeniami Coherent oraz pomijaniu początkowych pustych snapshotów.
+
+- Poprawiono wykrywanie zakończenia lotu i powrotu do menu wyboru lotu (`Esc > Zakończ lot`) w MSFS 2024 na podstawie `CAMERA STATE` z debounce (ochrona przed krótkim mignięciem stanu menu po wznowieniu lotu oraz brak rozdzielania lotu w menu pauzy `Esc`), jednocześnie blokując powstawanie pustych nagrań w menu i na ekranach ładowania.
 
 - Poprawiono orientację obu osi Flight Directora (pitch i bank) na PFD B38M oraz A320.
 

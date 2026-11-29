@@ -76,7 +76,7 @@ Procedure TVerifySimulatorVersionTests.Regression;
    Sim.Poll;
    Check(Sim.Connected And Sim.SimulatorSupported And (Sim.UnsupportedSimulator = ''), 'MSFS24 reconnect clears rejection');
    Check(Pos('SunRise 12.2', Sim.SimulatorVersion) = 1, 'Application version decoded independently of SimConnect DLL');
-   Check((Count(0) = 3) And (Count(1) = 1), 'Bootstrap only after supported OPEN');
+   Check((Count(0) = 4) And (Count(1) = 1), 'Bootstrap only after supported OPEN');
    Event(1, 1, '');
    Event(9, 0, 'test.cfg');
    Event(7, 0, '');

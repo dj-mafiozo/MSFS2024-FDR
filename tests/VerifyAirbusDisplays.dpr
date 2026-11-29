@@ -1,4 +1,4 @@
-﻿Program VerifyAirbusDisplays;
+Program VerifyAirbusDisplays;
 {$APPTYPE CONSOLE}
 {$STRONGLINKTYPES ON}
 {$RTTI EXPLICIT METHODS([vcPublic])}

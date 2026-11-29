@@ -1,6 +1,11 @@
-﻿# Testy MSFS Flight Data Recorder — Delphi VCL
+# Testy MSFS Flight Data Recorder — Delphi VCL
 
 [Polski](Testy.md) | [English](Testy.en.md) | [Deutsch](Testy.de.md) | [Español](Testy.es.md)
+
+## Checklisty MSFS 2024 (`GET_CHECKLIST_GROUPS`/`GET_CHECKLIST_PAGE`) i wykrywanie końca lotu (`CAMERA STATE`)
+
+- `VerifyChecklists` (w tym `ChecklistBridgeFixture.js` i `node --check`) — PASS: odczyt checklist w nowym protokole MSFS 2024 EFB (`GET_CHECKLIST_GROUPS` i `GET_CHECKLIST_PAGE` na `JS_LISTENER_CHECKLIST`), spłaszczanie zagnieżdżonych bloków `aChildren` (`bIsActualCheckpoint: false`), prefiksowanie grup `ID_ABNORMAL`/`ID_EMERGENCY`, aktualizacja `bIsChecked`, brak wywołań sterujących (`CHECKLIST_*`), pomijanie początkowego pustego snapshotu oraz zachowana kompatybilność z dotychczasowymi zdarzeniami `ChecklistWholeData`/`ChecklistCompletion`/`ChecklistEvaluation`. Test na atrapie Node/DUnitX; wymaga jeszcze weryfikacji na żywo w MSFS 2024 (w tym dla samolotów z natywnymi checklistami XML i dodatków z własnym EFB).
+- `VerifySession`, `VerifySubscriptions`, `VerifySimulatorVersion`, `VerifyProcedureRoute`, `VerifyReplayExtras`, `VerifySimWeather`, `VerifyNativeATC`, `VerifyBridgeInstall`, `VerifyRecorderWorker`, `VerifyRecordingWorker`, `VerifyRecordingFiles`, `VerifyAppStorage`, `VerifySimBacklog` — PASS (14/14 zestawów DUnitX, 0 błędów, 0 wycieków): subskrypcja `CAMERA STATE` w bootstrapie (`Def=10`), blokada fałszywych nagrań na World Map (`12`), w menu głównym (`32`) i ekranach ładowania (`36`) mimo buforowanego `CustomFlight.FLT` i `AircraftLoaded`, zachowanie ciągłości lotu na menu pauzy `Esc` (`35`) i przy krótkim mignięciu `32` po Resume, oraz zamknięcie nagrania po powrocie do wyboru lotu / menu po upływie debounce. Testy na atrapie `MockLifecycleSim.dll` i syntetycznej telemetrii; zachowanie przejść `CAMERA STATE` podczas prawdziwego `Esc > Zakończ lot` w MSFS 2024 wymaga potwierdzenia na żywo.
 
 ## Flight Director, MSFS24-FDR-Bridge (EFB + toolbar) i poprawki projektu
 

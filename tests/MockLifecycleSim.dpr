@@ -18,6 +18,7 @@ Var
  Title       : AnsiString;
  Kind        : Integer;
  Engines     : Integer;
+ CameraState : Integer = 2;
  CancelCount : Integer;
  ClearCount  : Integer;
  Calls       : Integer;
@@ -71,6 +72,11 @@ Procedure MockAircraft(n : PAnsiChar; k, e : Integer); Stdcall;
   Title   := AnsiString(n);
   Kind    := k;
   Engines := e;
+ End;
+
+Procedure MockCamera(State : Integer); Stdcall;
+ Begin
+  CameraState := State;
  End;
 
 Procedure MockEvent(ID, Value : DWORD; Path : PAnsiChar); Stdcall;
@@ -146,7 +152,9 @@ Procedure Emit(r, d : DWORD);
       If f.Name = 'ENGINE TYPE' Then
        v := Kind
       Else If f.Name = 'NUMBER OF ENGINES' Then
-       v := Engines;
+       v := Engines
+      Else If f.Name = 'CAMERA STATE' Then
+       v := CameraState;
       Move(v, b[At], 8);
      End
     Else If f.Name = 'TITLE' Then
@@ -323,7 +331,7 @@ Function SimConnect_SubscribeToFlowEvent(h : THandle) : HRESULT; Stdcall;
  End;
 
 Exports
- MockSimulator, MockOpen, SimConnect_SubscribeToFlowEvent, SimConnect_AddToFacilityDefinition, SimConnect_RequestFacilityData, MockState, SimConnect_RequestSystemState, MockAircraft, MockEvent, MockBasic, MockFull, MockCount, MockHas, SimConnect_Open, SimConnect_Close,
+ MockSimulator, MockOpen, SimConnect_SubscribeToFlowEvent, SimConnect_AddToFacilityDefinition, SimConnect_RequestFacilityData, MockState, SimConnect_RequestSystemState, MockAircraft, MockCamera, MockEvent, MockBasic, MockFull, MockCount, MockHas, SimConnect_Open, SimConnect_Close,
  SimConnect_AddToDataDefinition, SimConnect_ClearDataDefinition, SimConnect_RequestDataOnSimObject,
  SimConnect_GetNextDispatch, SimConnect_SubscribeToSystemEvent, SimConnect_MapClientEventToSimEvent,
  SimConnect_AddClientEventToNotificationGroup, SimConnect_SetNotificationGroupPriority, SimConnect_CallDispatch;

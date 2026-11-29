@@ -15,6 +15,7 @@ Var
  i      : Integer;
  First  : Integer;
  Second : Integer;
+ Third  : Integer;
 
 Procedure Check(b : Boolean; Const m : String);
  Begin
@@ -120,10 +121,41 @@ Procedure TVerifySessionTests.Regression;
    Check(r.Trip = 0, 'Legacy main-menu FLT ends session');
    Sample(8);
    Check(r.Trip = 0, 'Menu cannot start a recording');
-   Check(DB.Connection.ExecSQLScalar('select count(*) from trips') = 2, 'One trip per session');
+   // MSFS 2024 menu, loading and Escape -> End Flight transitions via CAMERA STATE.
+   r.Sim.MenuEndDebounceMS := 40;
+   r.Sim.ApplyCameraState(12);
+   r.Sim.ApplyFlow(2, 'CustomFlight.FLT');
+   Sample(9);
+   Check(r.Trip = 0, 'World Map camera blocks recording on cached CustomFlight.FLT');
+   r.Sim.ApplyCameraState(36);
+   r.Sim.ApplyFlow(2, 'CustomFlight.FLT');
+   Sample(10);
+   Check(r.Trip = 0, 'Loading screen camera delays recording start');
+   r.Sim.ApplyCameraState(2);
+   Sample(11);
+   Third := r.Trip;
+   Check((Third > 0) And (Third <> Second), 'Entering cockpit starts new recording');
+   r.Sim.ApplyCameraState(35);
+   Sample(12);
+   Check(r.Trip = Third, 'Escape pause menu keeps recording open');
+   r.Sim.ApplyCameraState(32);
+   r.Sim.ApplyCameraState(2);
+   Sleep(60);
+   r.Sim.Poll;
+   Check(r.Trip = Third, 'Transient Main Menu flash on Resume does not end recording');
+   r.Sim.ApplyCameraState(35);
+   r.Sim.ApplyCameraState(12);
+   Check(r.Trip = Third, 'Debounce holds before confirming menu exit');
+   Sleep(60);
+   r.Sim.Poll;
+   Check((r.Trip = 0) And r.Sim.FlightEnded, 'Returning to flight selection (Esc -> End Flight) ends recording');
+   Sample(13);
+   Check(r.Trip = 0, 'Stale samples in menu do not restart recording');
+   Check(DB.Connection.ExecSQLScalar('select count(*) from trips') = 3, 'One trip per session');
    Check(DB.Connection.ExecSQLScalar('select count(*) from trip_data where trip=:t', [First]) >= 5, 'Preflight and shutdown telemetry recorded');
    DB.DeleteTrip(First);
    DB.DeleteTrip(Second);
+   DB.DeleteTrip(Third);
   Finally
    r.Free;
    DB.Free;

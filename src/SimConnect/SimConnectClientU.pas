@@ -31,6 +31,9 @@ Interface
      fSessionReady     : Boolean;
      fFlightStarted    : Boolean;
      fEndObserved      : Boolean;
+     fCameraState      : Integer;
+     fMenuSinceTick    : UInt64;
+     fWasInMenu        : Boolean;
      fDLL              : String;
      fClear            : Function(h : THandle; ID : DWORD) : HRESULT; Stdcall;
      fGetNext          : Function(h : THandle; Var p : Pointer; Var Size : DWORD) : HRESULT; Stdcall;
@@ -64,18 +67,20 @@ Interface
      fGroup            : Function(h : THandle; g, ID : DWORD; Mask : BOOL) : HRESULT; Stdcall;
      fPriority         : Function(h : THandle; g, p : DWORD) : HRESULT; Stdcall;
      Procedure InitializeSession;
-     Procedure ReadSimulatorVersion(p : Pointer; Size : DWORD);
+     Procedure ReadSimulatorVersion   (p : Pointer; Size : DWORD);
      Procedure RefreshIdentity;
      Procedure StopTelemetry;
      Procedure ConfigureTelemetry;
-     Procedure Bootstrap           (p : Pointer; Size : DWORD);
-     Function  MatchesIdentity     (Const Data : TBytes) : Boolean;
-     Procedure QueueTelemetry      (p : Pointer);
-     Procedure DeliverTelemetry    (Const Data : TBytes);
+     Procedure CheckMenuEnd;
+     Function  EffectiveMenuDebounceMS(State : Integer)     : UInt64;
+     Procedure Bootstrap              (p : Pointer; Size : DWORD);
+     Function  MatchesIdentity        (Const Data : TBytes) : Boolean;
+     Procedure QueueTelemetry         (p : Pointer);
+     Procedure DeliverTelemetry       (Const Data : TBytes);
      Procedure FlushTelemetry;
-     Procedure Track               (Const Context : String);
-     Procedure Check               (HR : HRESULT);
-     Procedure Receive             (p : Pointer; Size : DWORD);
+     Procedure Track                  (Const Context : String);
+     Procedure Check                  (HR : HRESULT);
+     Procedure Receive                (p : Pointer; Size : DWORD);
     Public
      SimulatorSupported   : Boolean;
      SimulatorVersion     : String;
@@ -93,11 +98,15 @@ Interface
      FlightEnded          : Boolean;
      FlightLoading        : Boolean;
      fLoadedFlight        : String;
+     MenuEndDebounceMS    : DWORD;
      OnSample             : TSampleEvent;
      OnCockpit            : TCockpitEvent;
      OnPacket             : TPacketEvent;
-     Procedure ApplyFlow     (Event : DWORD; Const Path : String);
-     Procedure TrackAuxiliary(Const Context : String);
+     Procedure ApplyFlow       (Event : DWORD; Const Path : String);
+     Procedure ApplyCameraState(State : Integer);
+     Function  CameraBlocksStart : Boolean;
+     Procedure TrackAuxiliary  (Const Context : String);
+     Property CameraState   : Integer Read fCameraState;
      Property FlightStarted : Boolean Read fFlightStarted;
      Property Handle        : THandle Read fHandle;
      Function    FunctionAddress(Const Name : AnsiString) : Pointer;
@@ -113,6 +122,29 @@ Interface
    End;
 
  Implementation
+
+  Function IsMenuCameraState(State : Integer) : Boolean;
+   Begin
+    // MSFS 2024 World Map (12), Hangar/Menu RTC (13, 14, 15, 21), Main Menu (32).
+    Result := (State = 12) Or (State = 13) Or (State = 14) Or (State = 15) Or (State = 21) Or (State = 32);
+   End;
+
+  Function IsLoadingCameraState(State : Integer) : Boolean;
+   Begin
+    // MSFS 2024 waiting / transitional / flight-start loading camera states.
+    Result := (State = 11) Or (State = 29) Or (State = 30) Or (State = 36);
+   End;
+
+  Function IsEscMenuCameraState(State : Integer) : Boolean;
+   Begin
+    // MSFS 2024 in-flight Escape / Briefing pause menu (Resume / Restart / End Flight).
+    Result := State = 35;
+   End;
+
+  Function IsFlightCameraState(State : Integer) : Boolean;
+   Begin
+    Result := (State >= 2) And Not IsMenuCameraState(State) And Not IsLoadingCameraState(State) And Not IsEscMenuCameraState(State);
+   End;
 
   Procedure SimCallback(p : Pointer; Size : DWORD; Context : Pointer); Stdcall;
    Begin
@@ -132,10 +164,12 @@ Interface
    i : Integer;
   Begin
    Inherited;
-   fPackets := TDictionary<DWORD, String>.Create;
-   Sample   := TFlightSample.Create;
-   fEdges   := TList<TBytes>.Create;
-   For i    := 0 To FieldCount - 1 Do
+   fCameraState      := -1;
+   MenuEndDebounceMS := 1500;
+   fPackets          := TDictionary<DWORD, String>.Create;
+   Sample            := TFlightSample.Create;
+   fEdges            := TList<TBytes>.Create;
+   For i             := 0 To FieldCount - 1 Do
     If SimFields[i].Name = 'sim_on_ground' Then
      fGroundOffset := SimFields[i].Offset;
   End;
@@ -210,13 +244,88 @@ Interface
    FreeAndNil(Sample.GSXData);
   End;
 
+ Function TSimConnectClient.CameraBlocksStart : Boolean;
+  Begin
+   Result := IsMenuCameraState(fCameraState) Or IsLoadingCameraState(fCameraState) Or IsEscMenuCameraState(fCameraState);
+  End;
+
+ Function TSimConnectClient.EffectiveMenuDebounceMS(State : Integer) : UInt64;
+  Begin
+   Result := MenuEndDebounceMS;
+   // MSFS 2024 can briefly flash CAMERA STATE=32 when resuming from the Escape menu.
+   If (State = 32) And (Result >= 1500) Then
+    Result := 2500;
+  End;
+
+ Procedure TSimConnectClient.CheckMenuEnd;
+  Begin
+   If (fMenuSinceTick = 0) Or Not IsMenuCameraState(fCameraState) Then
+    Exit;
+   If Not(fFlightStarted Or TelemetryActive Or fSessionReady) Then
+    Begin
+     fMenuSinceTick := 0;
+     Exit;
+    End;
+   If GetTickCount64 - fMenuSinceTick >= EffectiveMenuDebounceMS(fCameraState) Then
+    Begin
+     fMenuSinceTick := 0;
+     ApplyFlow(9, 'MENU');
+    End;
+  End;
+
+ Procedure TSimConnectClient.ApplyCameraState(State : Integer);
+  Begin
+   If State < 0 Then
+    Exit;
+   If State <> fCameraState Then
+    Begin
+     Log(2, Format('Camera state: %d -> %d', [fCameraState, State]));
+     fCameraState := State;
+    End;
+   If IsMenuCameraState(State) Then
+    Begin
+     fWasInMenu := True;
+     If fFlightStarted Or TelemetryActive Or fSessionReady Then
+      Begin
+       If fMenuSinceTick = 0 Then
+        fMenuSinceTick := GetTickCount64;
+       CheckMenuEnd;
+      End
+     Else
+      Begin
+       fMenuSinceTick := 0;
+       fSessionReady  := False;
+       fFlightStarted := False;
+       FlightEnded    := True;
+       StopTelemetry;
+      End;
+    End
+   Else If IsLoadingCameraState(State) Or IsEscMenuCameraState(State) Then
+    fMenuSinceTick := 0
+   Else If IsFlightCameraState(State) Then
+    Begin
+     fMenuSinceTick := 0;
+     If fWasInMenu Then
+      Begin
+       fWasInMenu := False;
+       If Not Assigned(fFlow) And Running And Not FlightLoading And (fIdentityTitle <> '') Then
+        Begin
+         FlightEnded    := False;
+         fEndObserved   := False;
+         fSessionReady  := True;
+         fFlightStarted := True;
+        End;
+      End;
+    End;
+  End;
+
  Procedure TSimConnectClient.ConfigureTelemetry;
   Var
    i : Integer;
    n : AnsiString;
    u : AnsiString;
   Begin
-   If TelemetryActive Or (fHandle = 0) Or Not Connected Or Not SimulatorSupported Or Not Running Or FlightEnded Or FlightLoading Or Not fSessionReady Or Not fIdentityFresh Or (fIdentityTitle = '') Then
+   If TelemetryActive Or (fHandle = 0) Or Not Connected Or Not SimulatorSupported Or Not Running Or FlightEnded Or FlightLoading Or CameraBlocksStart Or Not fSessionReady Or Not fIdentityFresh Or (fIdentityTitle = '') Then
     Exit;
    Inc(fGeneration);
    fFullRequest := fGeneration;
@@ -292,6 +401,8 @@ Interface
    Offset  : Integer;
    Need    : Integer;
    v       : Double;
+   CamVal  : Double;
+   Cam     : Integer;
    Title   : String;
    Kind    : Integer;
    Engines : Integer;
@@ -300,8 +411,14 @@ Interface
    Need  := 0;
    For i := 0 To High(fBasicFields) Do
     Inc(Need, SimFields[fBasicFields[i]].Size);
-   If Size < DWORD(Need) Then
+   If Size < DWORD(Need + 8) Then
     Exit;
+   Move(PByte(NativeUInt(p) + NativeUInt(Need))^, CamVal, 8);
+   Cam := -1;
+   If Not IsNan(CamVal) And Not IsInfinite(CamVal) And (CamVal >= 0) And (CamVal <= 1024) Then
+    Cam := Round(CamVal);
+   If Cam >= 0 Then
+    ApplyCameraState(Cam);
    Title   := '';
    Kind    := -1;
    Engines := -1;
@@ -336,13 +453,15 @@ Interface
    If (fIdentityTitle <> Title) Or (fIdentityType <> Kind) Or (fIdentityEngines <> Engines) Then
     Begin
      StopTelemetry;
-     If (fIdentityTitle <> '') And Assigned(OnCockpit) Then
+     If (fIdentityTitle <> '') And Not IsMenuCameraState(fCameraState) And Assigned(OnCockpit) Then
       OnCockpit(Self, 'FLIGHT_ENDED');
     End;
    fIdentityTitle   := Title;
    fIdentityType    := Kind;
    fIdentityEngines := Engines;
    fIdentityFresh   := True;
+   If IsFlightCameraState(fCameraState) And fWasInMenu Then
+    ApplyCameraState(fCameraState);
    ConfigureTelemetry;
   End;
 
@@ -411,6 +530,8 @@ Interface
        Check(fAdd(fHandle, 10, PAnsiChar(n), PAnsiChar(u), SimFields[i].DataType, 0, $FFFFFFFF));
       Track('identity definition: ' + String(n));
      End;
+   Check(fAdd(fHandle, 10, 'CAMERA STATE', 'Enum', 4, 0, $FFFFFFFF));
+   Track('identity definition: CAMERA STATE');
    fBasicRequest := 10;
    fGeneration   := 1000;
    Check(fRequest(fHandle, fBasicRequest, 10, 0, 4, 0, 0, 0, 0));
@@ -491,6 +612,9 @@ Interface
    fSessionReady  := False;
    fFlightStarted := False;
    fIdentityFresh := False;
+   fCameraState   := -1;
+   fMenuSinceTick := 0;
+   fWasInMenu     := False;
    AircraftPath   := '';
    FreeAndNil(fGSX);
    FreeAndNil(Sample.GSXData);
@@ -593,12 +717,12 @@ Interface
         fPlanRefresh := True;
         If Assigned(fState) Then
          fState(fHandle, 505, 'FlightLoaded')
-        Else
+        Else If Not IsMenuCameraState(fCameraState) Then
          Begin
           fSessionReady := True;
           fEndObserved  := False;
          End;
-        If fSessionReady Then
+        If fSessionReady And Not IsMenuCameraState(fCameraState) Then
          Begin
           FlightLoading := False;
           FlightEnded   := False;
@@ -644,10 +768,10 @@ Interface
           If Context <> '' Then
            Begin
             StopTelemetry;
-            If Assigned(OnCockpit) Then
+            If Not IsMenuCameraState(fCameraState) And Assigned(OnCockpit) Then
              OnCockpit(Self, 'FLIGHT_ENDED');
             AircraftPath  := Context;
-            fSessionReady := Pos('MAINMENU', UpperCase(Context)) = 0;
+            fSessionReady := (Pos('MAINMENU', UpperCase(Context)) = 0) And Not IsMenuCameraState(fCameraState);
             FlightEnded   := Not fSessionReady;
             fEndObserved  := Not fSessionReady;
             RefreshIdentity;
@@ -703,7 +827,7 @@ Interface
           Context := UTF8ToString(UTF8String(PathBytes));
           If (Req = 505) And (Context <> '') Then
            Begin
-            If Pos('MAINMENU.FLT', UpperCase(Context)) > 0 Then
+            If (Pos('MAINMENU.FLT', UpperCase(Context)) > 0) Or IsMenuCameraState(fCameraState) Then
              ApplyFlow(9, Context)
             Else
              Begin
@@ -716,10 +840,15 @@ Interface
            End;
           If (Context <> '') And (Context <> fLoadedFlight) Then
            Begin
-            If fLoadedFlight <> '' Then
-             ApplyFlow(1, '');
-            fLoadedFlight := Context;
-            ApplyFlow(2, Context);
+            If IsMenuCameraState(fCameraState) Then
+             fLoadedFlight := Context
+            Else
+             Begin
+              If fLoadedFlight <> '' Then
+               ApplyFlow(1, '');
+              fLoadedFlight := Context;
+              ApplyFlow(2, Context);
+             End;
            End;
          End;
         If Req = 501 Then
@@ -752,7 +881,7 @@ Interface
       Move(PByte(NativeUInt(p) + 20)^, Def, 4);
       Move(PByte(NativeUInt(p) + 24)^, Flags, 4);
       Move(PByte(NativeUInt(p) + 36)^, Count, 4);
-      If (Req = fBasicRequest) And (Def = 10) And (Flags = 0) And (Count = DWORD(Length(fBasicFields))) Then
+      If (Req = fBasicRequest) And (Def = 10) And (Flags = 0) And (Count = DWORD(Length(fBasicFields) + 1)) Then
        Begin
         Bootstrap(Pointer(NativeUInt(p) + 40), Size - 40);
         Exit;
@@ -876,6 +1005,7 @@ Interface
      fSessionReady  := False;
      fIdentityFresh := False;
      fEndObserved   := True;
+     fMenuSinceTick := 0;
     End;
    Log(2, Format('Flight flow: event=%d path=%s', [Event, Path]));
    If Event In [1, 9, 15, 16] Then
@@ -889,6 +1019,14 @@ Interface
      End;
     2 :
      Begin
+      If IsMenuCameraState(fCameraState) Then
+       Begin
+        FlightLoading  := False;
+        FlightEnded    := True;
+        fSessionReady  := False;
+        fFlightStarted := False;
+        Exit;
+       End;
       FlightLoading := False;
       FlightEnded   := False;
       fSessionReady := True;
@@ -948,6 +1086,7 @@ Interface
    Finally
     fDeferSamples := False;
    End;
+   CheckMenuEnd;
    ConfigureTelemetry;
    If fGSX <> Nil Then
     If Connected And Running And TelemetryActive And Not Paused Then

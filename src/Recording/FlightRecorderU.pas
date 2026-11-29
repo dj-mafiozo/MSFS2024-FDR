@@ -142,7 +142,7 @@ Implementation
   Var
    Task : TFacilityTask;
   Begin
-   If (Trip <> 0) Or Not Sim.Connected Or Not Sim.SimulatorSupported Or Not Sim.Running Or Sim.FlightEnded Or Sim.FlightLoading Then
+   If (Trip <> 0) Or Not Sim.Connected Or Not Sim.SimulatorSupported Or Not Sim.Running Or Sim.FlightEnded Or Sim.FlightLoading Or Sim.CameraBlocksStart Then
     Exit;
    Trip      := fDB.StartTrip(Sim.Sample, IntervalMS);
    fPlanNext := 0;
@@ -222,7 +222,7 @@ Implementation
      fPreflightNext := GetTickCount64 + UInt64(Max(1, IntervalMS));
     End;
    Ground := s.N('sim_on_ground') <> 0;
-   If Enabled And Sim.FlightStarted And (Trip = 0) Then
+   If Enabled And Sim.FlightStarted And Not Sim.CameraBlocksStart And (Trip = 0) Then
     Start;
 
    If Trip > 0 Then

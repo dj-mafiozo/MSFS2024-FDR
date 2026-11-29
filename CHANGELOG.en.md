@@ -1,8 +1,12 @@
-﻿# Changelog
+# Changelog
 
 The history starts with the initial Preview, followed by releases **0.1.0**, **0.1.1** and later versions. Changes are grouped by release; individual build numbers are not listed.
 
 ## 0.1.1
+
+- Fixed MSFS 2024 native checklist capture in `MSFS24-FDR-Bridge`: added support for the MSFS 2024 EFB pull protocol (`GET_CHECKLIST_GROUPS` and `GET_CHECKLIST_PAGE`, including nested `aChildren` blocks) alongside legacy Coherent checklist events, and skipped storing initial empty snapshots.
+
+- Improved end-of-flight and return-to-flight-selection (`Esc > End Flight`) detection in MSFS 2024 using debounced `CAMERA STATE` monitoring (preserving pause/Escape continuity and ignoring transient Resume flashes) while blocking empty recordings in menus and loading screens.
 
 - Fixed inverted Flight Director pitch and bank axes on both B38M and A320 PFDs.
 
