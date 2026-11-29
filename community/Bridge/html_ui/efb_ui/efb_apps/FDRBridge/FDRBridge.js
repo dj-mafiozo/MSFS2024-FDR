@@ -50,10 +50,13 @@ async function startBackgroundBridge() {
   try {
     await loadScript(PANEL_BASE + 'weather-config.js');
     await loadScript(PANEL_BASE + 'weather-bridge.js');
+    await loadScript(PANEL_BASE + 'route-bridge.js');
     await loadScript(PANEL_BASE + 'atc-bridge.js');
     await loadScript(PANEL_BASE + 'checklist-bridge.js');
     if (root.FDRBridgeBridge && typeof root.FDRBridgeBridge.start === 'function')
       root.FDRBridgeBridge.start();
+    if (root.FDRRouteBridge && typeof root.FDRRouteBridge.start === 'function')
+      root.FDRRouteBridge.start();
     if (root.FDRATCBridge && typeof root.FDRATCBridge.start === 'function')
       root.FDRATCBridge.start();
     if (root.FDRChecklistBridge &&

@@ -1,4 +1,4 @@
-﻿@overview|Erste Schritte
+@overview|Erste Schritte
 Wählen Sie zunächst Aufnahme oder Analyse. Aufnahme benötigt MSFS 2024; Dateianalyse funktioniert offline. Behalten Sie die Paketstruktur bei, starten Sie MSFS24-FDR.exe und prüfen Sie Sprache und Status. Laden Sie das Flugzeug und verlassen Sie die Vorbereitung mit Ready for flight.
 Für Wiedergabe wählen Sie links einen abgeschlossenen Flug und lösen bei Bedarf einzelne Ansichten. Vergleichen Sie denselben Zeitpunkt auf Karte, PFD und Daten. Plan/OFP verwenden die anonymisierte Schleife EPLL.25 ADOX2W SOXE2T LL501 ILSZ.25 EPLL.25; Telemetrie ist synthetisch.
 MSFS24-FDR zeichnet Microsoft Flight Simulator 2024 auf und spielt dessen Daten ab. MSFS 2020, FSX und Prepar3D werden nicht unterstützt. Die Instrumente sind Analyseanzeigen, keine Simulatorsteuerung.
@@ -11,6 +11,7 @@ Hilfe :: F1 öffnet das Thema des aktiven Bereichs. Inhaltsbaum und CHM-Suche ve
 Sichern Sie die Quelle vor Import einer alten Datenbank oder einzelner MFZR. Migration erstellt je Flug eine Datei; der Index speichert Metadaten und relativen Pfad. Fehlende Dateien blenden den Flug aus, ohne den Eintrag zu löschen. Prüfen Sie den Speicherort. Text- und Gruppenfilter wirken gemeinsam.
 Der Baum gruppiert ICAO-Flugzeugtyp, Abflug-ICAO, Jahr und lokalisierten Monat; neueste Flüge zuerst. Fehlende Dateien löschen keine Indexmetadaten.
 Suche / Gruppen :: Text- und Gruppenfilter wirken zusammen. Zum Zurücksetzen leeren. Ein Ordner ist keine einzelne Aufnahme.
+Nur Aufnahmen mit Flug :: Umschalter im Menü Ansicht und in der Aufnahmen-Werkzeugleiste (standardmäßig aktiv), der abgeschlossene reine Bodenaufnahmen ohne Abheben (`SimOnGround = False`) anhand des Flags im `.mfzi`-Index ausblendet. Laufende Aufnahmen bleiben sichtbar.
 Öffnen / Aktualisieren :: Datenbank/Index auswählen beziehungsweise Bibliothek neu laden und abgelegte .mfzr erkennen.
 Import :: Einzelne .mfzr, alte flight_data.db und ursprüngliche Qt-Datenbanken. Alte Flüge werden getrennte Dateien; Quellen bleiben erhalten, wiederholter Import erkennt vorhandene Einträge.
 Legacy-Export :: Ein Flug mit den Feldern des ursprünglichen Recorders, ohne SDK/FMC/Wetter-Erweiterungen. Kein vollständiges Backup.
@@ -37,6 +38,7 @@ Instrumentfenster :: PFD und EICAS/ECAM können gemeinsam in einem schwebenden H
 Größe :: Panelproportionen und Instrumentseitenverhältnis bleiben erhalten; Ränder verhindern Verzerrungen.
 Speichern / Reset :: Zustand, Position und Größe jedes Fensters werden gespeichert. Leere Hosts klappen ein. Standardlayout in Einstellungen stellt Anordnung, nicht Flugdaten, zurück.
 Fensterschaltfläche :: Jede Datenregisterkarte besitzt eine Schaltfläche zum Abdocken. Erneutes Drücken oder Schließen des freien Fensters dockt es wieder an; das Symbol zeigt den Zustand. Inhalt, Suche, Zeitachse und Datenbindungen bleiben aktiv.
+Menü Separate Fenster :: Ansicht → Separate Fenster bietet die Abdock-/Andockaktion für jeden lösbaren Frame (Datenregisterkarten und aktive Instrumentenpanels) mit aktuellem Status und Symbol.
 
 @playback|Wiedergabe und aufgezeichnete Zeit
 1x folgt der Aufnahmezeit, nicht einem Messwert je Timeraufruf. Interpolation glättet kontinuierliche Werte und Winkel, Schalter bleiben sprunghaft. Pausieren Sie zur genauen Auswahl. Stop kehrt zum Anfang und 1x zurück. Normale Zeitsprünge sind 30 Sekunden, Ghost-Sprünge 10.

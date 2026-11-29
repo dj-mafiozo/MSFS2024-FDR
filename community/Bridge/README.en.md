@@ -66,7 +66,7 @@ To install or update `MSFS24-FDR-Bridge` manually without the Setup wizard:
    - `InGamePanels\InGamePanel_FDRBridge.spb`
    - `html_ui\efb_ui\efb_apps\FDRBridge\` (`FDRBridge.js`, `FDRBridge.css`, `icon.svg`)
    - `html_ui\InGamePanels\FDRBridge\` (`FDRBridge.html`, `FDRBridge.css`, `FDRBridge.js`,
-     `weather-config.js`, `weather-bridge.js`, `atc-bridge.js`, `checklist-bridge.js`)
+     `weather-config.js`, `weather-bridge.js`, `route-bridge.js`, `atc-bridge.js`, `checklist-bridge.js`)
    - `html_ui\icons\toolbar\ICON_TOOLBAR_FDR_BRIDGE.svg`
 6. Start MSFS 2024. The background EFB host loads automatically during flight;
    you do not need to open the toolbar panel unless you want to inspect status or

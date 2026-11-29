@@ -13,8 +13,14 @@ Procedure Check(b : Boolean; Const m : String);
    Raise Exception.Create(m);
  End;
 
+Type
+ TRequestFacilityDataEx = Function(h : THandle; Def, Req : Cardinal; ICAO, Region : PAnsiChar; FacilityType : AnsiChar) : HRESULT;
+
+ StdCall;
+
 Var
  Sim           : TSimConnectClient;
+ ReqEx         : TRequestFacilityDataEx;
  Reader        : TProcedureReader;
  Plan          : TFlightPlan;
  CopyPlan      : TFlightPlan;
@@ -142,6 +148,10 @@ Procedure TVerifyProcedureRouteTests.Regression;
     Sim.FlightEnded   := False;
     Sim.FlightLoading := False;
     Check(Sim.FunctionAddress('SimConnect_RequestFacilityData') <> Nil, 'Fresh mock DLL has Facilities export');
+    @ReqEx := Sim.FunctionAddress('SimConnect_RequestFacilityData_EX1');
+    Check(Assigned(ReqEx), 'Fresh mock DLL has Facilities EX1 export');
+    Check(ReqEx(Sim.Handle, 600, 999999, 'EPAA', '', 'A') <> 0, 'Airport EX1 request rejects non-zero Type ''A''');
+    Check(ReqEx(Sim.Handle, 600, 999998, 'EPAA', '', #0) = 0, 'Airport EX1 request accepts Type #0');
     Reader.SetPlan(Plan);
     Reader.Tick;
     Req    := Reader.RequestID;

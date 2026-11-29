@@ -1,4 +1,4 @@
-﻿Program VerifyChecklists;
+Program VerifyChecklists;
 {$APPTYPE CONSOLE}
 {$STRONGLINKTYPES ON}
 {$RTTI EXPLICIT METHODS([vcPublic])}

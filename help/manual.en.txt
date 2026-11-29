@@ -1,4 +1,4 @@
-﻿@overview|Getting started
+@overview|Getting started
 First choose the task: recording requires MSFS 2024, while file analysis works offline. Keep the extracted package directory structure. Start MSFS24-FDR.exe, choose a language and inspect the status bar. Load an aircraft in the simulator and leave preparation with Ready for flight before expecting recording to become active.
 For replay, select a completed flight in the left tree. Enlarge or detach the relevant frame, choose a time and compare map, PFD and data at the same instant. Planned routes and OFPs in this manual use the anonymized EPLL.25 ADOX2W SOXE2T LL501 ILSZ.25 EPLL.25 loop. Illustrated telemetry is synthetic, not evidence that this flight was flown.
 MSFS24-FDR records and replays Microsoft Flight Simulator 2024. MSFS 2020, FSX and Prepar3D are unsupported. Recorded instruments are analysis displays, not simulator controls.
@@ -11,6 +11,7 @@ Help :: F1 opens the focused panel's topic. Use the contents tree and CHM Search
 Back up the source before importing a legacy database or individual MFZR. Migration creates one file per flight; the index keeps metadata and a relative path. A missing file hides the recording without deleting its index entry. Check its location and restore it before removing metadata. Text search and group filters combine, so an empty result may reflect both filters.
 The tree groups flights by aircraft ICAO, departure ICAO, year and localized month; newest flights come first. Missing files retain index metadata.
 Search / groups :: Combine the text search and group filter. Clear them to restore results. A folder is a grouping, not an individual recording.
+Only recordings with flight :: Toggle in the View menu and the recordings toolbar (enabled by default) that hides completed ground-only recordings where the aircraft never left the ground (`SimOnGround = False`), using the flag stored in the `.mfzi` index. Active recordings remain visible.
 Open / refresh :: Open selects a recording database/index. Refresh reloads the library and discovers .mfzr files in recording storage.
 Import :: Accepts individual .mfzr files, legacy flight_data.db and the original Qt-recorder database. Legacy flights become separate recordings; the source is preserved and repeat imports avoid existing entries.
 Legacy export :: Exports one flight with fields supported by the original recorder. SDK, FMC, weather and other FDR extensions are omitted, so it is not a full backup.
@@ -40,6 +41,7 @@ Resize :: Panels preserve proportions. Instruments retain aspect ratio and may s
 Saved layout :: Docked state and each floating window's position/size are remembered. A host without any docked tabs should collapse.
 Reset :: Restore default panel layout in Settings after a monitor change or inconvenient arrangement. It resets the workspace, not flight data.
 Window button :: Every data tab has a detach button. Press it again or close the floating window to dock it back; the icon follows the current state. Content, search, the timeline and data bindings remain active.
+Separate windows menu :: View → Separate windows exposes the detach/dock window command for every detachable frame (data tabs and active instrument panels) with live checked state and dock/float icon.
 
 @playback|Playback and recorded time
 At 1x, time follows the recording rather than advancing one sample per timer tick. Interpolation smooths continuous values and angles while switches retain discrete transitions. Pause to select an instant with the slider or chart. Stop returns to the beginning and 1x. Normal replay jumps are 30 seconds; separate ghost actions jump 10 seconds.

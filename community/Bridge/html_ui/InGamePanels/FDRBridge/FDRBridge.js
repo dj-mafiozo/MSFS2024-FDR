@@ -53,6 +53,8 @@ class IngamePanelFDRBridge extends UIElement {
     this.fallbackActive = true;
     if (root.FDRBridgeBridge && typeof root.FDRBridgeBridge.start === 'function')
       root.FDRBridgeBridge.start();
+    if (root.FDRRouteBridge && typeof root.FDRRouteBridge.start === 'function')
+      root.FDRRouteBridge.start();
     if (root.FDRATCBridge && typeof root.FDRATCBridge.start === 'function')
       root.FDRATCBridge.start();
     if (root.FDRChecklistBridge && typeof root.FDRChecklistBridge.start === 'function')
@@ -64,6 +66,8 @@ class IngamePanelFDRBridge extends UIElement {
     this.fallbackActive = false;
     if (root.FDRBridgeBridge && typeof root.FDRBridgeBridge.stop === 'function')
       root.FDRBridgeBridge.stop();
+    if (root.FDRRouteBridge && typeof root.FDRRouteBridge.stop === 'function')
+      root.FDRRouteBridge.stop();
     if (root.FDRATCBridge && typeof root.FDRATCBridge.stop === 'function')
       root.FDRATCBridge.stop();
     if (root.FDRChecklistBridge && typeof root.FDRChecklistBridge.stop === 'function')

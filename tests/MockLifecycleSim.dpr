@@ -1,4 +1,4 @@
-﻿Library MockLifecycleSim;
+Library MockLifecycleSim;
 
 Uses
  Winapi.Windows, System.SysUtils, System.Generics.Collections;
@@ -325,13 +325,21 @@ Function SimConnect_RequestFacilityData(h : THandle; Def, Req : DWORD; ICAO, Reg
   Result := 0;
  End;
 
+Function SimConnect_RequestFacilityData_EX1(h : THandle; Def, Req : DWORD; ICAO, Region : PAnsiChar; FacilityType : AnsiChar) : HRESULT; Stdcall;
+ Begin
+  // Airports in MSFS 2024 must pass #0; passing 'A' triggers SIMCONNECT_EXCEPTION_ERROR.
+  If (Def = 600) And (FacilityType <> #0) Then
+   Exit(HRESULT($80004005));
+  Result := 0;
+ End;
+
 Function SimConnect_SubscribeToFlowEvent(h : THandle) : HRESULT; Stdcall;
  Begin
   Result := 0;
  End;
 
 Exports
- MockSimulator, MockOpen, SimConnect_SubscribeToFlowEvent, SimConnect_AddToFacilityDefinition, SimConnect_RequestFacilityData, MockState, SimConnect_RequestSystemState, MockAircraft, MockCamera, MockEvent, MockBasic, MockFull, MockCount, MockHas, SimConnect_Open, SimConnect_Close,
+ MockSimulator, MockOpen, SimConnect_SubscribeToFlowEvent, SimConnect_AddToFacilityDefinition, SimConnect_RequestFacilityData, SimConnect_RequestFacilityData_EX1, MockState, SimConnect_RequestSystemState, MockAircraft, MockCamera, MockEvent, MockBasic, MockFull, MockCount, MockHas, SimConnect_Open, SimConnect_Close,
  SimConnect_AddToDataDefinition, SimConnect_ClearDataDefinition, SimConnect_RequestDataOnSimObject,
  SimConnect_GetNextDispatch, SimConnect_SubscribeToSystemEvent, SimConnect_MapClientEventToSimEvent,
  SimConnect_AddClientEventToNotificationGroup, SimConnect_SetNotificationGroupPriority, SimConnect_CallDispatch;

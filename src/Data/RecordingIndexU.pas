@@ -1,4 +1,4 @@
-﻿{$StackFrames On}
+{$StackFrames On}
 Unit RecordingIndexU;
 
 Interface
@@ -28,6 +28,7 @@ Interface
     Procedure   Migrate      (Const LegacyPath : String);
     Procedure   Discover     (Const Directory : String; Recursive : Boolean = True);
     Procedure   RepairPlanMetadata;
+    Procedure   RepairFlightFlags;
     Property Connection : TFDConnection Read fDB;
     Property Root       : String Read fRoot;
   End;
@@ -128,7 +129,44 @@ Implementation
     Result := '_' + Result;
   End;
 
+ Function DetectTripHasFlight(Source : TFDConnection; LocalID : Integer) : Integer;
+  Var
+   q              : TFDQuery;
+   HasGroup3      : Boolean;
+   HasSimOnGround : Boolean;
+   ColName        : String;
+  Begin
+   Result         := 0;
+   HasGroup3      := False;
+   HasSimOnGround := False;
+   q              := TFDQuery.Create(Nil);
+   Try
+    q.Connection := Source;
+    q.Open('pragma table_info(trip_data)');
+    While Not q.Eof Do
+     Begin
+      ColName := LowerCase(q.FieldByName('name').AsString);
+      If ColName = 'bool_group_3' Then
+       HasGroup3 := True
+      Else If ColName = 'sim_on_ground' Then
+       HasSimOnGround := True;
+      q.Next;
+     End;
+    q.Close;
+    If HasGroup3 Then
+    // sim_on_ground is stored in bool_group_3 bit 30 (1 shl 30 = 1073741824).
+     Result := Integer(Source.ExecSQLScalar('select exists(select 1 from trip_data where trip=:t and (coalesce(bool_group_3,0) & 1073741824) = 0)', [LocalID]))
+    Else If HasSimOnGround Then
+     Result := Integer(Source.ExecSQLScalar('select exists(select 1 from trip_data where trip=:t and coalesce(sim_on_ground,1) = 0)', [LocalID]));
+   Finally
+    q.Free;
+   End;
+  End;
+
  Constructor TRecordingIndex.Create(Const Path, SQLiteDLL : String);
+  Var
+   q            : TFDQuery;
+   HasFlightCol : Boolean;
   Begin
    Inherited Create;
    fRoot := ExtractFileDir(ExpandFileName(Path));
@@ -148,7 +186,23 @@ Implementation
    fDB.ExecSQL('pragma busy_timeout=5000');
    fDB.ExecSQL('pragma journal_mode=WAL');
    fDB.ExecSQL('create table if not exists trips (id integer primary key autoincrement,' + 'local_trip_id integer,started_utc text not null,relative_path text,pending_path text,' + 'status text not null check(status in (''recording'',''finalizing'',''completed'',''interupted'',''error'')),' + 'recovery_pending integer not null default 0,source_key text unique collate nocase,group_id integer,' + 'title text,atc_airline text,atc_flight_number text,atc_id text,atc_model text,atc_type text,' +
-   'departure_latitude real,departure_longitude real,departure_icao text,departure_name text,' + 'departure_region text,departure_rwy text,departure_zulu_time text,departure_local_time text,' + 'destination_latitude real,destination_longitude real,destination_icao text,destination_name text,' + 'destination_region text,destination_rwy text,destination_zulu_time text,destination_local_time text)');
+   'departure_latitude real,departure_longitude real,departure_icao text,departure_name text,' + 'departure_region text,departure_rwy text,departure_zulu_time text,departure_local_time text,' + 'destination_latitude real,destination_longitude real,destination_icao text,destination_name text,' + 'destination_region text,destination_rwy text,destination_zulu_time text,destination_local_time text,has_flight integer)');
+   HasFlightCol := False;
+   q            := TFDQuery.Create(Nil);
+   Try
+    q.Connection := fDB;
+    q.Open('pragma table_info(trips)');
+    While Not q.Eof Do
+     Begin
+      If SameText(q.FieldByName('name').AsString, 'has_flight') Then
+       HasFlightCol := True;
+      q.Next;
+     End;
+   Finally
+    q.Free;
+   End;
+   If Not HasFlightCol Then
+    fDB.ExecSQL('alter table trips add column has_flight integer');
    fDB.ExecSQL('create table if not exists trip_groups(id integer primary key autoincrement,name text not null,sort_order integer not null default 0)');
    fDB.ExecSQL('create table if not exists migrations(source text primary key collate nocase,finished integer not null default 0)');
    fDB.ExecSQL('create index if not exists idx_recordings_started on trips(started_utc desc,id desc)');
@@ -170,11 +224,12 @@ Implementation
 
  Procedure TRecordingIndex.Sync(ID, LocalID : Integer; Source : TFDConnection; Const Status : String);
   Var
-   q      : TFDQuery;
-   u      : TFDQuery;
-   Fields : TStringList;
-   i      : Integer;
-   SQL    : String;
+   q         : TFDQuery;
+   u         : TFDQuery;
+   Fields    : TStringList;
+   i         : Integer;
+   HasFlight : Integer;
+   SQL       : String;
   Begin
    q      := TFDQuery.Create(Nil);
    u      := TFDQuery.Create(Nil);
@@ -185,15 +240,17 @@ Implementation
     q.Open('select ' + MetadataFields + ' from trips where id=:id', [LocalID]);
     If q.IsEmpty Then
      Raise Exception.Create('Recording trip metadata missing');
-    SQL                                 := 'update trips set local_trip_id=:local_id,status=:status';
-    For i                               := 0 To Fields.Count - 1 Do
-     SQL                                := SQL + ',' + Fields[i] + '=:p' + IntToStr(i);
-    u.Connection                        := fDB;
-    u.SQL.Text                          := SQL + ' where id=:id';
-    u.ParamByName('local_id').AsInteger := LocalID;
-    u.ParamByName('status').AsString    := Status;
-    u.ParamByName('id').AsInteger       := ID;
-    For i                               := 0 To Fields.Count - 1 Do
+    HasFlight                             := DetectTripHasFlight(Source, LocalID);
+    SQL                                   := 'update trips set local_trip_id=:local_id,status=:status,has_flight=:has_flight';
+    For i                                 := 0 To Fields.Count - 1 Do
+     SQL                                  := SQL + ',' + Fields[i] + '=:p' + IntToStr(i);
+    u.Connection                          := fDB;
+    u.SQL.Text                            := SQL + ' where id=:id';
+    u.ParamByName('local_id').AsInteger   := LocalID;
+    u.ParamByName('status').AsString      := Status;
+    u.ParamByName('has_flight').AsInteger := HasFlight;
+    u.ParamByName('id').AsInteger         := ID;
+    For i                                 := 0 To Fields.Count - 1 Do
      Begin
       u.ParamByName('p' + IntToStr(i)).DataType := q.Fields[i].DataType;
       u.ParamByName('p' + IntToStr(i)).Value    := q.Fields[i].Value;
@@ -487,6 +544,52 @@ Implementation
    End;
   End;
 
+ Procedure TRecordingIndex.RepairFlightFlags;
+  Var
+   q         : TFDQuery;
+   c         : TFDConnection;
+   Path      : String;
+   LocalID   : Integer;
+   HasFlight : Integer;
+  Begin
+   q := TFDQuery.Create(Nil);
+   c := TFDConnection.Create(Nil);
+   Try
+    q.Connection := fDB;
+    q.Open('select id,local_trip_id,relative_path from trips where status not in (''recording'',''finalizing'') and has_flight is null');
+    c.DriverName                   := 'SQLite';
+    c.LoginPrompt                  := False;
+    c.Params.Values['OpenMode']    := 'ReadOnly';
+    c.Params.Values['JournalMode'] := 'WAL';
+    c.Params.Values['LockingMode'] := 'Normal';
+    c.Params.Values['SharedCache'] := 'False';
+    While Not q.Eof Do
+     Begin
+      Path := '';
+      If q.FieldByName('relative_path').AsString <> '' Then
+       Path := Resolve(q.FieldByName('relative_path').AsString);
+      If FileExists(Path) Then
+       Try
+        c.Params.Values['Database'] := Path;
+        c.Connected                 := True;
+        LocalID                     := q.FieldByName('local_trip_id').AsInteger;
+        If LocalID = 0 Then
+         LocalID  := Integer(c.ExecSQLScalar('select coalesce(min(id),0) from trips'));
+        HasFlight := DetectTripHasFlight(c, LocalID);
+        fDB.ExecSQL('update trips set has_flight=:f where id=:i', [HasFlight, q.FieldByName('id').AsInteger]);
+       Except
+        On E : Exception Do
+         OutputDebugString(PChar('Recording flight flag repair: ' + E.Message));
+       End;
+      c.Connected := False;
+      q.Next;
+     End;
+   Finally
+    c.Free;
+    q.Free;
+   End;
+  End;
+
  Procedure TRecordingIndex.Discover(Const Directory : String; Recursive : Boolean);
   Var
    Path     : String;
@@ -496,6 +599,7 @@ Implementation
    If Not TDirectory.Exists(Directory) Then
     Exit;
    RepairPlanMetadata;
+   RepairFlightFlags;
    Option := TSearchOption.soTopDirectoryOnly;
    If Recursive Then
     Option := TSearchOption.soAllDirectories;

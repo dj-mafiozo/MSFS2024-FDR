@@ -1,4 +1,4 @@
-﻿Program VerifySession;
+Program VerifySession;
 {$APPTYPE CONSOLE}
 {$STRONGLINKTYPES ON}
 {$RTTI EXPLICIT METHODS([vcPublic])}

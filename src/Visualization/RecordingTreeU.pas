@@ -1,4 +1,4 @@
-﻿{$StackFrames On}
+{$StackFrames On}
 Unit RecordingTreeU;
 
 Interface
@@ -7,7 +7,7 @@ Interface
   System.SysUtils, System.Classes, Data.DB, VirtualTrees, VirtualTrees.BaseTree, VirtualTrees.Types, RecordingIndexU;
 
  Procedure ConfigureRecordingTree(Tree : TVirtualStringTree);
- Procedure FillRecordingTree(Tree : TVirtualStringTree; Rows : TDataSet; Index : TRecordingIndex; GroupID : Integer; Const Search, Locale : String);
+ Procedure FillRecordingTree(Tree : TVirtualStringTree; Rows : TDataSet; Index : TRecordingIndex; GroupID : Integer; Const Search, Locale : String; FlightsOnly : Boolean = False);
  Function RecordingNodeID(Node : PVirtualNode) : Integer;
  Function RecordingNodeCaption(Node : PVirtualNode) : String;
  Function RecordingNodeImage(Tree : TVirtualStringTree; Node : PVirtualNode) : Integer;
@@ -138,7 +138,7 @@ Implementation
    Info.ID                                       := ID;
   End;
 
- Procedure FillRecordingTree(Tree : TVirtualStringTree; Rows : TDataSet; Index : TRecordingIndex; GroupID : Integer; Const Search, Locale : String);
+ Procedure FillRecordingTree(Tree : TVirtualStringTree; Rows : TDataSet; Index : TRecordingIndex; GroupID : Integer; Const Search, Locale : String; FlightsOnly : Boolean = False);
   Var
    Folders   : TDictionary<String, PVirtualNode>;
    Nodes     : TDictionary<String, PVirtualNode>;
@@ -161,6 +161,8 @@ Implementation
    TopKey    : String;
    Parts     : TArray<String>;
    MonthName : Array [0..127] Of WideChar;
+   HasFlight : Boolean;
+   ActiveRec : Boolean;
   Begin
    ConfigureRecordingTree(Tree);
    OldID    := RecordingNodeID(Tree.FocusedNode);
@@ -191,10 +193,12 @@ Implementation
       ID   := Rows.FieldByName('id').AsInteger;
       Path := '';
       If Rows.FieldByName('relative_path').AsString <> '' Then
-       Path  := Index.Resolve(Rows.FieldByName('relative_path').AsString);
-      Status := Rows.FieldByName('status').AsString;
-      Title  := Rows.FieldByName('title').AsString;
-      If FileExists(Path) And ((GroupID = 0) Or (Rows.FieldByName('group_id').AsInteger = GroupID)) And ((Filter = '') Or (Pos(Filter, LowerCase(Title + ' ' + Rows.FieldByName('atc_id').AsString + ' ' + Rows.FieldByName('atc_model').AsString + ' ' + Rows.FieldByName('departure_icao').AsString + ' ' + Rows.FieldByName('destination_icao').AsString + ' ' + Rows.FieldByName('started_utc').AsString + ' ' + Rows.FieldByName('group_name').AsString)) > 0)) Then
+       Path     := Index.Resolve(Rows.FieldByName('relative_path').AsString);
+      Status    := Rows.FieldByName('status').AsString;
+      Title     := Rows.FieldByName('title').AsString;
+      ActiveRec := (Status = 'recording') Or (Status = 'finalizing');
+      HasFlight := (Rows.FindField('has_flight') = Nil) Or (Rows.FieldByName('has_flight').AsInteger <> 0);
+      If FileExists(Path) And (Not FlightsOnly Or HasFlight Or ActiveRec) And ((GroupID = 0) Or (Rows.FieldByName('group_id').AsInteger = GroupID)) And ((Filter = '') Or (Pos(Filter, LowerCase(Title + ' ' + Rows.FieldByName('atc_id').AsString + ' ' + Rows.FieldByName('atc_model').AsString + ' ' + Rows.FieldByName('departure_icao').AsString + ' ' + Rows.FieldByName('destination_icao').AsString + ' ' + Rows.FieldByName('started_utc').AsString + ' ' + Rows.FieldByName('group_name').AsString)) > 0)) Then
        Begin
         d      := RecordingTime(Rows.FieldByName('started_utc').AsString);
         Parts  := TArray<String>.Create(RecordingAircraftCode(Rows.FieldByName('atc_model').AsString, Rows.FieldByName('title').AsString), RecordingCode(Rows.FieldByName('departure_icao').AsString), FormatDateTime('yyyy', d), FormatDateTime('mm', d));

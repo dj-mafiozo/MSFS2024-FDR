@@ -1,4 +1,4 @@
-﻿{$StackFrames On}
+{$StackFrames On}
 Unit frmMainU;
 
 Interface
@@ -19,127 +19,129 @@ Interface
 
  Type
   TfrmMain = Class(TLocalizedForm)
-    fFlightPlanTab     : TfraFlightPlan;
-    fChecklistsTab     : TfraChecklists;
-    fGSXTab            : TfraGSX;
-    fValuesTab         : TfraValues;
-    fEventsTab         : TfraEvents;
-    fATCTab            : TfraATC;
-    fContactsTab       : TfraContacts;
-    aAbout             : TAction;
-    aAnalysisLanding   : TAction;
-    aAnalysisLiftoff   : TAction;
-    aArabic            : TAction;
-    aAssign            : TAction;
-    aAuto              : TAction;
-    aBack              : TAction;
-    aBeginning         : TAction;
-    aBelarusian        : TAction;
-    aChangeLog         : TAction;
-    aChinese           : TAction;
-    aClose             : TAction;
-    aCroatian          : TAction;
-    ActionList         : TActionList;
-    aCzech             : TAction;
-    aDanish            : TAction;
-    aDelete            : TAction;
-    aDeleteGroup       : TAction;
-    aDutch             : TAction;
-    aEnding            : TAction;
-    aEnglish           : TAction;
-    aEnglishGB         : TAction;
-    aExportKML         : TAction;
-    aExportLegacy      : TAction;
-    aFinnish           : TAction;
-    aFit               : TAction;
-    aFrench            : TAction;
-    aFrenchCA          : TAction;
-    aGerman            : TAction;
-    aGermanAT          : TAction;
-    aGermanCH          : TAction;
-    aGhostBack         : TAction;
-    aGhostBack1        : TMenuItem;
-    aGhostForward      : TAction;
-    aGhostForward1     : TMenuItem;
-    aGhostPlayPause    : TAction;
-    aGhostPlayPause1   : TMenuItem;
-    aGhostStop         : TAction;
-    aGhostStop1        : TMenuItem;
-    aGreek             : TAction;
-    aHebrew            : TAction;
-    aHelp              : TAction;
-    aHindi             : TAction;
-    aImportFlight      : TAction;
-    aImportPlan        : TAction;
-    aIndonesian        : TAction;
-    aItalian           : TAction;
-    aJapanese          : TAction;
-    aLangAuto          : TAction;
-    aMetar             : TAction;
-    aNewGroup          : TAction;
-    aNorwegian         : TAction;
-    aOpen              : TAction;
-    aOverview          : TAction;
-    aPlayPause         : TAction;
-    aPolish            : TAction;
-    aPortuguese        : TAction;
-    aPortugueseBR      : TAction;
-    AppTranslator      : TTranslator;
-    aRefresh           : TAction;
-    aRenameGroup       : TAction;
-    aRussian           : TAction;
-    aSavePNGMap        : TAction;
-    aSettings          : TAction;
-    aSkip              : TAction;
-    aSlovak            : TAction;
-    aSpanish           : TAction;
-    aStart             : TAction;
-    aStop              : TAction;
-    aStopPlayback      : TAction;
-    aSwedish           : TAction;
-    aTiles             : TAction;
-    aTripInfo          : TAction;
-    aTurkish           : TAction;
-    aUkrainian         : TAction;
-    aVietnamese        : TAction;
-    btnAnalysisLiftoff : TToolButton;
-    btnAssign          : TToolButton;
-    btnAuto            : TToolButton;
-    btnBack            : TToolButton;
-    btnBeginning       : TToolButton;
-    btnDelete          : TToolButton;
-    btnDeleteGroup     : TToolButton;
-    btnEnding          : TToolButton;
-    btnExit            : TToolButton;
-    btnExportKML       : TToolButton;
-    btnFit             : TToolButton;
-    btnGhostBack       : TToolButton;
-    btnGhostForward    : TToolButton;
-    btnGhostPlayPause  : TToolButton;
-    btnGhostStop       : TToolButton;
-    btnImportFlight    : TToolButton;
-    btnLandingAnalysis : TToolButton;
-    btnMetar           : TToolButton;
-    btnNewGroup        : TToolButton;
-    btnOpen            : TToolButton;
-    btnOverview        : TToolButton;
-    btnPlayPause       : TToolButton;
-    btnRefresh         : TToolButton;
-    btnRenameGroup     : TToolButton;
-    btnSavePNGMap      : TToolButton;
-    btnSettings        : TToolButton;
-    btnSkip            : TToolButton;
-    btnStart           : TToolButton;
-    btnStop            : TToolButton;
-    btnStopPlayback    : TToolButton;
-    btnTiles           : TToolButton;
-    btnTripInfo        : TToolButton;
-    cbGroup            : TComboBox;
-    CenterPanel        : TPanel;
-    ContactsPage       : TTabSheet;
-    CursorLabel        : TLabel;
-    DataTabs           : TPageControl;
-    ChecklistPage      : TTabSheet;
+    fFlightPlanTab       : TfraFlightPlan;
+    fChecklistsTab       : TfraChecklists;
+    fGSXTab              : TfraGSX;
+    fValuesTab           : TfraValues;
+    fEventsTab           : TfraEvents;
+    fATCTab              : TfraATC;
+    fContactsTab         : TfraContacts;
+    aAbout               : TAction;
+    aAnalysisLanding     : TAction;
+    aAnalysisLiftoff     : TAction;
+    aArabic              : TAction;
+    aAssign              : TAction;
+    aAuto                : TAction;
+    aBack                : TAction;
+    aBeginning           : TAction;
+    aBelarusian          : TAction;
+    aChangeLog           : TAction;
+    aChinese             : TAction;
+    aClose               : TAction;
+    aCroatian            : TAction;
+    ActionList           : TActionList;
+    aCzech               : TAction;
+    aDanish              : TAction;
+    aDelete              : TAction;
+    aDeleteGroup         : TAction;
+    aDutch               : TAction;
+    aEnding              : TAction;
+    aEnglish             : TAction;
+    aEnglishGB           : TAction;
+    aExportKML           : TAction;
+    aExportLegacy        : TAction;
+    aFilterFlightsOnly   : TAction;
+    aFinnish             : TAction;
+    aFit                 : TAction;
+    aFrench              : TAction;
+    aFrenchCA            : TAction;
+    aGerman              : TAction;
+    aGermanAT            : TAction;
+    aGermanCH            : TAction;
+    aGhostBack           : TAction;
+    aGhostBack1          : TMenuItem;
+    aGhostForward        : TAction;
+    aGhostForward1       : TMenuItem;
+    aGhostPlayPause      : TAction;
+    aGhostPlayPause1     : TMenuItem;
+    aGhostStop           : TAction;
+    aGhostStop1          : TMenuItem;
+    aGreek               : TAction;
+    aHebrew              : TAction;
+    aHelp                : TAction;
+    aHindi               : TAction;
+    aImportFlight        : TAction;
+    aImportPlan          : TAction;
+    aIndonesian          : TAction;
+    aItalian             : TAction;
+    aJapanese            : TAction;
+    aLangAuto            : TAction;
+    aMetar               : TAction;
+    aNewGroup            : TAction;
+    aNorwegian           : TAction;
+    aOpen                : TAction;
+    aOverview            : TAction;
+    aPlayPause           : TAction;
+    aPolish              : TAction;
+    aPortuguese          : TAction;
+    aPortugueseBR        : TAction;
+    AppTranslator        : TTranslator;
+    aRefresh             : TAction;
+    aRenameGroup         : TAction;
+    aRussian             : TAction;
+    aSavePNGMap          : TAction;
+    aSettings            : TAction;
+    aSkip                : TAction;
+    aSlovak              : TAction;
+    aSpanish             : TAction;
+    aStart               : TAction;
+    aStop                : TAction;
+    aStopPlayback        : TAction;
+    aSwedish             : TAction;
+    aTiles               : TAction;
+    aTripInfo            : TAction;
+    aTurkish             : TAction;
+    aUkrainian           : TAction;
+    aVietnamese          : TAction;
+    btnAnalysisLiftoff   : TToolButton;
+    btnAssign            : TToolButton;
+    btnAuto              : TToolButton;
+    btnBack              : TToolButton;
+    btnBeginning         : TToolButton;
+    btnDelete            : TToolButton;
+    btnDeleteGroup       : TToolButton;
+    btnEnding            : TToolButton;
+    btnExit              : TToolButton;
+    btnExportKML         : TToolButton;
+    btnFilterFlightsOnly : TToolButton;
+    btnFit               : TToolButton;
+    btnGhostBack         : TToolButton;
+    btnGhostForward      : TToolButton;
+    btnGhostPlayPause    : TToolButton;
+    btnGhostStop         : TToolButton;
+    btnImportFlight      : TToolButton;
+    btnLandingAnalysis   : TToolButton;
+    btnMetar             : TToolButton;
+    btnNewGroup          : TToolButton;
+    btnOpen              : TToolButton;
+    btnOverview          : TToolButton;
+    btnPlayPause         : TToolButton;
+    btnRefresh           : TToolButton;
+    btnRenameGroup       : TToolButton;
+    btnSavePNGMap        : TToolButton;
+    btnSettings          : TToolButton;
+    btnSkip              : TToolButton;
+    btnStart             : TToolButton;
+    btnStop              : TToolButton;
+    btnStopPlayback      : TToolButton;
+    btnTiles             : TToolButton;
+    btnTripInfo          : TToolButton;
+    cbGroup              : TComboBox;
+    CenterPanel          : TPanel;
+    ContactsPage         : TTabSheet;
+    CursorLabel          : TLabel;
+    DataTabs             : TPageControl;
+    ChecklistPage        : TTabSheet;
 
     DockBottomSite         : TPanel;
     DockBottomSplitter     : TSplitter;
@@ -226,6 +228,24 @@ Interface
     miLangAuto             : TMenuItem;
     miLanguage             : TMenuItem;
     miMapWindow            : TMenuItem;
+    miFilterFlightsOnly    : TMenuItem;
+    miDetachWindows        : TMenuItem;
+    miFlightPlanWindow     : TMenuItem;
+    miSimBriefWindow       : TMenuItem;
+    miChecklistsWindow     : TMenuItem;
+    miGSXWindow            : TMenuItem;
+    miValuesWindow         : TMenuItem;
+    miEventsWindow         : TMenuItem;
+    miFMCWindow            : TMenuItem;
+    miATCWindow            : TMenuItem;
+    miContactsWindow       : TMenuItem;
+    miDetachSep1           : TMenuItem;
+    miSixPackWindow        : TMenuItem;
+    miPFD737Window         : TMenuItem;
+    miA320PFDWindow        : TMenuItem;
+    miEnginesWindow        : TMenuItem;
+    miB38MEICASWindow      : TMenuItem;
+    miA320ECAMWindow       : TMenuItem;
     miMetar                : TMenuItem;
     miNewGroup             : TMenuItem;
     miNorwegian            : TMenuItem;
@@ -292,86 +312,89 @@ Interface
     ToolButton12           : TToolButton;
     ToolButton13           : TToolButton;
     ToolButton15           : TToolButton;
+    ToolButton16           : TToolButton;
     ValuesPage             : TTabSheet;
     ViewPan                : TTrackBar;
     ViewsPanel             : TPanel;
     vstRecordings          : TVirtualStringTree;
-    Function  AppHelp                (Command : Word; Data : THelpEventData; Var CallHelp : Boolean) : Boolean;
-    Procedure DataTabWindowClick     (Sender : TObject);
-    Procedure ChecklistSelectorChange(Sender : TObject);
-    Procedure aAboutExecute          (Sender : TObject);
-    Procedure aAnalysisExecute       (Sender : TObject);
-    Procedure aAssignExecute         (Sender : TObject);
-    Procedure aAutoExecute           (Sender : TObject);
-    Procedure aBackExecute           (Sender : TObject);
-    Procedure aBeginningExecute      (Sender : TObject);
-    Procedure aChangeLogExecute      (Sender : TObject);
-    Procedure aChartsConfigureExecute(Sender : TObject);
-    Procedure aCloseExecute          (Sender : TObject);
-    Procedure ActionsUpdate          (Action : TBasicAction; Var Handled : Boolean);
-    Procedure aDeleteExecute         (Sender : TObject);
-    Procedure aDeleteGroupExecute    (Sender : TObject);
-    Procedure aEndingExecute         (Sender : TObject);
-    Procedure aExportKMLExecute      (Sender : TObject);
-    Procedure aExportLegacyExecute   (Sender : TObject);
-    Procedure aFitExecute            (Sender : TObject);
-    Procedure aGhostBackExecute      (Sender : TObject);
-    Procedure aGhostForwardExecute   (Sender : TObject);
-    Procedure aGhostPlayPauseExecute (Sender : TObject);
-    Procedure aGhostStopExecute      (Sender : TObject);
-    Procedure aGraphWindowExecute    (Sender : TObject);
-    Procedure aHelpExecute           (Sender : TObject);
-    Procedure aImportFlightExecute   (Sender : TObject);
-    Procedure aImportPlanExecute     (Sender : TObject);
-    Procedure aMapWindowExecute      (Sender : TObject);
-    Procedure aMetarExecute          (Sender : TObject);
-    Procedure aNewGroupExecute       (Sender : TObject);
-    Procedure aOpenExecute           (Sender : TObject);
-    Procedure aOverviewExecute       (Sender : TObject);
-    Procedure aPlayPauseExecute      (Sender : TObject);
+    Function  AppHelp                  (Command : Word; Data : THelpEventData; Var CallHelp : Boolean) : Boolean;
+    Procedure DataTabWindowClick       (Sender : TObject);
+    Procedure ChecklistSelectorChange  (Sender : TObject);
+    Procedure aAboutExecute            (Sender : TObject);
+    Procedure aAnalysisExecute         (Sender : TObject);
+    Procedure aAssignExecute           (Sender : TObject);
+    Procedure aAutoExecute             (Sender : TObject);
+    Procedure aBackExecute             (Sender : TObject);
+    Procedure aBeginningExecute        (Sender : TObject);
+    Procedure aChangeLogExecute        (Sender : TObject);
+    Procedure aChartsConfigureExecute  (Sender : TObject);
+    Procedure aCloseExecute            (Sender : TObject);
+    Procedure ActionsUpdate            (Action : TBasicAction; Var Handled : Boolean);
+    Procedure aDeleteExecute           (Sender : TObject);
+    Procedure aDeleteGroupExecute      (Sender : TObject);
+    Procedure aEndingExecute           (Sender : TObject);
+    Procedure aExportKMLExecute        (Sender : TObject);
+    Procedure aExportLegacyExecute     (Sender : TObject);
+    Procedure aFilterFlightsOnlyExecute(Sender : TObject);
+    Procedure aFitExecute              (Sender : TObject);
+    Procedure aGhostBackExecute        (Sender : TObject);
+    Procedure aGhostForwardExecute     (Sender : TObject);
+    Procedure aGhostPlayPauseExecute   (Sender : TObject);
+    Procedure aGhostStopExecute        (Sender : TObject);
+    Procedure aGraphWindowExecute      (Sender : TObject);
+    Procedure aHelpExecute             (Sender : TObject);
+    Procedure aImportFlightExecute     (Sender : TObject);
+    Procedure aImportPlanExecute       (Sender : TObject);
+    Procedure aMapWindowExecute        (Sender : TObject);
+    Procedure aMetarExecute            (Sender : TObject);
+    Procedure aNewGroupExecute         (Sender : TObject);
+    Procedure aOpenExecute             (Sender : TObject);
+    Procedure aOverviewExecute         (Sender : TObject);
+    Procedure aPlayPauseExecute        (Sender : TObject);
     Procedure ApplyChartSelection;
-    Procedure aRefreshExecute        (Sender : TObject);
-    Procedure aRenameGroupExecute    (Sender : TObject);
-    Procedure aSavePNGMapExecute     (Sender : TObject);
-    Procedure aSettingsExecute       (Sender : TObject);
-    Procedure aSkipExecute           (Sender : TObject);
-    Procedure aStartExecute          (Sender : TObject);
-    Procedure aStopExecute           (Sender : TObject);
-    Procedure aStopPlaybackExecute   (Sender : TObject);
-    Procedure aTilesExecute          (Sender : TObject);
-    Procedure aTripInfoExecute       (Sender : TObject);
-    Procedure ChangeLanguage         (Sender : TObject);
-    Procedure ChartsWheel            (Sender : TObject; Shift : TShiftState; WheelDelta : Integer; MousePos : TPoint; Var Handled : Boolean);
-    Procedure ChartViewChanged       (Sender : TObject);
-    Procedure DockPageChanged        (Sender : TObject);
-    Procedure DockTabsMouseDown      (Sender : TObject; Button : TMouseButton; Shift : TShiftState; x, y : Integer);
-    Procedure DockTabsMouseMove      (Sender : TObject; Shift : TShiftState; x, y : Integer);
-    Procedure FetchWeather           (Sender : TObject);
+    Procedure aRefreshExecute          (Sender : TObject);
+    Procedure aRenameGroupExecute      (Sender : TObject);
+    Procedure aSavePNGMapExecute       (Sender : TObject);
+    Procedure aSettingsExecute         (Sender : TObject);
+    Procedure aSkipExecute             (Sender : TObject);
+    Procedure aStartExecute            (Sender : TObject);
+    Procedure aStopExecute             (Sender : TObject);
+    Procedure aStopPlaybackExecute     (Sender : TObject);
+    Procedure aTilesExecute            (Sender : TObject);
+    Procedure aTripInfoExecute         (Sender : TObject);
+    Procedure ChangeLanguage           (Sender : TObject);
+    Procedure ChartsWheel              (Sender : TObject; Shift : TShiftState; WheelDelta : Integer; MousePos : TPoint; Var Handled : Boolean);
+    Procedure ChartViewChanged         (Sender : TObject);
+    Procedure DockPageChanged          (Sender : TObject);
+    Procedure DockTabsMouseDown        (Sender : TObject; Button : TMouseButton; Shift : TShiftState; x, y : Integer);
+    Procedure DockTabsMouseMove        (Sender : TObject; Shift : TShiftState; x, y : Integer);
+    Procedure FetchWeather             (Sender : TObject);
     Procedure FinishAnalysis;
-    Procedure FormCreate             (Sender : TObject);
-    Procedure FormDestroy            (Sender : TObject);
-    Procedure FormResize             (Sender : TObject);
-    Procedure FrameMenuOpen          (Sender : TObject);
-    Procedure GroupChanged           (Sender : TObject);
-    Procedure InstrumentSplitMoved   (Sender : TObject);
-    Procedure LanguageChanged        (Sender : TObject);
-    Procedure LanguageMenuDraw       (Sender : TObject; ACanvas : TCanvas; ARect : TRect; Selected : Boolean);
-    Procedure LanguageMenuMeasure    (Sender : TObject; ACanvas : TCanvas; Var Width, Height : Integer);
-    Procedure NativeDockDrop         (Sender : TObject; Source : TDragDockObject; x, y : Integer);
-    Procedure NativeDockOver         (Sender : TObject; Source : TDragDockObject; x, y : Integer; State : TDragState; Var Accept : Boolean);
-    Procedure NativeUnDock           (Sender : TObject; Client : TControl; NewTarget : TWinControl; Var Allow : Boolean);
-    Procedure PanChart               (Sender : TObject);
-    Procedure PanelSplitMoved        (Sender : TObject);
-    Procedure PlayBackRateChangingEx (Sender : TObject; Var AllowChange : Boolean; NewValue : Integer; Direction : TUpDownDirection);
-    Procedure PlaybackTimerTimer     (Sender : TObject);
-    Procedure SelectTrip             (Sender : TObject);
-    Procedure Tick                   (Sender : TObject);
-    Procedure TimelineChange         (Sender : TObject);
+    Procedure FormCreate               (Sender : TObject);
+    Procedure FormDestroy              (Sender : TObject);
+    Procedure FormResize               (Sender : TObject);
+    Procedure FrameMenuOpen            (Sender : TObject);
+    Procedure FrameWindowMenuClick     (Sender : TObject);
+    Procedure GroupChanged             (Sender : TObject);
+    Procedure InstrumentSplitMoved     (Sender : TObject);
+    Procedure LanguageChanged          (Sender : TObject);
+    Procedure LanguageMenuDraw         (Sender : TObject; ACanvas : TCanvas; ARect : TRect; Selected : Boolean);
+    Procedure LanguageMenuMeasure      (Sender : TObject; ACanvas : TCanvas; Var Width, Height : Integer);
+    Procedure NativeDockDrop           (Sender : TObject; Source : TDragDockObject; x, y : Integer);
+    Procedure NativeDockOver           (Sender : TObject; Source : TDragDockObject; x, y : Integer; State : TDragState; Var Accept : Boolean);
+    Procedure NativeUnDock             (Sender : TObject; Client : TControl; NewTarget : TWinControl; Var Allow : Boolean);
+    Procedure PanChart                 (Sender : TObject);
+    Procedure PanelSplitMoved          (Sender : TObject);
+    Procedure PlayBackRateChangingEx   (Sender : TObject; Var AllowChange : Boolean; NewValue : Integer; Direction : TUpDownDirection);
+    Procedure PlaybackTimerTimer       (Sender : TObject);
+    Procedure SelectTrip               (Sender : TObject);
+    Procedure Tick                     (Sender : TObject);
+    Procedure TimelineChange           (Sender : TObject);
     Procedure UpdateGhostControls;
     Procedure UpdateLanguageActions;
-    Procedure ValueParameterHint     (Sender : TObject; Shift : TShiftState; x, y : Integer);
-    Procedure ValueSearchChange      (Sender : TObject);
-    Procedure ZoomChart              (Sender : TObject);
+    Procedure ValueParameterHint       (Sender : TObject; Shift : TShiftState; x, y : Integer);
+    Procedure ValueSearchChange        (Sender : TObject);
+    Procedure ZoomChart                (Sender : TObject);
    Private
     fAIModels          : TAIModelInventory;
     fAnalysis          : TAnalysisThread;
@@ -534,7 +557,8 @@ Interface
     Property EventGrid                  : TDBGrid Read GetEventGrid;
     Property fSHudMemo                  : TMemo Read GetfSHudMemo;
     Property ContactGrid                : TDBGrid Read GetContactGrid;
-    Procedure SelectRecording(ID : Integer);
+    Procedure SelectRecording  (ID : Integer);
+    Function  FrameWindowAction(Item : TMenuItem) : TAction;
     Property aChartsConfigure : TAction Read GetChartsConfigure;
     Property aFullView        : TAction Read GetFullView;
     Property aGraphWindow     : TAction Read GetGraphWindow;
@@ -1173,7 +1197,82 @@ Implementation
    Result := RouteAppHelp(Command, Data, CallHelp);
   End;
 
+ Function TfrmMain.FrameWindowAction(Item : TMenuItem) : TAction;
+  Begin
+   Result := Nil;
+   If Item = Nil Then
+    Exit;
+   If Item = miFlightPlanWindow Then
+    Result := fFlightPlanTab.aWindow
+   Else If Item = miSimBriefWindow Then
+    Result := fSimBrief.aWindow
+   Else If Item = miChecklistsWindow Then
+    Result := fChecklistsTab.aWindow
+   Else If Item = miGSXWindow Then
+    Result := fGSXTab.aWindow
+   Else If Item = miValuesWindow Then
+    Result := fValuesTab.aWindow
+   Else If Item = miEventsWindow Then
+    Result := fEventsTab.aWindow
+   Else If Item = miFMCWindow Then
+    Result := fFMCFrame.aWindow
+   Else If Item = miATCWindow Then
+    Result := fATCTab.aWindow
+   Else If Item = miContactsWindow Then
+    Result := fContactsTab.aWindow
+   Else If Item = miSixPackWindow Then
+    Result := fSixPackFrame.aWindow
+   Else If Item = miPFD737Window Then
+    Result := fPFD737Frame.aWindow
+   Else If Item = miA320PFDWindow Then
+    Result := fA320PFDFrame.aWindow
+   Else If Item = miEnginesWindow Then
+    Result := fEnginesFrame.aWindow
+   Else If Item = miB38MEICASWindow Then
+    Result := fB38MEICASFrame.aWindow
+   Else If Item = miA320ECAMWindow Then
+    Result := fA320ECAMFrame.aWindow;
+  End;
+
+ Procedure TfrmMain.FrameWindowMenuClick(Sender : TObject);
+  Var
+   Action : TAction;
+  Begin
+   If Not(Sender Is TMenuItem) Then
+    Exit;
+   Action := FrameWindowAction(TMenuItem(Sender));
+   If (Action <> Nil) And Action.Enabled Then
+    Action.Execute;
+  End;
+
+ Procedure TfrmMain.aFilterFlightsOnlyExecute(Sender : TObject);
+  Begin
+   If Assigned(fConfig) Then
+    Begin
+     fConfig.WriteBool('recordings', 'flights_only', aFilterFlightsOnly.Checked);
+     fConfig.UpdateFile;
+    End;
+   RefreshHistory;
+  End;
+
  Procedure TfrmMain.FrameMenuOpen(Sender : TObject);
+
+   Procedure SyncFrameItem(Item : TMenuItem; Const Title : String; Detached, ShowItem : Boolean);
+    Var
+     Action : TAction;
+    Begin
+     Action := FrameWindowAction(Item);
+     If Title <> '' Then
+      Item.Caption := Title;
+     Item.Visible  := ShowItem And (Action <> Nil);
+     Item.Enabled  := (Action <> Nil) And Action.Enabled;
+     Item.Checked  := Detached;
+     If Detached Then
+      Item.ImageIndex := 32
+     Else
+      Item.ImageIndex := 33;
+    End;
+
   Begin
    miMapWindow.Visible       := miMapWindow.Action <> Nil;
    miGraphWindow.Visible     := miGraphWindow.Action <> Nil;
@@ -1181,6 +1280,21 @@ Implementation
    miZoomOut.Visible         := miZoomOut.Action <> Nil;
    miFullView.Visible        := miFullView.Action <> Nil;
    miChartsConfigure.Visible := miChartsConfigure.Action <> Nil;
+   SyncFrameItem(miFlightPlanWindow, PlanPage.Caption, fFlightPlanTab.aWindow.ImageIndex = 1, True);
+   SyncFrameItem(miSimBriefWindow, SimBriefPage.Caption, fSimBriefWindow <> Nil, True);
+   SyncFrameItem(miChecklistsWindow, ChecklistPage.Caption, fChecklistsTab.aWindow.ImageIndex = 1, True);
+   SyncFrameItem(miGSXWindow, GSXPage.Caption, fGSXTab.aWindow.ImageIndex = 1, True);
+   SyncFrameItem(miValuesWindow, ValuesPage.Caption, fValuesTab.aWindow.ImageIndex = 1, True);
+   SyncFrameItem(miEventsWindow, EventsPage.Caption, fEventsTab.aWindow.ImageIndex = 1, True);
+   SyncFrameItem(miFMCWindow, fFMCPage.Caption, fFMCWindow <> Nil, True);
+   SyncFrameItem(miATCWindow, fSHudPage.Caption, fATCTab.aWindow.ImageIndex = 1, True);
+   SyncFrameItem(miContactsWindow, ContactsPage.Caption, fContactsTab.aWindow.ImageIndex = 1, True);
+   SyncFrameItem(miSixPackWindow, 'Six-pack', (fSixPackWindow <> Nil) And (fSixPackFrame.Parent = fSixPackWindow), fSixPackFrame.Visible Or ((fSixPackWindow <> Nil) And (fSixPackFrame.Parent = fSixPackWindow)));
+   SyncFrameItem(miPFD737Window, 'B38M PFD', (fSixPackWindow <> Nil) And (fPFD737Frame.Parent = fSixPackWindow), fPFD737Frame.Visible Or ((fSixPackWindow <> Nil) And (fPFD737Frame.Parent = fSixPackWindow)));
+   SyncFrameItem(miA320PFDWindow, 'A320 PFD', (fSixPackWindow <> Nil) And (fA320PFDFrame.Parent = fSixPackWindow), fA320PFDFrame.Visible Or ((fSixPackWindow <> Nil) And (fA320PFDFrame.Parent = fSixPackWindow)));
+   SyncFrameItem(miEnginesWindow, '', (fEnginesWindow <> Nil) And (fEnginesFrame.Parent = fEnginesWindow), fEnginesFrame.Visible Or ((fEnginesWindow <> Nil) And (fEnginesFrame.Parent = fEnginesWindow)));
+   SyncFrameItem(miB38MEICASWindow, 'B38M EICAS', (fEnginesWindow <> Nil) And (fB38MEICASFrame.Parent = fEnginesWindow), fB38MEICASFrame.Visible Or ((fEnginesWindow <> Nil) And (fB38MEICASFrame.Parent = fEnginesWindow)));
+   SyncFrameItem(miA320ECAMWindow, 'A320 ECAM', (fEnginesWindow <> Nil) And (fA320ECAMFrame.Parent = fEnginesWindow), fA320ECAMFrame.Visible Or ((fEnginesWindow <> Nil) And (fA320ECAMFrame.Parent = fEnginesWindow)));
   End;
 
  Procedure TfrmMain.FormCreate(Sender : TObject);
@@ -1252,10 +1366,11 @@ Implementation
    Log(2, 'Delphi VCL recorder started: ' + ParamStr(0));
    If (GetModuleHandle('GTIII-OSD64.dll') <> 0) Or (GetModuleHandle('GTIII-OSD64-VK.dll') <> 0) Then
     Log(1, 'ASUS GPU Tweak III OSD injected into recorder process');
-   seInterval.Value := EnsureRange(fConfig.ReadInteger('recording', 'sample_interval_ms', 250), 1, 60000);
-   aAuto.Checked    := fConfig.ReadBool('recording', 'enabled', True);
-   fMapFrame.Parent := MapPanel;
-   fMapFrame.Align  := alClient;
+   seInterval.Value           := EnsureRange(fConfig.ReadInteger('recording', 'sample_interval_ms', 250), 1, 60000);
+   aAuto.Checked              := fConfig.ReadBool('recording', 'enabled', True);
+   aFilterFlightsOnly.Checked := fConfig.ReadBool('recordings', 'flights_only', True);
+   fMapFrame.Parent           := MapPanel;
+   fMapFrame.Align            := alClient;
    fMapFrame.BindActions(aMapWindowExecute, ActionsUpdate);
    miMapWindow.Action := aMapWindow;
    fMap               := fMapFrame.Map;
@@ -1363,6 +1478,7 @@ Implementation
     Begin
      fConfig.WriteInteger('recording', 'sample_interval_ms', seInterval.Value);
      fConfig.WriteBool('recording', 'enabled', aAuto.Checked);
+     fConfig.WriteBool('recordings', 'flights_only', aFilterFlightsOnly.Checked);
      fConfig.WriteBool('map', 'online_tiles', aTiles.Checked);
      If Assigned(fSelected) Then
       fConfig.WriteString('charts', 'parameters', fSelected.DelimitedText);
@@ -1609,7 +1725,7 @@ Implementation
 
  Function TfrmMain.PreviewRestricted(Action : TBasicAction) : Boolean;
   Begin
-   Result := (fPreviewFile <> '') And ((Action = aStart) Or (Action = aStop) Or (Action = aAuto) Or (Action = aOpen) Or (Action = aImportFlight) Or (Action = aImportPlan) Or (Action = aNewGroup) Or (Action = aAssign) Or (Action = aDelete) Or (Action = aRenameGroup) Or (Action = aDeleteGroup) Or (Action = aOverview));
+   Result := (fPreviewFile <> '') And ((Action = aStart) Or (Action = aStop) Or (Action = aAuto) Or (Action = aOpen) Or (Action = aImportFlight) Or (Action = aImportPlan) Or (Action = aNewGroup) Or (Action = aAssign) Or (Action = aDelete) Or (Action = aRenameGroup) Or (Action = aDeleteGroup) Or (Action = aOverview) Or (Action = aFilterFlightsOnly));
   End;
 
  Procedure TfrmMain.OpenPreview(Const Path : String);
@@ -1884,7 +2000,7 @@ Implementation
     fHistory.Close;
     fHistory.SQL.Text := 'select t.*,g.name as group_name from trips t left join trip_groups g on g.id=t.group_id order by julianday(t.started_utc) desc,t.id desc';
     fHistory.Open;
-    FillRecordingTree(vstRecordings, fHistory, fIndex, GroupID, eSearch.Text, Language);
+    FillRecordingTree(vstRecordings, fHistory, fIndex, GroupID, eSearch.Text, Language, aFilterFlightsOnly.Checked);
     If ID > 0 Then
      fHistory.Locate('id', ID, []);
    Finally

@@ -1,4 +1,4 @@
-﻿Program VerifySubscriptions;
+Program VerifySubscriptions;
 {$APPTYPE CONSOLE}
 {$STRONGLINKTYPES ON}
 {$RTTI EXPLICIT METHODS([vcPublic])}

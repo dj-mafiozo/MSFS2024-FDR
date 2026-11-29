@@ -226,6 +226,19 @@
         Top = 0
         Action = aDelete
       end
+      object ToolButton16: TToolButton
+        Left = 256
+        Top = 0
+        Width = 8
+        Caption = 'ToolButton16'
+        Style = tbsSeparator
+      end
+      object btnFilterFlightsOnly: TToolButton
+        Left = 264
+        Top = 0
+        Action = aFilterFlightsOnly
+        Style = tbsCheck
+      end
     end
     object GroupPanel: TPanel
       Left = 1
@@ -8858,11 +8871,82 @@
       object miOverview: TMenuItem
         Action = aOverview
       end
+      object miFilterFlightsOnly: TMenuItem
+        Action = aFilterFlightsOnly
+        AutoCheck = True
+      end
       object miMapWindow: TMenuItem
         Visible = False
       end
       object miGraphWindow: TMenuItem
         Visible = False
+      end
+      object miDetachWindows: TMenuItem
+        Caption = 'Osobne okna'
+        OnClick = FrameMenuOpen
+        object miFlightPlanWindow: TMenuItem
+          Caption = 'Plan lotu'
+          OnClick = FrameWindowMenuClick
+        end
+        object miSimBriefWindow: TMenuItem
+          Caption = 'SimBrief'
+          OnClick = FrameWindowMenuClick
+        end
+        object miChecklistsWindow: TMenuItem
+          Caption = 'Listy kontrolne'
+          OnClick = FrameWindowMenuClick
+        end
+        object miGSXWindow: TMenuItem
+          Caption = 'GSX Pro'
+          OnClick = FrameWindowMenuClick
+        end
+        object miValuesWindow: TMenuItem
+          Caption = 'Wartości'
+          OnClick = FrameWindowMenuClick
+        end
+        object miEventsWindow: TMenuItem
+          Caption = 'Zdarzenia'
+          OnClick = FrameWindowMenuClick
+        end
+        object miFMCWindow: TMenuItem
+          Caption = 'FMC/MCDU'
+          OnClick = FrameWindowMenuClick
+        end
+        object miATCWindow: TMenuItem
+          Caption = 'ATC / FSHud'
+          OnClick = FrameWindowMenuClick
+        end
+        object miContactsWindow: TMenuItem
+          Caption = 'Starty i lądowania'
+          OnClick = FrameWindowMenuClick
+        end
+        object miDetachSep1: TMenuItem
+          Caption = '-'
+        end
+        object miSixPackWindow: TMenuItem
+          Caption = 'Six-pack'
+          OnClick = FrameWindowMenuClick
+        end
+        object miPFD737Window: TMenuItem
+          Caption = 'B38M PFD'
+          OnClick = FrameWindowMenuClick
+        end
+        object miA320PFDWindow: TMenuItem
+          Caption = 'A320 PFD'
+          OnClick = FrameWindowMenuClick
+        end
+        object miEnginesWindow: TMenuItem
+          Caption = 'Silniki'
+          OnClick = FrameWindowMenuClick
+        end
+        object miB38MEICASWindow: TMenuItem
+          Caption = 'B38M EICAS'
+          OnClick = FrameWindowMenuClick
+        end
+        object miA320ECAMWindow: TMenuItem
+          Caption = 'A320 ECAM'
+          OnClick = FrameWindowMenuClick
+        end
       end
     end
     object miGroups: TMenuItem
@@ -14094,6 +14178,15 @@
       Caption = 'Przesu'#324' ducha o 10s do przodu'
       ImageIndex = 68
       OnExecute = aGhostForwardExecute
+    end
+    object aFilterFlightsOnly: TAction
+      Category = 'View'
+      AutoCheck = True
+      Caption = 'Tylko nagrania z lotem'
+      Checked = True
+      Hint = 'Pokaż tylko nagrania z lotem'
+      ImageIndex = 63
+      OnExecute = aFilterFlightsOnlyExecute
     end
   end
   object ImageListSmall: TImageList

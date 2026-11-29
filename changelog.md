@@ -4,6 +4,12 @@ Historia zaczyna się od initial Preview, następnie obejmuje wydania `0.1.0`, `
 
 ## 0.1.1
 
+- Naprawiono pobieranie punktów nawigacyjnych i procedur SID/STAR/podejścia z bazy navdata MSFS 2024: poprawiono parametr typu lotniska w `SimConnect_RequestFacilityData_EX1` (`#0` zamiast `'A'`, który powodował odrzucanie zapytań błędem `SimConnect exception 1`) oraz dodano moduł `route-bridge.js` w `MSFS24-FDR-Bridge` przekazujący aktywną trasę EFB (`GET_EFB_ROUTE`) do `/efb-route`.
+
+- Dodano do indeksu nagrań `*.mfzi` kolumnę `has_flight` (z automatyczną migracją i uzupełnianiem istniejących plików) informującą, czy nagranie zawiera choć jedną próbkę w powietrzu (`SimOnGround = False`), oraz filtr „Tylko nagrania z lotem” w menu `Widok` i na pasku listy nagrań (domyślnie włączony, zapisywany w `settings.ini`).
+
+- Dodano do menu głównego (`Widok -> Osobne okna`) komendy wypinania i dokowania (`aWindow`) dla wszystkich odłączanych ramek zakładek danych oraz aktywnych paneli przyrządów, ze zsynchronizowanym stanem zaznaczenia i ikoną.
+
 - Naprawiono zczytywanie natywnych checklist MSFS 2024 w `MSFS24-FDR-Bridge`: dodano obsługę nowego protokołu EFB (`GET_CHECKLIST_GROUPS` i `GET_CHECKLIST_PAGE` wraz z zagnieżdżonymi blokami `aChildren`) przy zachowaniu zgodności ze starszymi zdarzeniami Coherent oraz pomijaniu początkowych pustych snapshotów.
 
 - Poprawiono wykrywanie zakończenia lotu i powrotu do menu wyboru lotu (`Esc > Zakończ lot`) w MSFS 2024 na podstawie `CAMERA STATE` z debounce (ochrona przed krótkim mignięciem stanu menu po wznowieniu lotu oraz brak rozdzielania lotu w menu pauzy `Esc`), jednocześnie blokując powstawanie pustych nagrań w menu i na ekranach ładowania.

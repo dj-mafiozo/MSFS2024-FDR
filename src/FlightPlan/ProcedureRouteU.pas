@@ -1,4 +1,5 @@
-﻿Unit ProcedureRouteU;
+{$StackFrames On}
+Unit ProcedureRouteU;
 
 Interface
 
@@ -88,8 +89,36 @@ Implementation
  Uses
   AppLogU, System.Math, System.StrUtils, System.NetEncoding, System.Generics.Defaults;
 
+{ FLD+ }
+
  Const
-  LegFields : Array [0..22] Of AnsiString = ('TYPE', 'FIX_ICAO', 'FIX_REGION', 'FIX_TYPE', 'FIX_LATITUDE', 'FIX_LONGITUDE', 'COURSE', 'TRUE_DEGREE', 'TURN_DIRECTION', 'ROUTE_DISTANCE', 'DISTANCE_MINUTE', 'APPROACH_ALT_DESC', 'ALTITUDE1', 'ALTITUDE2', 'SPEED_LIMIT', 'ARC_CENTER_FIX_LATITUDE', 'ARC_CENTER_FIX_LONGITUDE', 'ORIGIN_LATITUDE', 'ORIGIN_LONGITUDE', 'RHO', 'THETA', 'FLY_OVER', '');
+  LegFields : Array [0..22] Of AnsiString =
+   (
+    'TYPE',
+    'FIX_ICAO',
+    'FIX_REGION',
+    'FIX_TYPE',
+    'FIX_LATITUDE',
+    'FIX_LONGITUDE',
+    'COURSE',
+    'TRUE_DEGREE',
+    'TURN_DIRECTION',
+    'ROUTE_DISTANCE',
+    'DISTANCE_MINUTE',
+    'APPROACH_ALT_DESC',
+    'ALTITUDE1',
+    'ALTITUDE2',
+    'SPEED_LIMIT',
+    'ARC_CENTER_FIX_LATITUDE',
+    'ARC_CENTER_FIX_LONGITUDE',
+    'ORIGIN_LATITUDE',
+    'ORIGIN_LONGITUDE',
+    'RHO',
+    'THETA',
+    'FLY_OVER',
+    ''
+   );
+{ FLD- }
 
  Function ProcedureDefinition : TArray<AnsiString>;
   Var
@@ -303,8 +332,10 @@ Implementation
    Inc(fRequest);
    fBusy     := True;
    fDeadline := GetTickCount64 + 30000;
+   // In MSFS 2024 SimConnect_RequestFacilityData_EX1, Type disambiguates V/N/W;
+   // airports must pass #0 (passing 'A' triggers SIMCONNECT_EXCEPTION_ERROR).
    If Assigned(fFacilityEx) Then
-    HR := fFacilityEx(fSim.Handle, 600, fRequest, PAnsiChar(Airport), '', 'A')
+    HR := fFacilityEx(fSim.Handle, 600, fRequest, PAnsiChar(Airport), '', #0)
    Else
     HR := fFacility(fSim.Handle, 600, fRequest, PAnsiChar(Airport), '');
    fSim.TrackAuxiliary('procedure airport ' + String(Airport));
@@ -511,8 +542,19 @@ Implementation
   End;
 
  Function RunwayName(n, d : Integer) : String;
+ { FLD+ }
   Const
-   S : Array [0..6] Of String = ('', 'L', 'R', 'C', 'W', 'A', 'B');
+   S : Array [0..6] Of String =
+    (
+     '',
+     'L',
+     'R',
+     'C',
+     'W',
+     'A',
+     'B'
+    );
+   { FLD- }
   Begin
    Result := Format('%.2d', [n]);
    If InRange(d, 0, 6) Then
@@ -520,8 +562,24 @@ Implementation
   End;
 
  Function ApproachNumber(Const Name : String) : Integer;
+ { FLD+ }
   Const
-   S : Array [0..11] Of String = ('', 'GPS', 'VOR', 'NDB', 'ILS', 'LOCALIZER', 'SDF', 'LDA', 'VORDME', 'NDBDME', 'RNAV', 'LOCALIZER_BACK_COURSE');
+   S : Array [0..11] Of String =
+    (
+     '',
+     'GPS',
+     'VOR',
+     'NDB',
+     'ILS',
+     'LOCALIZER',
+     'SDF',
+     'LDA',
+     'VORDME',
+     'NDBDME',
+     'RNAV',
+     'LOCALIZER_BACK_COURSE'
+    );
+   { FLD- }
   Var
    i : Integer;
   Begin
@@ -561,8 +619,36 @@ Implementation
     End;
 
    Procedure AppendLeg(Node : TProcedureNode; Target : TList<TPlanPoint>);
+   { FLD+ }
     Const
-     Types : Array [0..23] Of String = ('', 'AF', 'CA', 'CD', 'CF', 'CI', 'CR', 'DF', 'FA', 'FC', 'FD', 'FM', 'HA', 'HF', 'HM', 'IF', 'PI', 'RF', 'TF', 'VA', 'VD', 'VI', 'VM', 'VR');
+     Types : Array [0..23] Of String =
+      (
+       '',
+       'AF',
+       'CA',
+       'CD',
+       'CF',
+       'CI',
+       'CR',
+       'DF',
+       'FA',
+       'FC',
+       'FD',
+       'FM',
+       'HA',
+       'HF',
+       'HM',
+       'IF',
+       'PI',
+       'RF',
+       'TF',
+       'VA',
+       'VD',
+       'VI',
+       'VM',
+       'VR'
+      );
+     { FLD- }
     Var
      l        : TProcedureLeg;
      Saved    : TPlanPoint;

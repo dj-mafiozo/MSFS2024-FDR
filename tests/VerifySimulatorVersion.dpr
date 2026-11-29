@@ -1,4 +1,4 @@
-﻿Program VerifySimulatorVersion;
+Program VerifySimulatorVersion;
 {$APPTYPE CONSOLE}
 {$STRONGLINKTYPES ON}
 {$RTTI EXPLICIT METHODS([vcPublic])}

@@ -1,4 +1,4 @@
-﻿Program VerifyRecordingTree;
+Program VerifyRecordingTree;
 {$APPTYPE CONSOLE}
 {$STRONGLINKTYPES ON}
 {$RTTI EXPLICIT METHODS([vcPublic])}
@@ -33,11 +33,11 @@ Var
  Rel   : String;
  Node  : PVirtualNode;
 
-Procedure Add(ID : Integer; Const Stamp, Model, Dep, Arr, Title, Status : String; GroupID : Integer; Exists : Boolean);
+Procedure Add(ID : Integer; Const Stamp, Model, Dep, Arr, Title, Status : String; GroupID : Integer; Exists : Boolean; HasFlight : Integer = 1);
  Begin
   Rel := 'Recordings\fixture-' + IntToStr(ID) + '.mfzr';
-  Index.Connection.ExecSQL('insert into trips(id,local_trip_id,started_utc,atc_model,departure_icao,destination_icao,title,status,relative_path,group_id) ' +
-  'values(:id,:id,:s,:m,:d,:a,:t,:status,:path,:g)', [ID, Stamp, Model, Dep, Arr, Title, Status, Rel, GroupID]);
+  Index.Connection.ExecSQL('insert into trips(id,local_trip_id,started_utc,atc_model,departure_icao,destination_icao,title,status,relative_path,group_id,has_flight) ' +
+  'values(:id,:id,:s,:m,:d,:a,:t,:status,:path,:g,:hf)', [ID, Stamp, Model, Dep, Arr, Title, Status, Rel, GroupID, HasFlight]);
   If Exists Then
    Begin
     ForceDirectories(ExtractFileDir(Index.Resolve(Rel)));
@@ -45,11 +45,11 @@ Procedure Add(ID : Integer; Const Stamp, Model, Dep, Arr, Title, Status : String
    End;
  End;
 
-Procedure Fill(Group : Integer; Const Search, Locale : String);
+Procedure Fill(Group : Integer; Const Search, Locale : String; FlightsOnly : Boolean = False);
  Begin
   q.Close;
   q.Open('select t.*,g.name group_name from trips t left join trip_groups g on g.id=t.group_id order by julianday(started_utc) desc,t.id desc');
-  FillRecordingTree(Tree, q, Index, Group, Search, Locale);
+  FillRecordingTree(Tree, q, Index, Group, Search, Locale, FlightsOnly);
  End;
 
 Function CountRecordings : Integer;
@@ -97,12 +97,12 @@ Procedure TVerifyRecordingTreeTests.Regression;
     Check(RecordingAircraftCode('ATCCOM.AC_MODEL.A320', 'FlyByWire A32NX') = 'A20N', 'A32NX fallback');
     Check(RecordingAircraftCode('ATCCOM.AC_MODEL.UNKNOWN', 'Unrecognized aircraft') = 'UNKNOWN', 'Unknown key never exposed as ICAO');
     Check(RecordingAircraftCode('CON', 'Unknown') = 'UNKNOWN', 'Device name never becomes an aircraft directory');
-    Add(1, '2025-12-31T20:04:05Z', 'B38M', 'EPLL', 'EGLL', 'LOT old', 'completed', 1, True);
-    Add(2, '2026-01-01T01:04:05Z', 'A320', 'EDDF', 'EGLL', 'Fenix first', 'completed', 0, True);
-    Add(3, '2026-10-03T02:04:05Z', 'B38M', 'EPMO', 'EPLL', 'LOT second', 'completed', 1, True);
-    Add(4, '2026-10-21T03:04:05Z', 'ATCCOM.AC_MODEL.B738', 'EPLL', 'EPLL', 'iFly 737 MAX 8 LOT newest', 'recording', 1, True);
-    Add(5, '2027-01-01T04:04:05Z', 'B777', 'EGLL', 'EGLL', 'Missing flight', 'completed', 0, False);
-    Add(6, '2026-10-20T04:04:05Z', 'B38M', 'EPLL', 'EPLL', 'LOT previous', 'completed', 1, True);
+    Add(1, '2025-12-31T20:04:05Z', 'B38M', 'EPLL', 'EGLL', 'LOT ground only', 'completed', 1, True, 0);
+    Add(2, '2026-01-01T01:04:05Z', 'A320', 'EDDF', 'EGLL', 'Fenix first', 'completed', 0, True, 1);
+    Add(3, '2026-10-03T02:04:05Z', 'B38M', 'EPMO', 'EPLL', 'LOT second', 'completed', 1, True, 1);
+    Add(4, '2026-10-21T03:04:05Z', 'ATCCOM.AC_MODEL.B738', 'EPLL', 'EPLL', 'iFly 737 MAX 8 LOT newest', 'recording', 1, True, 0);
+    Add(5, '2027-01-01T04:04:05Z', 'B777', 'EGLL', 'EGLL', 'Missing flight', 'completed', 0, False, 1);
+    Add(6, '2026-10-20T04:04:05Z', 'B38M', 'EPLL', 'EPLL', 'LOT previous', 'completed', 1, True, 1);
     Fill(0, '', 'pl-PL');
     Check(CountRecordings = 5, 'Missing file hidden');
     Check(Integer(Index.Connection.ExecSQLScalar('select count(*) from trips')) = 6, 'Missing metadata preserved');
@@ -137,7 +137,11 @@ Procedure TVerifyRecordingTreeTests.Regression;
     Check(RecordingNodeCaption(Tree.GetFirst.FirstChild.FirstChild.FirstChild) = 'أكتوبر', 'Arabic Gregorian month');
     Fill(0, '', 'he-IL');
     Check(RecordingNodeCaption(Tree.GetFirst.FirstChild.FirstChild.FirstChild) = 'אוקטובר', 'Hebrew Gregorian month');
-    System.Writeln('PASS: complete tree ordering, localized months, icons, timestamps, active prefix, search, groups, missing files, selection.');
+    Fill(0, '', 'pl-PL', True);
+    Check(CountRecordings = 4, 'Flights-only filter hides completed ground-only recordings while keeping active recording');
+    Fill(1, '', 'pl-PL', True);
+    Check(CountRecordings = 3, 'Combined group and flights-only filter');
+    System.Writeln('PASS: complete tree ordering, localized months, icons, timestamps, active prefix, search, groups, missing files, flights-only filter, selection.');
    Finally
     Host.Free;
     q.Free;

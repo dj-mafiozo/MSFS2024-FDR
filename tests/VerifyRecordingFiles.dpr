@@ -1,4 +1,4 @@
-﻿Program VerifyRecordingFiles;
+Program VerifyRecordingFiles;
 {$APPTYPE CONSOLE}
 {$STRONGLINKTYPES ON}
 {$RTTI EXPLICIT METHODS([vcPublic])}
@@ -65,7 +65,10 @@ Procedure TestWriter;
   DB   := TFlightDatabase.Create(Path, TestRuntimeFile('sqlite3.dll'), True);
   s    := Sample;
   Try
+   SetNumber(s, 'sim_on_ground', 1);
    ID := DB.StartTrip(s);
+   DB.RecordSample(ID, s);
+   SetNumber(s, 'sim_on_ground', 0);
    DB.RecordSample(ID, s);
    DB.Connection.ExecSQL('update trips set departure_icao=''EPLL'',destination_icao=''EPLL'' where id=:id', [ID]);
    DB.Event(ID, 'FIRST', s.Time('time_zulu'), s.Time('time_local'), 1);
@@ -82,14 +85,21 @@ Procedure TestWriter;
    Check(Pos('-EPLL-EPLL_B38M.mfzr', First) > 0, 'Canonical filename');
    Check(ExtractFileName(First) = '2026-10-21_00-00-00-EPLL-EPLL_B38M.mfzr', 'Name uses flight start, not Windows clock');
    Check(VarToStr(DB.RecordingIndex.Connection.ExecSQLScalar('select status from trips where id=:id', [ID])) = 'completed', 'Completed status');
+   Check(Integer(DB.RecordingIndex.Connection.ExecSQLScalar('select has_flight from trips where id=:id', [ID])) = 1, 'Airborne sample sets has_flight=1');
    SetText(s, 'atc_model', 'A320');
    SetText(s, 'title', 'Fenix A320');
+   SetNumber(s, 'sim_on_ground', 1);
    ID2 := DB.StartTrip(s);
    DB.RecordSample(ID2, s);
    DB.Event(ID2, 'SECOND', s.Time('time_zulu'), s.Time('time_local'), 2);
    DB.EndTrip(ID2, s);
    DB.FinalizeRecording;
    Second := DB.RecordingIndex.PathFor(ID2);
+   Check(Integer(DB.RecordingIndex.Connection.ExecSQLScalar('select has_flight from trips where id=:id', [ID2])) = 0, 'Ground-only recording sets has_flight=0');
+   DB.RecordingIndex.Connection.ExecSQL('update trips set has_flight=NULL');
+   DB.RecordingIndex.RepairFlightFlags;
+   Check(Integer(DB.RecordingIndex.Connection.ExecSQLScalar('select has_flight from trips where id=:id', [ID])) = 1, 'RepairFlightFlags backfills airborne recording');
+   Check(Integer(DB.RecordingIndex.Connection.ExecSQLScalar('select has_flight from trips where id=:id', [ID2])) = 0, 'RepairFlightFlags backfills ground-only recording');
    Check(ID <> ID2, 'Index IDs unique');
    Check(Not SameText(First, Second), 'Separate files');
    ReadDB := TFlightDatabase.Create(First, TestRuntimeFile('sqlite3.dll'), True);
@@ -99,7 +109,7 @@ Procedure TestWriter;
     DB.RecordingIndex.RepairPlanMetadata;
     Check(VarToStr(DB.RecordingIndex.Connection.ExecSQLScalar('select destination_icao from trips where id=:t', [ID])) = 'EGLL', 'Missing destination recovered from stored PLN');
     Check(Integer(ReadDB.Connection.ExecSQLScalar('select count(*) from trips')) = 1, 'First has one trip');
-    Check(Integer(ReadDB.Connection.ExecSQLScalar('select count(*) from trip_data')) = 1, 'First samples');
+    Check(Integer(ReadDB.Connection.ExecSQLScalar('select count(*) from trip_data')) = 2, 'First samples');
     Check(VarToStr(ReadDB.Connection.ExecSQLScalar('select event from trip_events')) = 'FIRST', 'First events isolated');
    Finally
     ReadDB.Free;

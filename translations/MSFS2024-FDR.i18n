@@ -22203,6 +22203,150 @@
       <Translation Locale="he-IL">רשימות תיוג</Translation>
       <Translation Locale="id-ID">Daftar periksa</Translation>
     </Property>
+
+    <Property ID="aFilterFlightsOnly.Caption">
+      <Value>Tylko nagrania z lotem</Value>
+      <Translation Locale="ar-SA">التسجيلات التي تحتوي على رحلة فقط</Translation>
+      <Translation Locale="be-BY">Толькі запісы з палётам</Translation>
+      <Translation Locale="cs-CZ">Pouze záznamy s letem</Translation>
+      <Translation Locale="da-DK">Kun optagelser med flyvning</Translation>
+      <Translation Locale="de-AT">Nur Aufnahmen mit Flug</Translation>
+      <Translation Locale="de-CH">Nur Aufnahmen mit Flug</Translation>
+      <Translation Locale="de-DE">Nur Aufnahmen mit Flug</Translation>
+      <Translation Locale="el-GR">Μόνο εγγραφές με πτήση</Translation>
+      <Translation Locale="en-GB">Only recordings with flight</Translation>
+      <Translation Locale="en-US">Only recordings with flight</Translation>
+      <Translation Locale="es-ES">Solo grabaciones con vuelo</Translation>
+      <Translation Locale="fi-FI">Vain lennon sisältävät tallenteet</Translation>
+      <Translation Locale="fr-CA">Enregistrements avec vol uniquement</Translation>
+      <Translation Locale="fr-FR">Enregistrements avec vol uniquement</Translation>
+      <Translation Locale="he-IL">הקלטות עם טיסה בלבד</Translation>
+      <Translation Locale="hi-IN">केवल उड़ान वाली रिकॉर्डिंग</Translation>
+      <Translation Locale="hr-HR">Samo snimke s letom</Translation>
+      <Translation Locale="id-ID">Hanya rekaman dengan penerbangan</Translation>
+      <Translation Locale="it-IT">Solo registrazioni con volo</Translation>
+      <Translation Locale="ja-JP">飛行を含む記録のみ</Translation>
+      <Translation Locale="nb-NO">Bare opptak med flyging</Translation>
+      <Translation Locale="nl-NL">Alleen opnamen met vlucht</Translation>
+      <Translation Locale="pl-PL">Tylko nagrania z lotem</Translation>
+      <Translation Locale="pt-BR">Somente gravações com voo</Translation>
+      <Translation Locale="pt-PT">Apenas gravações com voo</Translation>
+      <Translation Locale="ru-RU">Только записи с полётом</Translation>
+      <Translation Locale="sk-SK">Iba záznamy s letom</Translation>
+      <Translation Locale="sv-SE">Endast inspelningar med flygning</Translation>
+      <Translation Locale="tr-TR">Yalnızca uçuş içeren kayıtlar</Translation>
+      <Translation Locale="uk-UA">Лише записи з польотом</Translation>
+      <Translation Locale="vi-VN">Chỉ các bản ghi có chuyến bay</Translation>
+      <Translation Locale="zh-CN">仅显示包含飞行的记录</Translation>
+    </Property>
+
+    <Property ID="aFilterFlightsOnly.Hint">
+      <Value>Pokaż tylko nagrania zawierające lot</Value>
+      <Translation Locale="ar-SA">إظهار التسجيلات التي تحتوي على رحلة فقط</Translation>
+      <Translation Locale="be-BY">Паказваць толькі запісы, якія змяшчаюць палёт</Translation>
+      <Translation Locale="cs-CZ">Zobrazit pouze záznamy obsahující let</Translation>
+      <Translation Locale="da-DK">Vis kun optagelser, der indeholder en flyvning</Translation>
+      <Translation Locale="de-AT">Nur Aufnahmen anzeigen, die einen Flug enthalten</Translation>
+      <Translation Locale="de-CH">Nur Aufnahmen anzeigen, die einen Flug enthalten</Translation>
+      <Translation Locale="de-DE">Nur Aufnahmen anzeigen, die einen Flug enthalten</Translation>
+      <Translation Locale="el-GR">Εμφάνιση μόνο εγγραφών που περιέχουν πτήση</Translation>
+      <Translation Locale="en-GB">Show only recordings containing a flight</Translation>
+      <Translation Locale="en-US">Show only recordings containing a flight</Translation>
+      <Translation Locale="es-ES">Mostrar solo las grabaciones que contienen un vuelo</Translation>
+      <Translation Locale="fi-FI">Näytä vain tallenteet, jotka sisältävät lennon</Translation>
+      <Translation Locale="fr-CA">Afficher uniquement les enregistrements contenant un vol</Translation>
+      <Translation Locale="fr-FR">Afficher uniquement les enregistrements contenant un vol</Translation>
+      <Translation Locale="he-IL">הצג רק הקלטות הכוללות טיסה</Translation>
+      <Translation Locale="hi-IN">केवल वे रिकॉर्डिंग दिखाएँ जिनमें उड़ान शामिल है</Translation>
+      <Translation Locale="hr-HR">Prikaži samo snimke koje sadrže let</Translation>
+      <Translation Locale="id-ID">Tampilkan hanya rekaman yang berisi penerbangan</Translation>
+      <Translation Locale="it-IT">Mostra solo le registrazioni che contengono un volo</Translation>
+      <Translation Locale="ja-JP">飛行を含む記録のみを表示</Translation>
+      <Translation Locale="nb-NO">Vis bare opptak som inneholder en flyging</Translation>
+      <Translation Locale="nl-NL">Alleen opnamen met een vlucht weergeven</Translation>
+      <Translation Locale="pl-PL">Pokaż tylko nagrania zawierające lot</Translation>
+      <Translation Locale="pt-BR">Mostrar somente gravações que contêm um voo</Translation>
+      <Translation Locale="pt-PT">Mostrar apenas gravações que contêm um voo</Translation>
+      <Translation Locale="ru-RU">Показывать только записи, содержащие полёт</Translation>
+      <Translation Locale="sk-SK">Zobraziť iba záznamy obsahujúce let</Translation>
+      <Translation Locale="sv-SE">Visa endast inspelningar som innehåller en flygning</Translation>
+      <Translation Locale="tr-TR">Yalnızca uçuş içeren kayıtları göster</Translation>
+      <Translation Locale="uk-UA">Показувати лише записи, що містять політ</Translation>
+      <Translation Locale="vi-VN">Chỉ hiển thị các bản ghi có chuyến bay</Translation>
+      <Translation Locale="zh-CN">仅显示包含飞行的记录</Translation>
+    </Property>
+
+    <Property ID="miDetachWindows.Caption">
+      <Value>Osobne okna</Value>
+      <Translation Locale="ar-SA">نوافذ منفصلة</Translation>
+      <Translation Locale="be-BY">Асобныя вокны</Translation>
+      <Translation Locale="cs-CZ">Samostatná okna</Translation>
+      <Translation Locale="da-DK">Separate vinduer</Translation>
+      <Translation Locale="de-AT">Separate Fenster</Translation>
+      <Translation Locale="de-CH">Separate Fenster</Translation>
+      <Translation Locale="de-DE">Separate Fenster</Translation>
+      <Translation Locale="el-GR">Ξεχωριστά παράθυρα</Translation>
+      <Translation Locale="en-GB">Separate windows</Translation>
+      <Translation Locale="en-US">Separate windows</Translation>
+      <Translation Locale="es-ES">Ventanas independientes</Translation>
+      <Translation Locale="fi-FI">Erilliset ikkunat</Translation>
+      <Translation Locale="fr-CA">Fenêtres séparées</Translation>
+      <Translation Locale="fr-FR">Fenêtres séparées</Translation>
+      <Translation Locale="he-IL">חלונות נפרדים</Translation>
+      <Translation Locale="hi-IN">अलग विंडो</Translation>
+      <Translation Locale="hr-HR">Zasebni prozori</Translation>
+      <Translation Locale="id-ID">Jendela terpisah</Translation>
+      <Translation Locale="it-IT">Finestre separate</Translation>
+      <Translation Locale="ja-JP">独立ウィンドウ</Translation>
+      <Translation Locale="nb-NO">Separate vinduer</Translation>
+      <Translation Locale="nl-NL">Aparte vensters</Translation>
+      <Translation Locale="pl-PL">Osobne okna</Translation>
+      <Translation Locale="pt-BR">Janelas separadas</Translation>
+      <Translation Locale="pt-PT">Janelas separadas</Translation>
+      <Translation Locale="ru-RU">Отдельные окна</Translation>
+      <Translation Locale="sk-SK">Samostatné okná</Translation>
+      <Translation Locale="sv-SE">Separata fönster</Translation>
+      <Translation Locale="tr-TR">Ayrı pencereler</Translation>
+      <Translation Locale="uk-UA">Окремі вікна</Translation>
+      <Translation Locale="vi-VN">Cửa sổ riêng</Translation>
+      <Translation Locale="zh-CN">独立窗口</Translation>
+    </Property>
+
+    <Property ID="miEnginesWindow.Caption">
+      <Value>Silniki</Value>
+      <Translation Locale="ar-SA">المحركات</Translation>
+      <Translation Locale="be-BY">Рухавікі</Translation>
+      <Translation Locale="cs-CZ">Motory</Translation>
+      <Translation Locale="da-DK">Motorer</Translation>
+      <Translation Locale="de-AT">Triebwerke</Translation>
+      <Translation Locale="de-CH">Triebwerke</Translation>
+      <Translation Locale="de-DE">Triebwerke</Translation>
+      <Translation Locale="el-GR">Κινητήρες</Translation>
+      <Translation Locale="en-GB">Engines</Translation>
+      <Translation Locale="en-US">Engines</Translation>
+      <Translation Locale="es-ES">Motores</Translation>
+      <Translation Locale="fi-FI">Moottorit</Translation>
+      <Translation Locale="fr-CA">Moteurs</Translation>
+      <Translation Locale="fr-FR">Moteurs</Translation>
+      <Translation Locale="he-IL">מנועים</Translation>
+      <Translation Locale="hi-IN">इंजन</Translation>
+      <Translation Locale="hr-HR">Motori</Translation>
+      <Translation Locale="id-ID">Mesin</Translation>
+      <Translation Locale="it-IT">Motori</Translation>
+      <Translation Locale="ja-JP">エンジン</Translation>
+      <Translation Locale="nb-NO">Motorer</Translation>
+      <Translation Locale="nl-NL">Motoren</Translation>
+      <Translation Locale="pl-PL">Silniki</Translation>
+      <Translation Locale="pt-BR">Motores</Translation>
+      <Translation Locale="pt-PT">Motores</Translation>
+      <Translation Locale="ru-RU">Двигатели</Translation>
+      <Translation Locale="sk-SK">Motory</Translation>
+      <Translation Locale="sv-SE">Motorer</Translation>
+      <Translation Locale="tr-TR">Motorlar</Translation>
+      <Translation Locale="uk-UA">Двигуни</Translation>
+      <Translation Locale="vi-VN">Động cơ</Translation>
+      <Translation Locale="zh-CN">发动机</Translation>
+    </Property>
   </Domain>
   <Domain Name="frmReport">
     <Property ID="btnClose.Caption">

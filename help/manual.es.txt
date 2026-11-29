@@ -1,4 +1,4 @@
-﻿@overview|Primeros pasos
+@overview|Primeros pasos
 Elija grabar o analizar. Grabar requiere MSFS 2024; analizar archivos funciona sin simulador. Mantenga la estructura del paquete, inicie MSFS24-FDR.exe y revise idioma/estado. Cargue el avión y salga de preparación con Ready for flight.
 Para reproducir elija un vuelo finalizado y desacople paneles cuando convenga. Compare el mismo instante en mapa, PFD y datos. Los planes/OFP usan el circuito anonimizado EPLL.25 ADOX2W SOXE2T LL501 ILSZ.25 EPLL.25; la telemetría ilustrativa es sintética.
 MSFS24-FDR graba y reproduce datos de Microsoft Flight Simulator 2024. No admite MSFS 2020, FSX ni Prepar3D. Los instrumentos son vistas de análisis, no controles del simulador.
@@ -11,6 +11,7 @@ Ayuda :: F1 abre el tema del panel activo. Use el árbol y la búsqueda CHM. Los
 Haga copia antes de importar una base antigua o MFZR individual. La migración crea un archivo por vuelo; el índice conserva metadatos y ruta relativa. Si falta el archivo, se oculta sin borrar el índice. Revise su ubicación antes de eliminar metadatos. Texto y grupo filtran conjuntamente.
 Árbol por ICAO del avión, ICAO de salida, año y mes traducido; recientes primero. Un archivo ausente conserva sus metadatos del índice.
 Buscar / grupos :: Los filtros actúan juntos; vacíelos para restaurar resultados. Una carpeta no es un vuelo.
+Solo grabaciones con vuelo :: Interruptor en el menú Ver y en la barra de grabaciones (activado por defecto) que oculta grabaciones finalizadas solo en tierra sin despegue (`SimOnGround = False`), usando el indicador guardado en el índice `.mfzi`. Las grabaciones activas permanecen visibles.
 Abrir / actualizar :: Selecciona base/índice o recarga biblioteca y descubre .mfzr colocados en el almacenamiento.
 Importar :: .mfzr individuales, flight_data.db antigua y bases del grabador Qt original. Se separan vuelos, se conserva la fuente y se reconocen entradas importadas.
 Exportación legacy :: Un vuelo con campos del grabador original, sin extensiones SDK/FMC/tiempo. No sustituye una copia completa.
@@ -37,6 +38,7 @@ Instrumentos juntos :: PFD y EICAS/ECAM pueden compartir ventana flotante median
 Tamaño :: Conserva proporciones; los márgenes evitan deformar los instrumentos.
 Guardar / restaurar :: Recuerda estado y geometría de cada ventana. Un host vacío se contrae. Restaurar diseño en ajustes no borra vuelos.
 Botón de ventana :: Cada pestaña de datos incluye un botón para separarla. Púlselo otra vez o cierre la ventana flotante para volver a acoplarla; el icono indica el estado. El contenido, la búsqueda, la línea temporal y los datos siguen activos.
+Menú Ventanas independientes :: Ver → Ventanas independientes ofrece el comando de ventana separada para cada frame desacoplable (pestañas de datos y paneles de instrumentos activos) con estado e icono actualizados.
 
 @playback|Reproducción y tiempo grabado
 1x sigue el tiempo grabado, no una muestra por tick. La interpolación suaviza valores continuos y ángulos; los interruptores mantienen saltos. Pause para elegir un instante. Stop vuelve al inicio y 1x. Saltos normales son 30 segundos; ghost tiene acciones separadas de 10 segundos.

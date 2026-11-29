@@ -4,6 +4,12 @@ The history starts with the initial Preview, followed by releases **0.1.0**, **0
 
 ## 0.1.1
 
+- Fixed MSFS 2024 navdata waypoint and SID/STAR/approach procedure retrieval: corrected the airport type parameter passed to `SimConnect_RequestFacilityData_EX1` (`#0` instead of `'A'`, which caused MSFS 2024 to reject every airport procedure request with `SimConnect exception 1`) and added `route-bridge.js` to `MSFS24-FDR-Bridge` to forward the active EFB planned route (`GET_EFB_ROUTE`) to `/efb-route`.
+
+- Added a `has_flight` column to the `*.mfzi` recording index (with automatic schema migration and backfill for existing recordings) indicating whether a recording ever went airborne (`SimOnGround = False`), together with an “Only recordings with flight” filter toggle in the `View` menu and the recordings-list toolbar (enabled by default, persisted in `settings.ini`).
+
+- Added main-menu commands (`View -> Separate windows`) for every detachable frame's `aWindow` action (data tabs and active instrument panels), keeping checked state and dock/float icons synchronized.
+
 - Fixed MSFS 2024 native checklist capture in `MSFS24-FDR-Bridge`: added support for the MSFS 2024 EFB pull protocol (`GET_CHECKLIST_GROUPS` and `GET_CHECKLIST_PAGE`, including nested `aChildren` blocks) alongside legacy Coherent checklist events, and skipped storing initial empty snapshots.
 
 - Improved end-of-flight and return-to-flight-selection (`Esc > End Flight`) detection in MSFS 2024 using debounced `CAMERA STATE` monitoring (preserving pause/Escape continuity and ignoring transient Resume flashes) while blocking empty recordings in menus and loading screens.
