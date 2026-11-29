@@ -6,10 +6,81 @@ Interface
  Uses
   System.Classes, Winapi.Messages, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, System.UITypes, LocalizationCatalogU, i18nLocalizer;
 
+{ FLD+ }
+
  Const
   UILanguageCount = 32;
-  UILanguageLocales : Array [0..UILanguageCount - 1] Of String = ('ar-SA', 'be-BY', 'cs-CZ', 'da-DK', 'de-AT', 'de-CH', 'de-DE', 'el-GR', 'en-GB', 'en-US', 'es-ES', 'fi-FI', 'fr-CA', 'fr-FR', 'he-IL', 'hi-IN', 'hr-HR', 'id-ID', 'it-IT', 'ja-JP', 'nb-NO', 'nl-NL', 'pl-PL', 'pt-BR', 'pt-PT', 'ru-RU', 'sk-SK', 'sv-SE', 'tr-TR', 'uk-UA', 'vi-VN', 'zh-CN');
-  UILanguageNames : Array [0..UILanguageCount - 1] Of String = ('العربية', 'Беларуская', 'Čeština', 'Dansk', 'Deutsch (Österreich)', 'Deutsch (Schweiz)', 'Deutsch', 'Ελληνικά', 'English (United Kingdom)', 'English', 'Español', 'Suomi', 'Français (Canada)', 'Français', 'עברית', 'हिन्दी', 'Hrvatski', 'Bahasa Indonesia', 'Italiano', '日本語', 'Norsk (bokmål)', 'Nederlands', 'Polski', 'Português (Brasil)', 'Português', 'Русский', 'Slovenčina', 'Svenska', 'Türkçe', 'Українська', 'Tiếng Việt', '简体中文');
+  UILanguageLocales : Array [0..UILanguageCount - 1] Of String =
+   (
+    'ar-SA',
+    'be-BY',
+    'cs-CZ',
+    'da-DK',
+    'de-AT',
+    'de-CH',
+    'de-DE',
+    'el-GR',
+    'en-GB',
+    'en-US',
+    'es-ES',
+    'fi-FI',
+    'fr-CA',
+    'fr-FR',
+    'he-IL',
+    'hi-IN',
+    'hr-HR',
+    'id-ID',
+    'it-IT',
+    'ja-JP',
+    'nb-NO',
+    'nl-NL',
+    'pl-PL',
+    'pt-BR',
+    'pt-PT',
+    'ru-RU',
+    'sk-SK',
+    'sv-SE',
+    'tr-TR',
+    'uk-UA',
+    'vi-VN',
+    'zh-CN'
+   );
+  UILanguageNames : Array [0..UILanguageCount - 1] Of String =
+   (
+    'العربية',
+    'Беларуская',
+    'Čeština',
+    'Dansk',
+    'Deutsch (Österreich)',
+    'Deutsch (Schweiz)',
+    'Deutsch',
+    'Ελληνικά',
+    'English (United Kingdom)',
+    'English',
+    'Español',
+    'Suomi',
+    'Français (Canada)',
+    'Français',
+    'עברית',
+    'हिन्दी',
+    'Hrvatski',
+    'Bahasa Indonesia',
+    'Italiano',
+    '日本語',
+    'Norsk (bokmål)',
+    'Nederlands',
+    'Polski',
+    'Português (Brasil)',
+    'Português',
+    'Русский',
+    'Slovenčina',
+    'Svenska',
+    'Türkçe',
+    'Українська',
+    'Tiếng Việt',
+    '简体中文'
+   );
+{ FLD- }
 
  Type
   TLocalizedForm = Class(TForm)

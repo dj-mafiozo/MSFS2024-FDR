@@ -1,4 +1,4 @@
-﻿{$StackFrames On}
+{$StackFrames On}
 Unit AppPathsU;
 
 Interface
@@ -70,7 +70,11 @@ Implementation
        TDirectory.Delete(Pending, True)
       Else
        Begin
+        { FLD+ }
+        { FLD+ }
         For N In TArray<String>.Create('flight_data.db-wal', 'flight_data.db-shm', 'flight_data.db', 'settings.ini', 'msfs_fdr_debug.dmp', 'msfs_fdr_debug.log.old', 'msfs_fdr_debug.log') Do
+        { FLD- }
+        { FLD- }
          If TFile.Exists(TPath.Combine(Pending, N)) Then
           Begin
            Target := TPath.Combine(Destination, N);
@@ -84,10 +88,18 @@ Implementation
        End;
      End;
     If TFile.Exists(TPath.Combine(Source, 'flight_data.db')) And Not TFile.Exists(TPath.Combine(Destination, 'flight_data.db')) And Not TFile.Exists(TPath.Combine(Destination, 'flight_data.db-wal')) And Not TFile.Exists(TPath.Combine(Destination, 'flight_data.db-shm')) Then
+    { FLD+ }
+    { FLD+ }
      For N In TArray<String>.Create('flight_data.db', 'flight_data.db-wal', 'flight_data.db-shm') Do
+     { FLD- }
+     { FLD- }
       If TFile.Exists(TPath.Combine(Source, N)) Then
        Names.Add(N);
+      { FLD+ }
+      { FLD+ }
     For N In TArray<String>.Create('settings.ini', 'msfs_fdr_debug.dmp', 'msfs_fdr_debug.log.old', 'msfs_fdr_debug.log') Do
+    { FLD- }
+    { FLD- }
      If TFile.Exists(TPath.Combine(Source, N)) And Not TFile.Exists(TPath.Combine(Destination, N)) Then
       Names.Add(N);
     If Names.Count = 0 Then
@@ -112,7 +124,11 @@ Implementation
       End;
      TFile.WriteAllText(TPath.Combine(Pending, 'ready'), '1', TEncoding.UTF8);
      // WAL/SHM must be in place before the main database becomes visible.
+     { FLD+ }
+     { FLD+ }
      For N In TArray<String>.Create('flight_data.db-wal', 'flight_data.db-shm', 'flight_data.db', 'settings.ini', 'msfs_fdr_debug.dmp', 'msfs_fdr_debug.log.old', 'msfs_fdr_debug.log') Do
+     { FLD- }
+     { FLD- }
       If Names.Contains(N) Then
        TFile.Move(TPath.Combine(Pending, N), TPath.Combine(Destination, N));
      TDirectory.Delete(Pending, True);

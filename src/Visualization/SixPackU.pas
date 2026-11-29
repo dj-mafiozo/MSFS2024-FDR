@@ -75,8 +75,33 @@ Implementation
  Uses
   InstrumentRenderU, Winapi.Windows, ParameterNamesU, PFDScalesU;
 
+{ FLD+ }
+
  Const
-  SixPackNames : Array [TSixPackParameter] Of String = ('airspeed_indicated', 'plane_pitch_degrees', 'plane_bank_degrees', 'indicated_altitude', 'heading_indicator', 'vertical_speed', 'turn_indicator_rate', 'turn_coordinator_ball', 'hsi_cdi_valid', 'hsi_has_localizer', 'gps_drives_nav1', 'hsi_cdi_needle', 'hsi_gsi_valid', 'hsi_gsi_needle', 'kohlsman_setting_mb', 'kohlsman_setting_hg', 'kohlsman_setting_std', 'autopilot_master', 'autopilot_flight_director_active', 'autothrottle_active');
+  SixPackNames : Array [TSixPackParameter] Of String =
+   (
+    'airspeed_indicated',
+    'plane_pitch_degrees',
+    'plane_bank_degrees',
+    'indicated_altitude',
+    'heading_indicator',
+    'vertical_speed',
+    'turn_indicator_rate',
+    'turn_coordinator_ball',
+    'hsi_cdi_valid',
+    'hsi_has_localizer',
+    'gps_drives_nav1',
+    'hsi_cdi_needle',
+    'hsi_gsi_valid',
+    'hsi_gsi_needle',
+    'kohlsman_setting_mb',
+    'kohlsman_setting_hg',
+    'kohlsman_setting_std',
+    'autopilot_master',
+    'autopilot_flight_director_active',
+    'autothrottle_active'
+   );
+{ FLD- }
 
  Function Valid(V : Double) : Boolean;
   Begin

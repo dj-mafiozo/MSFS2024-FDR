@@ -253,6 +253,8 @@ Procedure Visual;
    PD.SetPoint(Plot, 0);
    PD.Save('tests\airbus-pfd-preview.png');
    Check((PD.Sampler.State.Pitch = 3) And PD.Sampler.State.LocalizerValid And PD.Sampler.State.GlideslopeValid, 'PFD retains pitch sign and independent ILS validity');
+   Check(ColorToRGB(PD.fBuffer.Canvas.Pixels[271, 260]) = ColorToRGB(clLime), 'A320 PFD FD bank bar');
+   Check(ColorToRGB(PD.fBuffer.Canvas.Pixels[220, 341]) = ColorToRGB(clLime), 'A320 PFD FD pitch bar');
    Host.ClientWidth  := 640;
    Host.ClientHeight := 900;
    Frame             := TfraA320ECAM.Create(Host);

@@ -151,14 +151,13 @@ function createState() {
     }
   };
 }
-root.FDRChecklistBridge = {createState};
-if (typeof module !== 'undefined') module.exports = {createState};
-if (typeof document === 'undefined') return;
 const state = createState(),
       session =
           Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-let listener, sequence = 0;
+let listener = null, subscribed = false, running = false, publishTimer = null, sequence = 0;
 async function publish() {
+  publishTimer = null;
+  if (!running) return;
   try {
     if (state.revision) {
       const payload = Object.assign(state.snapshot(), {
@@ -168,8 +167,10 @@ async function publish() {
       });
       const body = JSON.stringify(payload);
       if (new Blob([body]).size <= 2097152) {
-        const abort = new AbortController(),
-              timer = setTimeout(() => abort.abort(), 2500);
+        const abort =
+            typeof AbortController === 'undefined' ? null : new AbortController();
+        const timer =
+            abort ? setTimeout(() => abort.abort(), 2500) : null;
         try {
           await fetch(
               'http://127.0.0.1:' + (root.FDRBridgePort || 19787) +
@@ -178,37 +179,55 @@ async function publish() {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body,
-                signal: abort.signal
+                signal: abort ? abort.signal : undefined
               });
         } finally {
-          clearTimeout(timer);
+          if (timer) clearTimeout(timer);
         }
       }
     }
   } catch (error) { /* The next heartbeat publishes the most recent complete
                        state. */
   } finally {
-    setTimeout(publish, 500);
+    if (running) publishTimer = setTimeout(publish, 500);
   }
 }
-window.addEventListener('load', () => {
-  try {
-    // The native ChecklistListener subscribes to Coherent events, not
-    // listener.on.
-    for (const event
-             of ['ChecklistWholeData', 'ChecklistCompletion',
-                 'ChecklistEvaluation'])
-      Coherent.on(event, data => {
-        try {
-          state.apply(event, data);
-        } catch (error) {
-          console.warn('FDR checklist data', error);
-        }
-      });
-    listener = RegisterViewListener('JS_LISTENER_CHECKLIST', () => {}, true);
-  } catch (error) {
-    console.warn('FDR checklist listener unavailable', error);
+function start() {
+  if (running) return;
+  running = true;
+  if (!subscribed) {
+    subscribed = true;
+    try {
+      // The native ChecklistListener subscribes to Coherent events, not
+      // listener.on.
+      for (const event
+               of ['ChecklistWholeData', 'ChecklistCompletion',
+                   'ChecklistEvaluation'])
+        Coherent.on(event, data => {
+          try {
+            state.apply(event, data);
+          } catch (error) {
+            console.warn('FDR checklist data', error);
+          }
+        });
+      listener = RegisterViewListener('JS_LISTENER_CHECKLIST', () => {}, true);
+    } catch (error) {
+      console.warn('FDR checklist listener unavailable', error);
+    }
   }
   publish();
-});
+}
+function stop() {
+  running = false;
+  if (publishTimer !== null) {
+    clearTimeout(publishTimer);
+    publishTimer = null;
+  }
+}
+root.FDRChecklistBridge = {createState, start, stop};
+if (typeof module !== 'undefined') module.exports = {createState};
+if (typeof document === 'undefined') return;
+if (!root.FDRBridgeManualStart) {
+  window.addEventListener('load', start);
+}
 })(typeof window === 'undefined' ? globalThis : window);

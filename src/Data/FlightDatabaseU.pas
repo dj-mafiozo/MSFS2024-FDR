@@ -134,12 +134,26 @@ Implementation
       End;
     End;
 
+   Function IsFallback(o : TJSONObject) : Boolean;
+    Var
+     v : TJSONValue;
+    Begin
+     Result := False;
+     v      := o.GetValue('aircraft_sdk');
+     If v Is TJSONObject Then
+      Begin
+       v := TJSONObject(v).GetValue('status');
+       If v <> Nil Then
+        Result := v.Value = 'unavailable_simconnect_fallback';
+      End;
+    End;
+
   Begin
    Current := TJSONObject.Create;
    Try
     If s.AircraftData <> Nil Then
      Begin
-      SDK := TJSONObject.ParseJSONValue(s.AircraftData.ToJSON) As TJSONObject;
+      SDK := s.AircraftData.Clone As TJSONObject;
       CompactIFlySDK(SDK);
       If (SDK.GetValue('provider') <> Nil) And (SDK.GetValue('provider').Value = 'iFly737MAX') And (SDK.GetValue('fields') Is TJSONObject) Then
        TJSONObject(SDK.GetValue('fields')).RemovePair('Tick18').Free;
@@ -148,22 +162,22 @@ Implementation
     Else
      Current.AddPair('aircraft_sdk', TJSONNull.Create);
     If s.DataSources <> Nil Then
-     Current.AddPair('overrides', TJSONObject.ParseJSONValue(s.DataSources.ToJSON))
+     Current.AddPair('overrides', s.DataSources.Clone As TJSONValue)
     Else
      Current.AddPair('overrides', TJSONNull.Create);
     If s.FSHudDataU <> Nil Then
-     Current.AddPair('fshud', TJSONObject.ParseJSONValue(s.FSHudDataU.ToJSON));
+     Current.AddPair('fshud', s.FSHudDataU.Clone As TJSONValue);
     If s.GSXData <> Nil Then
-     Current.AddPair('gsx_lvars', TJSONObject.ParseJSONValue(s.GSXData.ToJSON));
+     Current.AddPair('gsx_lvars', s.GSXData.Clone As TJSONValue);
     If s.AirlinerData <> Nil Then
-     Current.AddPair('airliner_lvars', TJSONObject.ParseJSONValue(s.AirlinerData.ToJSON));
+     Current.AddPair('airliner_lvars', s.AirlinerData.Clone As TJSONValue);
     Reset := (fLastAircraft = Nil) Or (fLastAircraftTrip <> ID);
     If Not Reset Then
      Reset := ProviderOf(Current) <> ProviderOf(fLastAircraft);
     If Not Reset Then
      Reset := (Current.GetValue('aircraft_sdk') Is TJSONNull) <> (fLastAircraft.GetValue('aircraft_sdk') Is TJSONNull);
     If Not Reset Then
-     Reset := (Pos('unavailable_simconnect_fallback', Current.ToJSON) > 0) <> (Pos('unavailable_simconnect_fallback', fLastAircraft.ToJSON) > 0);
+     Reset := IsFallback(Current) <> IsFallback(fLastAircraft);
     If Reset Then
      Delta := JSONDelta(Current, Nil)
     Else

@@ -2,6 +2,12 @@
 
 [Polski](Testy.md) | [English](Testy.en.md) | [Deutsch](Testy.de.md) | [Español](Testy.es.md)
 
+## Flight Director, MSFS24-FDR-Bridge (EFB + toolbar) i poprawki projektu
+
+- `VerifyFlightDirector`, `VerifyPFD737`, `VerifyAirbusDisplays` — PASS: odwrócone znaki obu osi (pitch i bank) Flight Directora dla ścieżek SimConnect/EX1 i FBW ARINC oraz asercje pikseli krzyżaka na PFD B38M i A320; weryfikacja syntetyczna (bez lotu na żywo w MSFS 2024).
+- `VerifySimWeather`, `VerifyChecklists`, `VerifyNativeATC`, `VerifyBridgeInstall` — PASS: nowy endpoint `GET /bridge/status` i heartbeat `?client=efb` w `RouteBridgeU`, normalizacja checklist w Node (`ChecklistBridgeFixture.js`) oraz kontrola składni `node --check` dla wszystkich 5 skryptów JS mostka (`InGamePanels/FDRBridge` i `efb_ui/efb_apps/FDRBridge`) oraz spakowanie `bin/Optional-Community/MSFS24-FDR-Bridge` (12 plików przez `tools/build_bridge_addon.py`). Automatyczne uruchamianie hosta EFB i natywna ramka/zwijanie/przesuwanie panelu `<ingame-ui>` wymagają jeszcze potwierdzenia na żywo w uruchomionym MSFS 2024.
+- `VerifyVersionLanguage`, `VerifyIDEProjectSave`, `VerifyDataTabFrames`, `VerifyAircraftSDK`, `VerifyFenix`, `VerifyFBW`, `VerifyPlayback`, `VerifyAppStorage` — PASS: regresja po naprawie `MSFS2024-FDR.dproj` (sekcje kompilatora przed `CodeGear.Delphi.Targets`, `PreBuildEvent`, `DCC_GenerateStackFrames` w `Base`), poprawce `OriginalFilename` w `VersionU.CompareTo`, reużyciu bufora `TAirbusData` w `AirbusPFDU` i zastąpieniu serializacji JSON przez `Clone`/odczyt pola w `FlightDatabaseU.SaveAircraft`. Wszystkie 10 walidatorów Python (`sync_test_projects.py`, `check_project_groups.py`, `check_project.py`, `check_project_units.py`, `check_version.py`, `check_translations.py`, `check_documentation.py`, `check_fonts.py`, `check_addon_catalog.py`, `check_airliner_catalog.py`) — PASS; kompilacja Debug i Release Win64 oraz stuba Setup — PASS.
+
 ## Zgodność symulatora i wartości przełączników
 
 VerifyFlapsHandle, VerifyParameterValues, VerifyUI i VerifyChartView — PASS: wydzielony case ICAO, A320 standard 6 kontra SDK 5 pozycji, 1+F, profile GA i ujemne detenty Stemme, różnice TFDi/SkySim MD-11, warunkowy Draco/ULAC, niezgodna liczba pozycji, brak danych i pusty fallback. Piąty test Python sprawdza zgodność danych z generowanym unitem. To weryfikacja syntetyczna, nie loty wszystkimi samolotami; 60 kodów pozostaje jawnie niepotwierdzonych.

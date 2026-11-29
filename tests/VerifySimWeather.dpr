@@ -84,12 +84,24 @@ Procedure TVerifySimWeatherTests.Regression;
    DB.Connection.ExecSQL('update trip_liftoffs set icao=''EPLL'',metar_requested_utc=:u where id=:id', [DateToISO8601(TTimeZone.Local.ToUniversalTime(Now), True), Contact]);
    Service.Tick;
    URL := 'http://127.0.0.1:' + IntToStr(b.Port);
-   v   := TJSONObject.ParseJSONValue(HTTP.Get(URL + '/weather/requests').ContentAsString);
+   v   := TJSONObject.ParseJSONValue(HTTP.Get(URL + '/bridge/status').ContentAsString);
+   Try
+    Check((v Is TJSONObject) And (TJSONObject(v).GetValue('efb_active') Is TJSONFalse), 'EFB host initially inactive');
+   Finally
+    v.Free;
+   End;
+   v := TJSONObject.ParseJSONValue(HTTP.Get(URL + '/weather/requests?client=efb').ContentAsString);
    Try
     Check((v Is TJSONArray) And (TJSONArray(v).Count = 1), 'Contact queues one simulator request');
     Request := TJSONObject(TJSONArray(v).Items[0]);
     ID      := Request.GetValue('id').Value;
     Check(Request.GetValue('station').Value = 'EPLL', 'Request uses contact airport');
+   Finally
+    v.Free;
+   End;
+   v := TJSONObject.ParseJSONValue(HTTP.Get(URL + '/bridge/status').ContentAsString);
+   Try
+    Check((v Is TJSONObject) And (TJSONObject(v).GetValue('efb_active') Is TJSONTrue) And b.AutoHostActive, 'EFB host heartbeat reported');
    Finally
     v.Free;
    End;

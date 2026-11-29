@@ -1,4 +1,5 @@
-﻿Unit AirbusDataU;
+﻿{$StackFrames On}
+Unit AirbusDataU;
 
 Interface
 
@@ -62,8 +63,25 @@ Implementation
   End;
 
  Function AirbusPageName(Page : Integer) : String;
+ { FLD+ }
   Const
-   Names : Array [TAirbusSDPage] Of String = ('ENG', 'BLEED', 'PRESS', 'ELEC', 'HYD', 'FUEL', 'APU', 'COND', 'DOOR/OXY', 'WHEEL', 'F/CTL', 'STS', 'CRUISE');
+   Names : Array [TAirbusSDPage] Of String =
+    (
+     'ENG',
+     'BLEED',
+     'PRESS',
+     'ELEC',
+     'HYD',
+     'FUEL',
+     'APU',
+     'COND',
+     'DOOR/OXY',
+     'WHEEL',
+     'F/CTL',
+     'STS',
+     'CRUISE'
+    );
+   { FLD- }
   Begin
    If (Page < 0) Or (Page > Ord(High(TAirbusSDPage))) Then
     Result := '--'

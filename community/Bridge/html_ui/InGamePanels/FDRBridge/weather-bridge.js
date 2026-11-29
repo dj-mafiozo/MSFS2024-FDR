@@ -56,17 +56,33 @@ async function handle(req, call) {
     taf_error: pair[1].error
   };
 }
-root.FDRBridgeBridge = {handle};
-if (typeof module !== 'undefined') module.exports = {handle};
-if (typeof document === 'undefined') return;
-const base = 'http://127.0.0.1:' + (root.FDRBridgePort || 19787),
-      completed = new Map();
+const completed = new Map();
+let lastStatus = 'Starting weather bridge...';
+let ready = false, listener = null, running = false, pollTimer = null;
 const status = text => {
-  const el = document.getElementById('bridge-status');
-  if (el) el.textContent = text;
+  lastStatus = text;
+  if (typeof document !== 'undefined') {
+    const el = document.getElementById('bridge-status');
+    if (el) el.textContent = text;
+  }
+  if (typeof root.FDRBridgeOnStatus === 'function') {
+    try {
+      root.FDRBridgeOnStatus(text);
+    } catch (e) {}
+  }
 };
-let ready = false, listener;
+function baseUrl() {
+  return 'http://127.0.0.1:' + (root.FDRBridgePort || 19787);
+}
+function requestsUrl() {
+  const client = root.FDRBridgeClient ?
+      '?client=' + encodeURIComponent(String(root.FDRBridgeClient)) :
+      '';
+  return baseUrl() + '/weather/requests' + client;
+}
 async function poll() {
+  pollTimer = null;
+  if (!running) return;
   try {
     if (!ready) {
       status('Waiting for MSFS facility listener...');
@@ -79,7 +95,7 @@ async function poll() {
     let response;
     try {
       response = await timeout(
-          fetch(base + '/weather/requests', {
+          fetch(requestsUrl(), {
             cache: 'no-store',
             signal: controller ? controller.signal : undefined
           }),
@@ -100,7 +116,7 @@ async function poll() {
             request.id,
             await handle(request, (...args) => Coherent.call(...args)));
       const result = await timeout(
-          fetch(base + '/weather/responses', {
+          fetch(baseUrl() + '/weather/responses', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify(completed.get(request.id))
@@ -117,19 +133,41 @@ async function poll() {
   } catch (e) {
     status('Recorder unavailable: ' + String(e.message || e));
   } finally {
-    setTimeout(poll, 1000);
+    if (running) pollTimer = setTimeout(poll, 1000);
   }
 }
-window.addEventListener('load', () => {
-  try {
-    listener = RegisterViewListener('JS_LISTENER_FACILITY', () => {
-      setTimeout(() => {
-        ready = true;
-      }, 2000);
-    }, true);
-  } catch (e) {
-    status(String(e));
+function start() {
+  if (running) return;
+  running = true;
+  if (!listener) {
+    try {
+      listener = RegisterViewListener('JS_LISTENER_FACILITY', () => {
+        setTimeout(() => {
+          ready = true;
+        }, 2000);
+      }, true);
+    } catch (e) {
+      status(String(e));
+    }
   }
   poll();
-});
+}
+function stop() {
+  running = false;
+  if (pollTimer !== null) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+}
+root.FDRBridgeBridge = {
+  handle,
+  start,
+  stop,
+  getStatus: () => lastStatus
+};
+if (typeof module !== 'undefined') module.exports = {handle};
+if (typeof document === 'undefined') return;
+if (!root.FDRBridgeManualStart) {
+  window.addEventListener('load', start);
+}
 })(typeof window === 'undefined' ? globalThis : window);

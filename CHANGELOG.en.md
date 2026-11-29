@@ -2,12 +2,17 @@
 
 The history starts with the initial Preview, followed by releases **0.1.0**, **0.1.1** and later versions. Changes are grouped by release; individual build numbers are not listed.
 
+## 0.1.1
+
+- Fixed inverted Flight Director pitch and bank axes on both B38M and A320 PFDs.
+
+- Reworked the optional `MSFS24-FDR-Bridge` for MSFS 2024: added automatic background startup through the built-in EFB app host (no toolbar window required) and fixed the optional toolbar `<ingame-ui>` panel chrome (native border, header, drag/move, collapse/minimize, resize, and live status with deduplication via `/bridge/status`).
+
+- Fixed `MSFS2024-FDR.dproj` section ordering for Delphi 10.2 (compiler settings before `CodeGear.Delphi.Targets`, restored `PreBuildEvent` resource rebuild, `FMCBackground`/`BundledFont` paths, Release stack frames), fixed `OriginalFilename` comparison in `VersionU`, and reduced per-frame/per-sample allocations in `AirbusPFDU` and `FlightDatabaseU`.
+
 - All data tabs now use independent detachable DFM frames with window actions and dock-state icons, preserving saved docking locations and control translations.
 
 - Added simulator checklist recording and replay through the Community bridge, with a detachable read-only checklist tab and checklist selector.
-
-
-## 0.1.1
 
 - B38M PFD flight information combines the recorded airline ICAO designator and flight number, such as LOT and 131 becoming LOT131, while preserving complete callsigns.
 

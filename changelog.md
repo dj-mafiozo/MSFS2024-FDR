@@ -2,12 +2,17 @@
 
 Historia zaczyna się od initial Preview, następnie obejmuje wydania `0.1.0`, `0.1.1` i kolejne. Zmiany są grupowane według wersji wydania `Major.Minor.Release`. Kolejne buildy uzupełniają wpis tego samego wydania; nie mają osobnych sekcji ani oznaczeń w tej historii.
 
+## 0.1.1
+
+- Poprawiono orientację obu osi Flight Directora (pitch i bank) na PFD B38M oraz A320.
+
+- Przerobiono opcjonalny `MSFS24-FDR-Bridge` dla MSFS 2024: dodano automatyczne uruchamianie w tle przez wbudowany host EFB (bez konieczności otwierania okna z toolbara) oraz naprawiono opcjonalny panel w toolbarze (`<ingame-ui>` z pełnym obramowaniem okna, nagłówkiem, przesuwaniem, zwijaniem i podglądem statusu bez duplikowania zdarzeń).
+
+- Uporządkowano konfigurację projektu `MSFS2024-FDR.dproj` dla Delphi 10.2 (kolejność sekcji względem `CodeGear.Delphi.Targets`, odbudowa zasobów RC, wdrożenie grafik/fontów, ramki stosu w Release), naprawiono porównywanie `OriginalFilename` w `VersionU` oraz zoptymalizowano alokacje w odtwarzaniu PFD A320 i zapisie delt JSON.
+
 - Wszystkie zakładki danych mają własne odłączane ramki DFM i akcje osobnego okna z aktualizowaną ikoną; zachowano zapisane miejsca dokowania oraz tłumaczenia kontrolek.
 
 - Dodano zapis i odtwarzanie checklist symulatora przez Community bridge oraz odłączaną zakładkę z wyborem checklisty i listą pozycji tylko do odczytu.
-
-
-## 0.1.1
 
 - Panel informacji PFD B38M łączy zapisany kod ICAO linii z numerem lotu, np. LOT i 131 daje LOT131, zachowując pełne callsigny.
 

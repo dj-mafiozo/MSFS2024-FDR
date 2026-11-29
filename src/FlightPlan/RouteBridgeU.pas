@@ -16,6 +16,7 @@ Interface
     fPending           : String;
     fATC               : TQueue<String>;
     fChecklistSnapshot : String;
+    fAutoHostTick      : UInt64;
     Function  GetPort : Word;
     Procedure Command(Context : TIdContext; Request : TIdHTTPRequestInfo; Response : TIdHTTPResponseInfo);
    Public
@@ -28,9 +29,13 @@ Interface
     Function  ChecklistSnapshot : String;
     Function  TakeATC           : String;
     Function  Take              : String;
+    Function  AutoHostActive    : Boolean;
   End;
 
 Implementation
+
+ Uses
+  Winapi.Windows;
 
  Constructor TRouteBridge.Create(Port : Word);
   Begin
@@ -166,6 +171,35 @@ Implementation
      Response.ResponseNo := 202;
      Exit;
     End;
+   If Request.Document = '/bridge/status' Then
+    Begin
+     If Request.Command = 'OPTIONS' Then
+      Begin
+       Response.ResponseNo := 204;
+       Exit;
+      End;
+     If Request.Command <> 'GET' Then
+      Begin
+       Response.ResponseNo := 405;
+       Exit;
+      End;
+     o := TJSONObject.Create;
+     Try
+      fLock.Enter;
+      Try
+       o.AddPair('connected', TJSONBool.Create(True));
+       o.AddPair('efb_active', TJSONBool.Create((fAutoHostTick > 0) And (GetTickCount64 - fAutoHostTick < 5000)));
+       o.AddPair('weather_pending', TJSONNumber.Create(fWeatherRequests.Count));
+      Finally
+       fLock.Leave;
+      End;
+      Response.ContentType := 'application/json';
+      Response.ContentText := o.ToJSON;
+     Finally
+      o.Free;
+     End;
+     Exit;
+    End;
    If Request.Document = '/weather/requests' Then
     Begin
      If Request.Command = 'OPTIONS' Then
@@ -182,6 +216,8 @@ Implementation
      Try
       fLock.Enter;
       Try
+       If SameText(Request.Params.Values['client'], 'efb') Then
+        fAutoHostTick := GetTickCount64;
        For Item In fWeatherRequests.Values Do
         a.AddElement(TJSONObject.ParseJSONValue(Item));
       Finally
@@ -351,6 +387,16 @@ Implementation
    Try
     Result   := fPending;
     fPending := '';
+   Finally
+    fLock.Leave;
+   End;
+  End;
+
+ Function TRouteBridge.AutoHostActive : Boolean;
+  Begin
+   fLock.Enter;
+   Try
+    Result := (fAutoHostTick > 0) And (GetTickCount64 - fAutoHostTick < 5000);
    Finally
     fLock.Leave;
    End;

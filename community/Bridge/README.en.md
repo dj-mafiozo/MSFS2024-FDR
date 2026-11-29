@@ -5,13 +5,19 @@ Its checkbox is enabled by default; updates/repair preserve that choice.
 Uninstall removes only the recorded bridge files, leaving other addons untouched.
 MSFS24-FDR-Bridge.zip and its detached signatures remain beside the application;
 it is encrypted with the same password as the release and verified independently.
-Restart the simulator, open MSFS24-FDR-Bridge in the simulator toolbar,
-and keep that panel open or minimized while recording. Do not copy the
-recorder application itself to Community. No iFly EFB package is included.
+Restart the simulator. In MSFS 2024 the bridge starts automatically in the
+background through the built-in EFB app host (`html_ui/efb_ui/efb_apps/FDRBridge`)
+without opening any toolbar window or EFB tablet. Opening the optional
+`MSFS24-FDR-Bridge` toolbar panel (with standard MSFS window frame, drag,
+collapse/minimize and resize) is only needed to inspect status or as a fallback
+if the EFB host is unavailable. Do not copy the recorder application itself to
+Community. No iFly EFB package is included.
 
-The panel polls http://127.0.0.1:19787/weather/requests and returns read-only
-METAR/TAF replies. The recorder route bridge must be enabled. For a custom
-port, edit html_ui/InGamePanels/FDRBridge/weather-config.js to match it.
+The background bridge polls http://127.0.0.1:19787/weather/requests?client=efb
+and returns read-only METAR/TAF replies. The optional toolbar panel checks
+http://127.0.0.1:19787/bridge/status to avoid duplicate listeners while the EFB
+host is active. The recorder route bridge must be enabled. For a custom port,
+edit html_ui/InGamePanels/FDRBridge/weather-config.js to match it.
 No simulator controls are sent. If the bridge is absent, recordings continue
 and simulator weather is marked unavailable.
 

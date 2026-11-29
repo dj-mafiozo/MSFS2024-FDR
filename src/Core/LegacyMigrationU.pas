@@ -1,4 +1,4 @@
-﻿{$StackFrames On}
+{$StackFrames On}
 Unit LegacyMigrationU;
 
 Interface
@@ -17,11 +17,67 @@ Implementation
   End;
 
  Procedure UpgradeLegacy(DB : TFDConnection; Const Path : String; Existing : Boolean; DriverLink : TFDPhysSQLiteDriverLink);
+ { FLD+ }
+ { FLD+ }
   Const
-   BitNames : Array [0..12] Of String = ('bleed_air_engine', 'eng_anti_ice', 'eng_combustion', 'eng_failed', 'eng_on_fire', 'general_eng_fire_detected', 'general_eng_fuel_valve', 'general_eng_generator_active', 'general_eng_generator_switch', 'general_eng_starter', 'general_eng_starter_active', 'turb_eng_fuel_available', 'turb_eng_is_igniting');
-   Groups : Array [0..12] Of Integer = (2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3);
-   Bits : Array [0..12] Of Integer = (13, 15, 17, 19, 21, 23, 25, 27, 29, 1, 3, 6, 8);
-   Tables : Array [0..4] Of String = ('trip_data', 'trip_events', 'trip_liftoffs', 'trip_touchdowns', 'trips');
+   BitNames : Array [0..12] Of String =
+    (
+     'bleed_air_engine',
+     'eng_anti_ice',
+     'eng_combustion',
+     'eng_failed',
+     'eng_on_fire',
+     'general_eng_fire_detected',
+     'general_eng_fuel_valve',
+     'general_eng_generator_active',
+     'general_eng_generator_switch',
+     'general_eng_starter',
+     'general_eng_starter_active',
+     'turb_eng_fuel_available',
+     'turb_eng_is_igniting'
+    );
+   Groups : Array [0..12] Of Integer =
+    (
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     3,
+     3,
+     3,
+     3
+    );
+   Bits : Array [0..12] Of Integer =
+    (
+     13,
+     15,
+     17,
+     19,
+     21,
+     23,
+     25,
+     27,
+     29,
+     1,
+     3,
+     6,
+     8
+    );
+   Tables : Array [0..4] Of String =
+    (
+     'trip_data',
+     'trip_events',
+     'trip_liftoffs',
+     'trip_touchdowns',
+     'trips'
+    );
+   { FLD- }
+   { FLD- }
   Var
    Info          : TFDQuery;
    Rows          : TFDQuery;

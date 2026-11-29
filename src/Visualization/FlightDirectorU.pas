@@ -1,4 +1,5 @@
-﻿Unit FlightDirectorU;
+﻿{$StackFrames On}
+Unit FlightDirectorU;
 
 Interface
 
@@ -113,12 +114,12 @@ Implementation
      // FBW sends deviations, not attitude targets (AttitudeIndicatorFixed.tsx).
      If InstrumentValid(p) Then
       Begin
-       fState.PitchError := -p;
+       fState.PitchError := p;
        fState.PitchValid := True;
       End;
      If InstrumentValid(b) Then
       Begin
-       fState.BankError := b;
+       fState.BankError := -b;
        fState.BankValid := True;
       End;
      // Crossbars are not the TRK/FPA Flight Path Director symbol.
@@ -144,13 +145,13 @@ Implementation
      Actual := fData.Value('plane_pitch_degrees');
      If InstrumentValid(p) And (Abs(p) <= Pi / 2) And InstrumentValid(Actual) And (Abs(Actual) <= 90) Then
       Begin
-       fState.PitchError := Actual - RadToDeg(p);
+       fState.PitchError := RadToDeg(p) - Actual;
        fState.PitchValid := True;
       End;
      Actual := fData.Value('plane_bank_degrees');
      If InstrumentValid(b) And (Abs(b) <= Pi) And InstrumentValid(Actual) And (Abs(Actual) <= 180) Then
       Begin
-       fState.BankError := Actual - RadToDeg(b);
+       fState.BankError := RadToDeg(b) - Actual;
        fState.BankError := fState.BankError - 360 * Floor((fState.BankError + 180) / 360);
        fState.BankValid := True;
       End;

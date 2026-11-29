@@ -1,18 +1,20 @@
-﻿Unit AirbusPFDU;
+﻿{$StackFrames On}
+Unit AirbusPFDU;
 
 Interface
 
  Uses
-  System.Classes, FlightDatabaseU, AirbusDisplayU, SixPackU, AirbusFMAU, FlightDirectorU, PFDMinimaU, PFDReadoutsU;
+  System.Classes, FlightDatabaseU, AirbusDataU, AirbusDisplayU, SixPackU, AirbusFMAU, FlightDirectorU, PFDMinimaU, PFDReadoutsU;
 
  Type
   TAirbusPFD = Class(TAirbusDisplay)
    Private
-    fMinimum : TPFDMinimum;
-    fFD      : TFlightDirectorSampler;
-    fSampler : TSixPackDisplay;
-    fFMA     : TAirbusFMA;
-    fChanged : Array [0..4, 0..2] Of Boolean;
+    fMinimum  : TPFDMinimum;
+    fFD       : TFlightDirectorSampler;
+    fSampler  : TSixPackDisplay;
+    fPrevious : TAirbusData;
+    fFMA      : TAirbusFMA;
+    fChanged  : Array [0..4, 0..2] Of Boolean;
    Protected
     Procedure Render; Override;
    Public
@@ -27,30 +29,31 @@ Implementation
 
  Uses
   InstrumentRenderU, Winapi.Windows, System.SysUtils, System.Math, System.Types, Vcl.Graphics,
-  InstrumentDataU, PFDScalesU, ParameterNamesU, AirbusDataU;
+  InstrumentDataU, PFDScalesU, ParameterNamesU;
 
  Constructor TAirbusPFD.Create(AOwner : TComponent);
   Begin
    Inherited;
-   fSampler := TSixPackDisplay.Create(Self);
-   fFD      := TFlightDirectorSampler.Create;
+   fSampler  := TSixPackDisplay.Create(Self);
+   fFD       := TFlightDirectorSampler.Create;
+   fPrevious := TAirbusData.Create;
   End;
 
  Destructor TAirbusPFD.Destroy;
   Begin
+   fPrevious.Free;
    fFD.Free;
    Inherited;
   End;
 
  Procedure TAirbusPFD.SetPoint(Plot : TTripPlot; Index : Integer);
   Var
-   Previous : TAirbusData;
-   Old      : TAirbusFMA;
-   j        : Integer;
-   c        : Integer;
-   r        : Integer;
-   NowTime  : Double;
-   Pending  : Array [0..4, 0..2] Of Boolean;
+   Old     : TAirbusFMA;
+   j       : Integer;
+   c       : Integer;
+   r       : Integer;
+   NowTime : Double;
+   Pending : Array [0..4, 0..2] Of Boolean;
   Begin
    Inherited;
    fSampler.SetPoint(Plot, Index);
@@ -61,27 +64,22 @@ Implementation
    FillChar(Pending, SizeOf(Pending), 1);
    If (Plot = Nil) Or (Index < 1) Or (Index >= Plot.Points.Count) Then
     Exit;
-   Previous := TAirbusData.Create;
-   Try
-    NowTime := fData.Seconds;
-    // Replay time, not wall clock: seeking backwards must reproduce the same boxes.
-    For j := Index - 1 Downto 0 Do
-     Begin
-      Previous.SetPoint(Plot, j);
-      If NowTime - Previous.Seconds > 10 Then
-       Break;
-      Old    := ReadAirbusFMA(Previous);
-      For c  := 0 To 4 Do
-       For r := 0 To 2 Do
-        If Pending[c, r] And ((Old.Cells[c, r].Text <> fFMA.Cells[c, r].Text) Or (Old.Cells[c, r].Color <> fFMA.Cells[c, r].Color)) Then
-         Begin
-          Pending[c, r]  := False;
-          fChanged[c, r] := fFMA.Cells[c, r].Text <> '';
-         End;
-     End;
-   Finally
-    Previous.Free;
-   End;
+   NowTime := fData.Seconds;
+   // Replay time, not wall clock: seeking backwards must reproduce the same boxes.
+   For j := Index - 1 Downto 0 Do
+    Begin
+     fPrevious.SetPoint(Plot, j);
+     If NowTime - fPrevious.Seconds > 10 Then
+      Break;
+     Old    := ReadAirbusFMA(fPrevious);
+     For c  := 0 To 4 Do
+      For r := 0 To 2 Do
+       If Pending[c, r] And ((Old.Cells[c, r].Text <> fFMA.Cells[c, r].Text) Or (Old.Cells[c, r].Color <> fFMA.Cells[c, r].Color)) Then
+        Begin
+         Pending[c, r]  := False;
+         fChanged[c, r] := fFMA.Cells[c, r].Text <> '';
+        End;
+    End;
   End;
 
  Procedure TAirbusPFD.Clear;
@@ -90,6 +88,8 @@ Implementation
    fMinimum := Default(TPFDMinimum);
    If fFD <> Nil Then
     fFD.Clear;
+   If fPrevious <> Nil Then
+    fPrevious.Clear;
    fFMA := Default(TAirbusFMA);
    FillChar(fChanged, SizeOf(fChanged), 0);
    If fSampler <> Nil Then

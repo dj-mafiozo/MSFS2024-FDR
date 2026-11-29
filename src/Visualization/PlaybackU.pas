@@ -1,12 +1,27 @@
-﻿Unit PlaybackU;
+﻿{$StackFrames On}
+Unit PlaybackU;
 
 Interface
 
  Uses
   FlightDatabaseU;
 
+{ FLD+ }
+
  Const
-  PlaybackRates : Array [0..8] Of Double = (0.125, 0.25, 0.5, 0.75, 1, 2, 4, 8, 16);
+  PlaybackRates : Array [0..8] Of Double =
+   (
+    0.125,
+    0.25,
+    0.5,
+    0.75,
+    1,
+    2,
+    4,
+    8,
+    16
+   );
+{ FLD- }
 
  Type
   TPlayback = Class

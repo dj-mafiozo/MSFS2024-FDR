@@ -36,6 +36,8 @@ def main():
     if not spb.is_file() or spb.stat().st_size < 100:
         raise SystemExit("Compile the panel SPB with the MSFS SDK first")
     target = ROOT / "bin/Optional-Community/MSFS24-FDR-Bridge"
+    if (target / "html_ui").exists():
+        shutil.rmtree(target / "html_ui")
     (target / "InGamePanels").mkdir(parents=True, exist_ok=True)
     shutil.copy2(spb, target / "InGamePanels" / spb.name)
     shutil.copytree(source / "html_ui", target / "html_ui", dirs_exist_ok=True)
@@ -55,7 +57,7 @@ def main():
         "title": "MSFS24-FDR-Bridge",
         "manufacturer": "",
         "creator": "DJ M@fi0z0",
-        "package_version": "1.0.1",
+        "package_version": "1.1.0",
         "minimum_game_version": "1.9.21",
         "release_notes": {"neutral": {"LastUpdate": "", "OlderHistory": ""}},
         "total_package_size": sum(e["size"] for e in entries),

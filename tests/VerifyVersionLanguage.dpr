@@ -57,6 +57,7 @@ Procedure Picture(f : TForm; Const Name : String);
 
 Var
  v        : TExeVersionInfo;
+ v2       : TExeVersionInfo;
  m        : TfrmMain;
  s        : TfrmSettings;
  a        : TfrmAbout;
@@ -64,11 +65,68 @@ Var
  FileName : String;
  i        : Integer;
 
+{ FLD+ }
+
 Const
- Inputs : Array [0..13] Of String = ('en-GB', 'EN_au', 'fr-CA', 'pt-BR', 'es-MX', 'de-AT', 'pl', 'ru-KZ', 'tr', 'it-CH', 'ja-JP', 'xx', 'en', '');
- Expected : Array [0..13] Of String = ('en-GB', 'en-US', 'fr-CA', 'pt-BR', 'es-ES', 'de-AT', 'pl-PL', 'ru-RU', 'tr-TR', 'it-IT', 'ja-JP', 'en-US', 'en-US', 'en-US');
- Captions : Array [0..8] Of String = ('Ustawienia', 'Settings', 'Einstellungen', 'Ajustes', 'Paramètres', 'Настройки', 'Ayarlar', 'Impostazioni', 'Definições');
- Locales : Array [0..8] Of String = ('pl-PL', 'en-US', 'de-DE', 'es-ES', 'fr-FR', 'ru-RU', 'tr-TR', 'it-IT', 'pt-PT');
+ Inputs : Array [0..13] Of String =
+  (
+   'en-GB',
+   'EN_au',
+   'fr-CA',
+   'pt-BR',
+   'es-MX',
+   'de-AT',
+   'pl',
+   'ru-KZ',
+   'tr',
+   'it-CH',
+   'ja-JP',
+   'xx',
+   'en',
+   ''
+  );
+ Expected : Array [0..13] Of String =
+  (
+   'en-GB',
+   'en-US',
+   'fr-CA',
+   'pt-BR',
+   'es-ES',
+   'de-AT',
+   'pl-PL',
+   'ru-RU',
+   'tr-TR',
+   'it-IT',
+   'ja-JP',
+   'en-US',
+   'en-US',
+   'en-US'
+  );
+ Captions : Array [0..8] Of String =
+  (
+   'Ustawienia',
+   'Settings',
+   'Einstellungen',
+   'Ajustes',
+   'Paramètres',
+   'Настройки',
+   'Ayarlar',
+   'Impostazioni',
+   'Definições'
+  );
+ Locales : Array [0..8] Of String =
+  (
+   'pl-PL',
+   'en-US',
+   'de-DE',
+   'es-ES',
+   'fr-FR',
+   'ru-RU',
+   'tr-TR',
+   'it-IT',
+   'pt-PT'
+  );
+{ FLD- }
 
 Type
 
@@ -93,6 +151,11 @@ Procedure TVerifyVersionLanguageTests.Regression;
    Check((v.ProductVersion = '0.1') And (v.CompanyName = 'DJ M@fi0z0' + #$2122), 'Preserved metadata/Unicode');
    Check(Pos(#$00A9 + ' 2026', v.LegalCopyright) > 0, 'Copyright Unicode');
    Check(Not ReadVersionInfo('missing-file.exe').Available, 'Missing resource handled');
+   v2       := v;
+   v2.Build := v.Build + 1;
+   Check(v.CompareTo(v2) = vcOlder, 'Version comparison with matching OriginalFilename');
+   v2.OriginalFilename := 'Other.exe';
+   Check(v.CompareTo(v2) = vcUnknown, 'Version comparison rejects mismatched OriginalFilename');
    FileName := TPath.GetTempFileName;
    c        := TMemIniFile.Create(FileName);
    m        := TfrmMain.Create(Nil);

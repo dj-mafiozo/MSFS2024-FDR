@@ -1,11 +1,12 @@
-﻿Unit fraChecklistsU;
+﻿{$StackFrames On}
+Unit fraChecklistsU;
 
 Interface
 
  Uses
-  System.Classes, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls, Vcl.ExtCtrls,
-  Vcl.ComCtrls, Vcl.ToolWin, Vcl.ActnList, System.Actions, Vcl.Grids,
-  Vcl.DBGrids, Vcl.CheckLst, LocalizationU;
+  System.Classes, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls,
+  Vcl.ComCtrls, Vcl.ToolWin, Vcl.ActnList, System.Actions,
+  Vcl.CheckLst, LocalizationU;
 
  Type
   TfraChecklists = Class(TFrame)

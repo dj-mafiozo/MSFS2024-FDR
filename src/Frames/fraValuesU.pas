@@ -1,11 +1,12 @@
-﻿Unit fraValuesU;
+﻿{$StackFrames On}
+Unit fraValuesU;
 
 Interface
 
  Uses
-  System.Classes, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls, Vcl.ExtCtrls,
+  System.Classes, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls,
   Vcl.ComCtrls, Vcl.ToolWin, Vcl.ActnList, System.Actions, Vcl.Grids,
-  Vcl.DBGrids, Vcl.CheckLst, LocalizationU;
+  LocalizationU;
 
  Type
   TfraValues = Class(TFrame)
