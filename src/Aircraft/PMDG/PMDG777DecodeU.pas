@@ -1,4 +1,9 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Dekoder binarnych obszarów Client Data SDK PMDG 777 (telemetria kokpitu oraz ekrany CDU) do formatu JSON.
+/// </summary>
+/// <seealso cref="PMDG777CatalogU"/>
+/// <seealso cref="PMDG777ReaderU"/>
 Unit PMDG777DecodeU;
 
 Interface
@@ -6,7 +11,31 @@ Interface
  Uses
   System.SysUtils, System.JSON;
 
+/// <summary>
+/// Dekoduje binarny blok <c>PMDG_777X_Data</c> do obiektu JSON na podstawie katalogu <see cref="PMDG777CatalogU"/>.
+/// </summary>
+/// <remarks>
+/// Pola wykraczające poza długość bufora <paramref name="Data"/>, nieprawidłowe wartości logiczne (&gt; 1),
+/// wartości zmiennoprzecinkowe <c>NaN</c>/nieskończone oraz nieznane typy pól są zapisywane jako <c>null</c>.
+/// Wywołujący przejmuje własność zwróconego obiektu <see cref="TJSONObject"/> i odpowiada za jego zwolnienie.
+/// </remarks>
+/// <param name="Data">Surowy bufor bajtów odczytany z obszaru SimConnect <c>PMDG_777X_Data</c>.</param>
+/// <returns>Nowo utworzony obiekt <see cref="TJSONObject"/> mapujący nazwy pól SDK na zdekodowane wartości.</returns>
+
  Function DecodePMDG777Data(Const Data : TBytes) : TJSONObject;
+
+ /// <summary>
+ /// Dekoduje binarny bufor ekranu CDU PMDG 777 (14 wierszy × 24 kolumny + bajt zasilania) do obiektu JSON.
+ /// </summary>
+ /// <remarks>
+ /// Gdy bufor <paramref name="Data"/> jest krótszy niż <c>PMDG777CDUSize</c> (1009 bajtów) lub bajt zasilania
+ /// ma wartość &gt; 1, zwracany obiekt zawiera wyłącznie <c>status = "unavailable"</c>. W przeciwnym razie
+ /// zawiera pola <c>status</c>, <c>powered</c>, <c>rows</c> (z mapowaniem strzałek <c>$A1..$A4</c> na Unicode),
+ /// <c>raw_cells_hex</c> oraz <c>style_json</c> (kodowanie <c>rgb-flags-v1</c>).
+ /// Wywołujący przejmuje własność zwróconego obiektu <see cref="TJSONObject"/>.
+ /// </remarks>
+ /// <param name="Data">Surowy bufor bajtów obszaru <c>PMDG_777X_CDU_0..2</c>.</param>
+ /// <returns>Nowo utworzony obiekt <see cref="TJSONObject"/> reprezentujący zawartość i style ekranu CDU.</returns>
  Function DecodePMDG777CDU(Const Data : TBytes) : TJSONObject;
 
 Implementation

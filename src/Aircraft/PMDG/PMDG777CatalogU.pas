@@ -1,15 +1,45 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Katalog pól binarnej struktury SDK PMDG 777, identyfikatory obszarów Client Data oraz funkcja rozpoznawania samolotu.
+/// </summary>
+/// <remarks>
+/// Definiuje układ pamięci obszaru <c>PMDG_777X_Data</c> (684 bajty, 522 pola) oraz rozmiary
+/// i identyfikatory obszarów ekranów CDU (<c>PMDG_777X_CDU_0..2</c>, po 1009 bajtów).
+/// </remarks>
+/// <seealso cref="PMDG777DecodeU"/>
+/// <seealso cref="PMDG777ReaderU"/>
 Unit PMDG777CatalogU;
 
 Interface
 
  Type
+  /// <summary>
+  /// Opis pojedynczego pola w binarnej strukturze telemetrycznej SDK PMDG 777.
+  /// </summary>
   TPMDG777Field = Record
-   Name         : String;
-   Kind         : String;
-   Offset       : Integer;
-   Size         : Integer;
-   Description  : String;
+   /// <summary>
+   /// Nazwa pola odpowiadająca definicji w nagłówku SDK PMDG 777.
+   /// </summary>
+   Name : String;
+   /// <summary>
+   /// Typ binarny pola (<c>bool</c>, <c>u8</c>, <c>i16</c>, <c>u16</c>, <c>i32</c>, <c>u32</c>, <c>f32</c>, <c>text</c>).
+   /// </summary>
+   Kind : String;
+   /// <summary>
+   /// Przesunięcie bajtowe pola od początku struktury <c>PMDG_777X_Data</c>.
+   /// </summary>
+   Offset : Integer;
+   /// <summary>
+   /// Rozmiar pola w bajtach.
+   /// </summary>
+   Size : Integer;
+   /// <summary>
+   /// Opis znaczenia lub kodowania wartości pola z nagłówka SDK.
+   /// </summary>
+   Description : String;
+   /// <summary>
+   /// Mapa wyświetlania wartości dyskretnych w formacie <c>wartość=ETYKIETA</c> rozdzielonym <c>\r\n</c>.
+   /// </summary>
    DisplayValue : String;
   End;
 
@@ -555,6 +585,16 @@ Interface
     (Name: 'ECL_ChecklistComplete[9]';           Kind: 'bool'; Offset: 597; Size: 1; Description: 'Raw SDK bool';                                                                                                                                                                            DisplayValue: '0=OFF\r\n1=ON')
    );
 { FLD- }
+
+/// <summary>
+/// Sprawdza, czy podany tytuł statku powietrznego odpowiada rodzinie PMDG 777.
+/// </summary>
+/// <remarks>
+/// Normalizuje tytuł przez zamianę na wielkie litery i usunięcie myślników, podkreśleń oraz spacji,
+/// wymagając obecności <c>PMDG</c> oraz <c>777</c> lub <c>B77</c> przy jednoczesnym braku <c>MAX</c>.
+/// </remarks>
+/// <param name="Title">Tytuł statku powietrznego zgłoszony przez symulator MSFS.</param>
+/// <returns><c>True</c>, jeżeli tytuł identyfikuje PMDG 777; w przeciwnym razie <c>False</c>.</returns>
 
  Function IsPMDG777Aircraft(Const Title : String) : Boolean;
 

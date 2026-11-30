@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Jednostka zawierająca ramkę <see cref="TfraGraph"/> hostującą wykresy parametrów
+/// lotu wraz z narzędziami powiększania, konfiguracji i odpinania okna.
+/// </summary>
 Unit fraGraphU;
 
 Interface
@@ -9,6 +13,16 @@ Interface
   LocalizationU, i18nLocalizer, FlightChartsU, i18nCore, System.ImageList;
 
  Type
+  /// <summary>
+  /// Ramka VCL osadzająca komponent <see cref="FlightChartsU.TFlightCharts"/> w przewijanym
+  /// kontenerze <see cref="ChartsHost"/> wraz z paskiem narzędzi (zoom, pełny widok, konfiguracja, osobne okno).
+  /// </summary>
+  /// <remarks>
+  /// Obsługuje kółko myszy w <see cref="Wheel"/>: zwykłe przewijanie przesuwa kontener w pionie,
+  /// natomiast przewijanie z wciśniętym klawiszem <c>Ctrl</c> przybliża lub oddala oś czasu wykresów.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TApplication">Wymaga wywołania w głównym wątku interfejsu VCL.</permission>
   TfraGraph = Class(TFrame)
     aChartsConfigure   : TAction;
     Actions            : TActionList;
@@ -29,10 +43,35 @@ Interface
     Separator2         : TToolButton;
     Separator3         : TToolButton;
     ToolBar2           : TToolBar;
-    Procedure TranslateView   (Sender : TObject);
-    Procedure Wheel           (Sender : TObject; Shift : TShiftState; WheelDelta : Integer; MousePos : TPoint; Var Handled : Boolean);
-    Procedure WindowExecute   (Sender : TObject);
-    Procedure ZoomChart       (Sender : TObject);
+    /// <summary>
+    /// Przywraca niestandardowy napis etykiety <see cref="lView"/> po zmianie języka interfejsu.
+    /// </summary>
+    /// <param name="Sender">Komponent tłumaczący zgłaszający zdarzenie.</param>
+    Procedure TranslateView(Sender : TObject);
+    /// <summary>
+    /// Obsługuje kółko myszy nad obszarem <see cref="ChartsHost"/>, wykonując przewijanie
+    /// pionowe lub zmianę powiększenia wykresów przy wciśniętym klawiszu <c>Ctrl</c>.
+    /// </summary>
+    /// <param name="Sender">Kontrolka zgłaszająca zdarzenie kółka myszy.</param>
+    /// <param name="Shift">Stan klawiszy modyfikujących (np. <c>ssCtrl</c>).</param>
+    /// <param name="WheelDelta">Przesunięcie kółka myszy (wielokrotność <c>120</c>).</param>
+    /// <param name="MousePos">Pozycja kursora myszy we współrzędnych ekranu.</param>
+    /// <param name="Handled">Flaga informująca, czy zdarzenie zostało obsłużone.</param>
+    Procedure Wheel(Sender : TObject; Shift : TShiftState; WheelDelta : Integer; MousePos : TPoint; Var Handled : Boolean);
+    /// <summary>
+    /// Deleguje żądanie otwarcia wykresów w osobnym oknie do procedury podpiętej przez <see cref="BindActions"/>.
+    /// </summary>
+    /// <param name="Sender">Akcja lub przycisk wywołujący zdarzenie.</param>
+    Procedure WindowExecute(Sender : TObject);
+    /// <summary>
+    /// Wykonuje przybliżenie, oddalenie lub reset widoku wykresów w zależności od wywołującego przycisku/akcji.
+    /// </summary>
+    /// <param name="Sender">Akcja lub przycisk paska narzędzi (<see cref="aZoomIn"/>, <see cref="aZoomOut"/>, <see cref="aFullView"/>).</param>
+    Procedure ZoomChart(Sender : TObject);
+    /// <summary>
+    /// Deleguje żądanie otwarcia konfiguracji wykresów do procedury podpiętej przez <see cref="BindActions"/>.
+    /// </summary>
+    /// <param name="Sender">Akcja lub przycisk wywołujący zdarzenie.</param>
     Procedure ConfigureExecute(Sender : TObject);
    Private
     fLocalized   : Boolean;
@@ -41,11 +80,35 @@ Interface
     fViewCaption : String;
     fCharts      : TFlightCharts;
    Protected
+    /// <summary>
+    /// Przypisuje kontrolkę nadrzędną i jednorazowo lokalizuje etykiety ramki.
+    /// </summary>
+    /// <param name="AParent">Docelowa kontrolka nadrzędna lub <c>nil</c>.</param>
     Procedure SetParent(AParent : TWinControl); Override;
    Public
-    Constructor Create        (AOwner : TComponent); Override;
-    Procedure   BindActions   (ConfigureCharts, WindowAction : TNotifyEvent; UpdateAction : TActionEvent);
+    /// <summary>
+    /// Inicjalizuje ramkę i tworzy wewnętrzny komponent wykresów <see cref="Charts"/>
+    /// osadzony w <see cref="ChartsHost"/>.
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu zarządzający jego czasem życia.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Wiąże zewnętrzne procedury obsługi konfiguracji wykresów, otwierania osobnego okna
+    /// oraz aktualizacji stanu akcji.
+    /// </summary>
+    /// <param name="ConfigureCharts">Procedura wywoływana po wykonaniu akcji <see cref="aChartsConfigure"/>.</param>
+    /// <param name="WindowAction">Procedura wywoływana po wykonaniu akcji <see cref="aGraphWindow"/>.</param>
+    /// <param name="UpdateAction">Zdarzenie <c>OnUpdate</c> przypisywane do listy akcji <see cref="Actions"/>.</param>
+    Procedure   BindActions(ConfigureCharts, WindowAction : TNotifyEvent; UpdateAction : TActionEvent);
+    /// <summary>
+    /// Ustawia tekst etykiety zakresu/widoku <see cref="lView"/> i zapamiętuje go na potrzeby ponownego tłumaczenia.
+    /// </summary>
+    /// <param name="Text">Nowy napis informacyjny widoku wykresów.</param>
     Procedure   SetViewCaption(Const Text : String);
+    /// <summary>
+    /// Wewnętrzny komponent renderujący zsynchronizowane wykresy telemetrii lotu.
+    /// </summary>
+    /// <value>Instancja <see cref="FlightChartsU.TFlightCharts"/> utworzona przez ramkę.</value>
     Property Charts : TFlightCharts Read fCharts;
   End;
 

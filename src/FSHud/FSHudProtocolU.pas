@@ -1,4 +1,5 @@
 ﻿{$StackFrames On}
+/// <summary>Kodowanie i dekodowanie ramek protokołu WebSocket panelu FSHud z użyciem szyfrowania AES-128-CBC (Win32 CNG / <c>bcrypt.dll</c>).</summary>
 Unit FSHudProtocolU;
 
 Interface
@@ -6,7 +7,18 @@ Interface
  Uses
   LocalizationU, System.SysUtils;
 
+/// <summary>Szyfruje ładunek JSON protokołu FSHud kluczem 16-bajtowym (AES-CBC) i koduje wynik w Base64.</summary>
+/// <param name="JSON">Tekst JSON do zaszyfrowania.</param>
+/// <param name="Key">16-bajtowy klucz szyfrujący UTF-8 (używany również jako wektor IV).</param>
+/// <returns>Zaszyfrowana ramka zakodowana w Base64.</returns>
+/// <exception cref="Exception">Zgłaszany przy nieprawidłowej długości klucza, pustym wejściu lub błędzie API CNG.</exception>
+
  Function FSHudEncode(Const JSON, Key : String) : String;
+ /// <summary>Dekoduje ramkę Base64 protokołu FSHud i odszyfrowuje ją algorytmem AES-CBC do tekstu JSON UTF-8.</summary>
+ /// <param name="Frame">Zaszyfrowana ramka zakodowana w Base64.</param>
+ /// <param name="Key">16-bajtowy klucz deszyfrujący UTF-8.</param>
+ /// <returns>Odszyfrowany tekst JSON.</returns>
+ /// <exception cref="Exception">Zgłaszany przy nieprawidłowej długości klucza, pustej ramce lub błędzie deszyfrowania CNG.</exception>
  Function FSHudDecode(Const Frame, Key : String) : String;
 
 Implementation

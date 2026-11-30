@@ -1,4 +1,5 @@
 {$StackFrames On}
+/// <summary>Lokalny serwer HTTP (loopback <c>127.0.0.1</c>) pośredniczący w wymianie tras EFB, list kontrolnych, komunikatów ATC i zapytań pogodowych z panelem w MSFS 2024.</summary>
 Unit RouteBridgeU;
 
 Interface
@@ -7,6 +8,8 @@ Interface
   System.JSON, System.Generics.Collections, System.SysUtils, System.Classes, System.SyncObjs, IdContext, IdCustomHTTPServer, IdHTTPServer;
 
  Type
+  /// <summary>Lokalny mostek HTTP Indy obsługujący komunikację między aplikacją MSFS2024-FDR a dodatkiem EFB/panelem w symulatorze.</summary>
+  /// <threadsafety>Wszystkie publiczne metody kolejkowania i odczytu są synchronizowane sekcją krytyczną.</threadsafety>
   TRouteBridge = Class
    Private
     fServer            : TIdHTTPServer;
@@ -20,16 +23,35 @@ Interface
     Function  GetPort : Word;
     Procedure Command(Context : TIdContext; Request : TIdHTTPRequestInfo; Response : TIdHTTPResponseInfo);
    Public
+    /// <summary>Tworzy i uruchamia lokalny serwer HTTP nasłuchujący na adresie <c>127.0.0.1</c> i wskazanym porcie.</summary>
+    /// <param name="Port">Numer portu TCP (0 oznacza automatyczny dobór wolnego portu).</param>
     Constructor Create(Port : Word);
+    /// <summary>Zatrzymuje serwer HTTP i zwalnia kolejki oraz struktury synchronizacji.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Rzeczywisty numer portu TCP, na którym nasłuchuje mostek.</summary>
     Property Port : Word Read GetPort;
-    Procedure QueueWeather (Const ID, JSON : String);
+    /// <summary>Dodaje zapytanie pogodowe (JSON) do kolejki oczekującej na odbiór przez panel symulatora.</summary>
+    /// <param name="ID">Unikalny identyfikator żądania pogodowego.</param>
+    /// <param name="JSON">Treść żądania pogodowego w formacie JSON.</param>
+    Procedure QueueWeather(Const ID, JSON : String);
+    /// <summary>Usuwa oczekujące zapytanie pogodowe o podanym identyfikatorze z kolejki mostka.</summary>
+    /// <param name="ID">Identyfikator żądania do anulowania.</param>
     Procedure CancelWeather(Const ID : String);
-    Function  TakeWeather       : String;
+    /// <summary>Pobiera i usuwa najstarszą odpowiedź pogodową nadesłaną przez symulator.</summary>
+    /// <returns>Surowy JSON odpowiedzi pogodowej lub pusty ciąg, jeśli kolejka jest pusta.</returns>
+    Function  TakeWeather : String;
+    /// <summary>Zwraca ostatnio otrzymaną migawkę stanu list kontrolnych z symulatora.</summary>
+    /// <returns>Surowy JSON migawki list kontrolnych lub pusty ciąg.</returns>
     Function  ChecklistSnapshot : String;
-    Function  TakeATC           : String;
-    Function  Take              : String;
-    Function  AutoHostActive    : Boolean;
+    /// <summary>Pobiera i usuwa najstarszy komunikat tekstowy ATC nadesłany przez panel symulatora.</summary>
+    /// <returns>Surowy JSON komunikatu ATC lub pusty ciąg, jeśli kolejka jest pusta.</returns>
+    Function  TakeATC : String;
+    /// <summary>Pobiera i czyści ostatnio nadesłany plan lotu EFB.</summary>
+    /// <returns>Surowy JSON trasy EFB lub pusty ciąg, jeśli brak nowej trasy.</returns>
+    Function  Take : String;
+    /// <summary>Sprawdza, czy panel po stronie symulatora zgłaszał aktywność w ciągu ostatnich 5 sekund.</summary>
+    /// <returns><c>True</c>, jeśli mostek EFB jest aktywny.</returns>
+    Function  AutoHostActive : Boolean;
   End;
 
 Implementation

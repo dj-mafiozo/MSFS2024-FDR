@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Katalog oraz czytnik zmiennych L-var dodatku GSX Pro (obsługa naziemna: boarding,
+/// catering, tankowanie, wypychanie, odladzanie) pobieranych przez SimConnect.
+/// </summary>
 Unit GSXVarsU;
 
 Interface
@@ -6,6 +10,9 @@ Interface
  Uses
   System.JSON, AircraftLVarReaderU;
 
+/// <summary>
+/// Liczba zmiennych (<c>GSXVarCount</c>) oraz tablica nazw (<c>GSXNames</c>) zmiennych L-var GSX Pro.
+/// </summary>
 { FLD+ }
 
  Const
@@ -36,11 +43,19 @@ Interface
 { FLD- }
 
  Type
+  /// <summary>
+  /// Metadane pojedynczego pola GSX używane do prezentacji czytelnych etykiet stanów w interfejsie.
+  /// </summary>
   TGSXField = Record
-   Name         : String;
+   /// <summary>Nazwa zmiennej L-var GSX Pro.</summary>
+   Name : String;
+   /// <summary>Opcjonalna mapa wartości liczbowych na etykiety tekstowe (rozdzielana <c>\r\n</c>).</summary>
    DisplayValue : String;
   End;
 
+/// <summary>
+/// Tablica opisów wyświetlania (<c>GSXFields</c>) odpowiadająca tablicy <c>GSXNames</c>.
+/// </summary>
 { FLD+ }
 
  Const
@@ -70,14 +85,32 @@ Interface
 { FLD- }
 
  Type
+  /// <summary>
+  /// Czytnik zmiennych L-var GSX Pro udostępniający bieżący stan obsługi naziemnej jako JSON.
+  /// </summary>
+  /// <threadsafety static="true" instance="false"/>
   TGSXVars = Class
    Private
     fReader : TAircraftLVarReader;
    Public
+    /// <summary>
+    /// Tworzy czytnik wszystkich zmiennych GSX z tablicy <c>GSXNames</c>.
+    /// </summary>
+    /// <param name="DLL">Opcjonalna ścieżka do biblioteki <c>SimConnect.dll</c>.</param>
     Constructor Create(Const DLL : String = '');
+    /// <summary>Zwalnia wewnętrzny czytnik L-var.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Zamyka połączenie SimConnect czytnika GSX.</summary>
     Procedure   Close;
+    /// <summary>Wykonuje cykliczny odbiór danych GSX z SimConnect.</summary>
     Procedure   Tick;
+    /// <summary>
+    /// Buduje migawkę JSON bieżących wartości zmiennych GSX.
+    /// </summary>
+    /// <remarks>
+    /// Wywołujący przejmuje własność zwróconego obiektu <see cref="TJSONObject"/>.
+    /// </remarks>
+    /// <returns>Nowy obiekt <see cref="TJSONObject"/> z polami <c>source</c>, <c>status</c> i <c>fields</c>.</returns>
     Function    Snapshot : TJSONObject;
   End;
 

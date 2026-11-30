@@ -1,4 +1,12 @@
 {$StackFrames On}
+/// <summary>
+///  Rejestracja, walidacja i odtwarzanie migawek list kontrolnych (checklists) podczas lotu.
+/// </summary>
+/// <remarks>
+///  Jednostka zawiera rejestrator <see cref="TChecklistRecorder"/> pobierający migawki JSON z mostka
+///  <c>TRouteBridge</c>, odtwarzacz <see cref="TChecklistReplay"/> prezentujący stan list kontrolnych
+///  w kontrolkach VCL dla zadanego czasu UTC oraz funkcję walidującą <see cref="ValidChecklistSnapshot"/>.
+/// </remarks>
 Unit ChecklistU;
 
 Interface
@@ -8,6 +16,9 @@ Interface
   FireDAC.Comp.Client, FlightDatabaseU, RouteBridgeU, Vcl.StdCtrls, Vcl.CheckLst;
 
  Type
+  /// <summary>
+  ///  Rejestrator zapisujący zmiany stanu list kontrolnych do bazy danych bieżącego lotu.
+  /// </summary>
   TChecklistRecorder = Class
    Private
     fDB        : TFlightDatabase;
@@ -15,15 +26,44 @@ Interface
     fLastRaw   : String;
     fLastState : String;
    Public
+    /// <summary>
+    ///  Tworzy rejestrator list kontrolnych powiązany z bazą danych lotu.
+    /// </summary>
+    /// <param name="DB">Instancja <see cref="FlightDatabaseU.TFlightDatabase"/> używana do zapisu migawek.</param>
     Constructor Create(DB : TFlightDatabase);
-    Procedure   Tick  (Bridge : TRouteBridge; Trip : Integer; Const UTC : String; Active : Boolean);
+
+    /// <summary>
+    ///  Sprawdza bieżącą migawkę z mostka trasy i zapisuje ją w bazie, jeśli jest poprawna, świeża i zmieniła stan.
+    /// </summary>
+    /// <remarks>
+    ///  Odrzuca migawki starsze niż 15 sekund względem bieżącego czasu UTC oraz puste początkowe listy kontrolne.
+    /// </remarks>
+    /// <param name="Bridge">Mostek komunikacyjny dostarczający surową migawkę JSON; może być <c>nil</c>.</param>
+    /// <param name="Trip">Identyfikator bieżącego lotu.</param>
+    /// <param name="UTC">Znacznik czasu UTC bieżącej próbki lotu (ISO 8601).</param>
+    /// <param name="Active"><c>True</c>, gdy nagrywanie lotu jest aktywne.</param>
+    Procedure   Tick(Bridge : TRouteBridge; Trip : Integer; Const UTC : String; Active : Boolean);
   End;
 
+/// <summary>
+///  Pojedynczy zapisany pakiet migawki list kontrolnych odczytany z bazy danych.
+/// </summary>
+
   TChecklistPacket = Record
-   Time     : TDateTime;
+   /// <summary>Znacznik czasu UTC zapisania pakietu.</summary>
+   Time : TDateTime;
+   /// <summary>Numer sekwencyjny rozstrzygający kolejność pakietów o tym samym czasie.</summary>
    Sequence : Integer;
-   Payload  : String;
+   /// <summary>Surowa treść JSON migawki list kontrolnych.</summary>
+   Payload : String;
   End;
+
+/// <summary>
+///  Odtwarzacz historii list kontrolnych prezentujący stan zaznaczeń dla wybranego momentu lotu.
+/// </summary>
+/// <permission cref="Vcl.StdCtrls.TComboBox">
+///  Metody aktualizujące kontrolki VCL (<see cref="Present"/>, <see cref="SelectChecklist"/>) muszą być wywoływane w głównym wątku VCL.
+/// </permission>
 
   TChecklistReplay = Class
    Private
@@ -32,13 +72,52 @@ Interface
     fData    : TJSONObject;
     fShown   : String;
    Public
+    /// <summary>Tworzy pusty odtwarzacz list kontrolnych.</summary>
     Constructor Create;
+
+    /// <summary>Zwalnia wczytane pakiety, listę identyfikatorów oraz bieżący obiekt JSON.</summary>
     Destructor  Destroy; Override;
-    Procedure   Load           (Connection : TFDConnection; Trip : Integer);
-    Function    SnapshotAt     (Const UTC : String) : String;
-    Procedure   Present        (Const UTC : String; Selector : TComboBox; Items : TCheckListBox; Empty : TLabel);
+
+    /// <summary>
+    ///  Wczytuje wszystkie pakiety list kontrolnych dla wskazanego lotu z bazy danych.
+    /// </summary>
+    /// <param name="Connection">Otwarte połączenie FireDAC do bazy nagrania.</param>
+    /// <param name="Trip">Identyfikator lotu.</param>
+    Procedure   Load(Connection : TFDConnection; Trip : Integer);
+
+    /// <summary>
+    ///  Zwraca surowy JSON ostatniej migawki list kontrolnych obowiązującej w podanym czasie UTC.
+    /// </summary>
+    /// <param name="UTC">Docelowy znacznik czasu UTC (ISO 8601).</param>
+    /// <returns>Łańcuch JSON migawki lub pusty łańcuch, gdy brak danych dla tego czasu.</returns>
+    Function    SnapshotAt(Const UTC : String) : String;
+
+    /// <summary>
+    ///  Aktualizuje kontrolki wyboru listy i pozycji check-listy dla wskazanego czasu UTC.
+    /// </summary>
+    /// <param name="UTC">Docelowy znacznik czasu UTC (ISO 8601).</param>
+    /// <param name="Selector">Lista rozwijana nazw dostępnych list kontrolnych.</param>
+    /// <param name="Items">Kontrolka <c>TCheckListBox</c> prezentująca pozycje i stan ich zaznaczenia.</param>
+    /// <param name="Empty">Etykieta wyświetlana, gdy dla danego momentu brak danych list kontrolnych.</param>
+    Procedure   Present(Const UTC : String; Selector : TComboBox; Items : TCheckListBox; Empty : TLabel);
+
+    /// <summary>
+    ///  Wypełnia kontrolkę <paramref name="Items"/> pozycjami aktualnie wybranej listy w <paramref name="Selector"/>.
+    /// </summary>
+    /// <param name="Selector">Lista rozwijana zawierająca wybraną listę kontrolną.</param>
+    /// <param name="Items">Docelowa kontrolka <c>TCheckListBox</c>.</param>
     Procedure   SelectChecklist(Selector : TComboBox; Items : TCheckListBox);
   End;
+
+/// <summary>
+///  Sprawdza poprawność struktury i ograniczeń rozmiaru migawki list kontrolnych w formacie JSON (schemat v1).
+/// </summary>
+/// <remarks>
+///  Weryfikuje obecność <c>schema = "1"</c>, tablicy <c>checklists</c> (maks. 256 list, maks. 8192 pozycji łącznie)
+///  oraz wymaganych pól (<c>id</c>, <c>name</c>, <c>items[].text</c>, <c>items[].checked</c>).
+/// </remarks>
+/// <param name="Value">Sparsowana wartość JSON do zwalidowania.</param>
+/// <returns><c>True</c>, jeśli struktura spełnia wymagania schematu; w przeciwnym razie <c>False</c>.</returns>
 
  Function ValidChecklistSnapshot(Value : TJSONValue) : Boolean;
 

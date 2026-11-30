@@ -1,4 +1,13 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Statyczny katalog 365 zmiennych L:Var profilu samolotu Leonardo Fly The Maddog X (MD-82/MD-83/MD-88).
+/// </summary>
+/// <remarks>
+/// Tablica <c>MaddogXFields</c> jest kopiowana do zbiorczego katalogu <see cref="AddonLVarCatalogU.AddonFields"/>
+/// podczas inicjalizacji aplikacji (profil <c>MaddogX</c>).
+/// </remarks>
+/// <seealso cref="AddonLVarTypesU.TAddonLVarField"/>
+/// <seealso cref="AddonLVarCatalogU"/>
 Unit MaddogXLVarsU;
 
 Interface

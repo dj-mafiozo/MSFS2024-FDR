@@ -1,4 +1,13 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Buduje ustrukturyzowany kontekst JSON dla analizy zdarzeń kontaktu z pasem
+/// (oderwania oraz przyziemienia) na podstawie bazy danych lotu.
+/// </summary>
+/// <remarks>
+/// Jednostka łączy próbki telemetryczne (kodowane różnicowo), referencyjną pogodę na ziemi,
+/// dane z dodatków lotniczych (SDK samolotów, L-vary, FMC/MCDU, GSX, FSHud, SimBrief)
+/// oraz słowniki semantyczne przekazywane do analizy AI.
+/// </remarks>
 Unit AnalysisContextU;
 
 Interface
@@ -7,7 +16,53 @@ Interface
   System.SysUtils, System.DateUtils, System.Math, System.JSON, Data.DB, FireDAC.Comp.Client,
   FlightDatabaseU, TelemetryCatalogU, LocalizationU;
 
+/// <summary>
+/// Wyznacza referencyjną próbkę pogody naziemnej dla zdarzenia kontaktu z pasem.
+/// </summary>
+/// <remarks>
+/// Dla lądowania (<paramref name="Landing"/> = <c>True</c>) wybierana jest pierwsza próbka
+/// z <c>sim_on_ground = True</c> w chwili zdarzenia lub po niej; dla startu ostatnia taka
+/// próbka przed oderwaniem lub w jego chwili. Brak kwalifikującej się próbki nie jest
+/// zastępowany pogodą w locie — wynik zawiera wówczas <c>available = false</c> i powód.
+/// Wywołujący przejmuje własność zwróconego obiektu <see cref="TJSONObject"/>.
+/// </remarks>
+/// <param name="Connection">Aktywne połączenie FireDAC z bazą danych lotów.</param>
+/// <param name="Trip">Identyfikator lotu (<c>trip</c>) w tabeli <c>trip_data</c>.</param>
+/// <param name="EventUTC">Znacznik czasu UTC zdarzenia w formacie ISO 8601 (porównywane pierwsze 23 znaki).</param>
+/// <param name="Landing"><c>True</c> dla lądowania (przyziemienia), <c>False</c> dla startu (oderwania).</param>
+/// <returns>
+/// Nowy obiekt <see cref="TJSONObject"/> z polami <c>selection</c>, <c>available</c> oraz —
+/// gdy próbka istnieje — <c>utc</c>, <c>sim_on_ground</c> i odczytami pogody oraz wysokości.
+/// </returns>
+/// <exception cref="Exception">
+/// Zgłaszany, gdy w katalogu <c>BooleanColumns</c> brakuje kolumny <c>sim_on_ground</c>
+/// lub wystąpi błąd wykonania zapytania SQL.
+/// </exception>
+
  Function GroundWeatherReference(Connection : TFDConnection; Trip : Integer; Const EventUTC : String; Landing : Boolean) : TJSONObject;
+
+ /// <summary>
+ /// Buduje kompletny dokument JSON kontekstu dla wskazanego zdarzenia kontaktu z pasem.
+ /// </summary>
+ /// <remarks>
+ /// Zbiera próbki telemetryczne z okna czasowego wokół zdarzenia (kodowane różnicowo z
+ /// uwzględnieniem tolerancji z <see cref="AnalysisPrecisionU"/>), dane podwozia, pobliskie
+ /// kontakty, pogodę naziemną, plan SimBrief, komunikaty FSHud, ostatnie ekrany FMC/MCDU
+ /// oraz definicje pól specyficznych dla wykrytych dodatków samolotów.
+ /// Wywołujący przejmuje własność zwróconego obiektu <see cref="TJSONObject"/>.
+ /// </remarks>
+ /// <param name="DB">Instancja bazy danych lotów <see cref="TFlightDatabase"/>.</param>
+ /// <param name="Contact">Kursor <see cref="TFDQuery"/> ustawiony na analizowanym rekordzie kontaktu.</param>
+ /// <param name="BeforeSeconds">Liczba sekund przed zdarzeniem (ograniczana do zakresu 1..300).</param>
+ /// <param name="AfterSeconds">Liczba sekund po zdarzeniu (ograniczana do zakresu 1..300).</param>
+ /// <returns>
+ /// Nowy obiekt <see cref="TJSONObject"/> zawierający pełny ładunek kontekstu analizy
+ /// w aktualnej wersji schematu (<c>schema_version</c>).
+ /// </returns>
+ /// <exception cref="Exception">
+ /// Zgłaszany m.in. przy nieprawidłowym formacie czasu UTC w polu <c>time_zulu</c>
+ /// lub błędzie odczytu z bazy danych.
+ /// </exception>
  Function BuildContactContext(DB : TFlightDatabase; Contact : TFDQuery; BeforeSeconds, AfterSeconds : Integer) : TJSONObject;
 
 Implementation

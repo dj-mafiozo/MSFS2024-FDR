@@ -1,4 +1,7 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Jednostka pływającego okna kontenerowego dla odłączanych ramek widoków (np. mapy, wykresów, przyrządów, FMC).
+/// </summary>
 Unit frmViewWindowU;
 
 Interface
@@ -8,14 +11,62 @@ Interface
   i18nCore;
 
  Type
+  /// <summary>
+  /// Pływające okno hostujące odłączoną ramkę <c>TFrame</c> z obsługą dokowania innych okien,
+  /// proporcjonalnego skalowania stref dokowania przy zmianie rozmiaru oraz zwrotu ramki przy zamknięciu.
+  /// </summary>
+  /// <remarks>
+  /// Współpracuje z <see cref="ViewStateU.TViewStateStore"/> w celu utrwalania geometrii okna oraz
+  /// automatycznie przywraca hostowaną ramkę do jej macierzystego kontenera przy zamknięciu lub zniszczeniu.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TForm">Wymaga wywołania z głównego wątku VCL.</permission>
   TfrmViewWindow = Class(TLocalizedForm)
     AppTranslator : TTranslator;
-    Procedure ViewDockOver    (Sender : TObject; Source : TDragDockObject; x, y : Integer; State : TDragState; Var Accept : Boolean);
-    Procedure ViewUnDock      (Sender : TObject; Client : TControl; NewTarget : TWinControl; Var Allow : Boolean);
-    Procedure DockFinished    (Sender : TObject; Target : TObject; x, y : Integer);
+    /// <summary>
+    /// Weryfikuje, czy przeciągany formularz może zostać zadokowany wewnątrz tego okna (wykluczając siebie i przodków).
+    /// </summary>
+    /// <param name="Sender">Docelowy kontener dokowania.</param>
+    /// <param name="Source">Obiekt przeciągania dokowanego formularza.</param>
+    /// <param name="x">Współrzędna pozioma kursora.</param>
+    /// <param name="y">Współrzędna pionowa kursora.</param>
+    /// <param name="State">Etap operacji przeciągania.</param>
+    /// <param name="Accept">Zwraca <c>True</c>, jeśli dokowanie jest dozwolone.</param>
+    Procedure ViewDockOver(Sender : TObject; Source : TDragDockObject; x, y : Integer; State : TDragState; Var Accept : Boolean);
+    /// <summary>
+    /// Blokuje oddokowanie głównej ramki <c>fView</c>, zezwalając na oddokowanie pozostałych zadokowanych okien.
+    /// </summary>
+    /// <param name="Sender">Kontener dokowania.</param>
+    /// <param name="Client">Kontrolka opuszczająca kontener.</param>
+    /// <param name="NewTarget">Nowy kontener docelowy lub <c>nil</c>.</param>
+    /// <param name="Allow">Zwraca <c>True</c>, jeśli oddokowanie kontrolki jest dozwolone.</param>
+    Procedure ViewUnDock(Sender : TObject; Client : TControl; NewTarget : TWinControl; Var Allow : Boolean);
+    /// <summary>
+    /// Aktualizuje ikonę powiązanej akcji okna po zakończeniu operacji dokowania.
+    /// </summary>
+    /// <param name="Sender">Formularz kończący dokowanie.</param>
+    /// <param name="Target">Obiekt docelowy dokowania lub <c>nil</c>.</param>
+    /// <param name="x">Współrzędna pozioma zakończenia dokowania.</param>
+    /// <param name="y">Współrzędna pionowa zakończenia dokowania.</param>
+    Procedure DockFinished(Sender : TObject; Target : TObject; x, y : Integer);
+    /// <summary>
+    /// Tworzy obiekt przeciągania <c>TWindowDragDockObject</c> wyświetlający podgląd dokowania okna.
+    /// </summary>
+    /// <param name="Sender">Formularz rozpoczynający przeciąganie.</param>
+    /// <param name="DragObject">Zwracany obiekt podglądu dokowania.</param>
+    /// <seealso cref="DockPreviewU.TWindowDragDockObject"/>
     Procedure StartDockPreview(Sender : TObject; Var DragObject : TDragDockObject);
-    Procedure FormClose       (Sender : TObject; Var Action : TCloseAction);
-    Procedure TranslateTitle  (Sender : TObject);
+    /// <summary>
+    /// Zwraca hostowaną ramkę do jej macierzystego kontenera i zwalnia okno (<c>caFree</c>).
+    /// </summary>
+    /// <param name="Sender">Zamykany formularz.</param>
+    /// <param name="Action">Ustawiane na <c>caFree</c>.</param>
+    Procedure FormClose(Sender : TObject; Var Action : TCloseAction);
+    /// <summary>
+    /// Aktualizuje przetłumaczony tytuł okna po zmianie języka interfejsu.
+    /// </summary>
+    /// <param name="Sender">Komponent wywołujący zdarzenie tłumaczenia.</param>
+    Procedure TranslateTitle(Sender : TObject);
    Private
     fDockResizeSnapshot : TMemoryStream;
     fSnapshotWidth      : Integer;
@@ -32,9 +83,29 @@ Interface
     Procedure WMSize             (Var Msg : TWMSize); Message WM_SIZE;
     Procedure ReturnView;
    Public
+    /// <summary>
+    /// Zmienia położenie i rozmiar okna, wykonując wcześniej migawkę drzewa dokowania dla proporcjonalnego przeskalowania stref.
+    /// </summary>
+    /// <param name="ALeft">Nowa współrzędna lewej krawędzi w pikselach.</param>
+    /// <param name="ATop">Nowa współrzędna górnej krawędzi w pikselach.</param>
+    /// <param name="AWidth">Nowa szerokość okna w pikselach.</param>
+    /// <param name="AHeight">Nowa wysokość okna w pikselach.</param>
     Procedure  SetBounds(ALeft, ATop, AWidth, AHeight : Integer); Override;
+    /// <summary>
+    /// Zapewnia zwrot hostowanej ramki do macierzystego kontenera i zwalnia bufor migawki dokowania.
+    /// </summary>
     Destructor Destroy; Override;
-    Procedure  Attach   (View : TFrame; Dock : TWinControl; Const Title : String; Returned : TNotifyEvent; StateStore : TViewStateStore = Nil; Const ViewID : String = '');
+    /// <summary>
+    /// Przejmuje ramkę <paramref name="View"/> z kontenera <paramref name="Dock"/>, ustawia tytuł, pomoc kontekstową,
+    /// opcjonalnie odtwarza zapisany stan okna i wyświetla formularz.
+    /// </summary>
+    /// <param name="View">Odłączana ramka widoku.</param>
+    /// <param name="Dock">Macierzysty kontener, który zostanie ukryty na czas odłączenia i przywrócony przy zwrocie.</param>
+    /// <param name="Title">Klucz tłumaczenia tytułu okna.</param>
+    /// <param name="Returned">Zdarzenie wywoływane po zwróceniu ramki do kontenera macierzystego.</param>
+    /// <param name="StateStore">Opcjonalny magazyn stanu okien (<see cref="ViewStateU.TViewStateStore"/>); domyślnie <c>nil</c>.</param>
+    /// <param name="ViewID">Identyfikator widoku w magazynie <paramref name="StateStore"/>; domyślnie pusty napis.</param>
+    Procedure  Attach(View : TFrame; Dock : TWinControl; Const Title : String; Returned : TNotifyEvent; StateStore : TViewStateStore = Nil; Const ViewID : String = '');
   End;
 
 Implementation

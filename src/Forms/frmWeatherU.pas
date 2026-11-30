@@ -1,4 +1,7 @@
-﻿Unit frmWeatherU;
+﻿/// <summary>
+/// Jednostka okna podglądu i porównania raportów pogodowych METAR/TAF (symulator MSFS vs źródło rzeczywiste).
+/// </summary>
+Unit frmWeatherU;
 
 Interface
 
@@ -7,17 +10,39 @@ Interface
   FireDAC.Comp.Client, LocalizationU, i18nLocalizer, i18nCore, Vcl.Controls;
 
  Type
+  /// <summary>
+  /// Rekord reprezentujący pojedyncze zdarzenie kontaktu z pasem (start lub lądowanie) wraz z przypisanymi danymi METAR.
+  /// </summary>
   TWeatherEvent = Record
-   TableName    : String;
-   Time         : String;
-   ICAO         : String;
-   RealText     : String;
-   RealStatus   : String;
-   RealError    : String;
+   /// <summary>Nazwa tabeli źródłowej (<c>trip_liftoffs</c> lub <c>trip_touchdowns</c>).</summary>
+   TableName : String;
+   /// <summary>Znacznik czasu UTC zdarzenia.</summary>
+   Time : String;
+   /// <summary>Kod ICAO lotniska przypisanego do zdarzenia.</summary>
+   ICAO : String;
+   /// <summary>Surowa treść raportu METAR ze źródła rzeczywistego.</summary>
+   RealText : String;
+   /// <summary>Status pobrania rzeczywistego raportu METAR.</summary>
+   RealStatus : String;
+   /// <summary>Komunikat błędu pobrania rzeczywistego raportu METAR, jeśli wystąpił.</summary>
+   RealError : String;
+   /// <summary>Czas obserwacji UTC rzeczywistego raportu METAR.</summary>
    RealObserved : String;
-   RealFetched  : String;
-   ID           : Integer;
+   /// <summary>Czas pobrania UTC rzeczywistego raportu METAR.</summary>
+   RealFetched : String;
+   /// <summary>Identyfikator wiersza zdarzenia w tabeli <see cref="TableName"/>.</summary>
+   ID : Integer;
   End;
+
+/// <summary>
+/// Okno dialogowe wyświetlające zdekodowane raporty METAR z symulatora MSFS i serwisu aviationweather.gov
+/// oraz ich zestawienie porównawcze dla zarejestrowanych startów i lądowań.
+/// </summary>
+/// <remarks>
+/// Po wywołaniu <see cref="Load"/> formularz okresowo odświeża listę zdarzeń przy użyciu <c>RefreshTimer</c>.
+/// </remarks>
+/// <threadsafety static="false" instance="false"/>
+/// <permission cref="Vcl.Forms.TForm">Wymaga wywołania z głównego wątku VCL.</permission>
 
   TfrmWeather = Class(TLocalizedForm)
     AppTranslator : TTranslator;
@@ -34,10 +59,26 @@ Interface
     btnFetch      : TButton;
     btnClose      : TButton;
     RefreshTimer  : TTimer;
+    /// <summary>
+    /// Dzieli panel <c>Sources</c> po równo między sekcję raportu symulatora i raportu rzeczywistego.
+    /// </summary>
+    /// <param name="Sender">Panel <c>Sources</c>.</param>
     Procedure SourcesResize(Sender : TObject);
-    Procedure RefreshClick (Sender : TObject);
-    Procedure EventChanged (Sender : TObject);
-    Procedure FetchClick   (Sender : TObject);
+    /// <summary>
+    /// Odświeża listę zdarzeń pogodowych i treść raportów z bazy danych.
+    /// </summary>
+    /// <param name="Sender">Przycisk <c>btnRefresh</c> lub timer <c>RefreshTimer</c>.</param>
+    Procedure RefreshClick(Sender : TObject);
+    /// <summary>
+    /// Wyświetla raporty METAR/TAF oraz wynik ich porównania dla aktualnie wybranego zdarzenia na liście <c>Events</c>.
+    /// </summary>
+    /// <param name="Sender">Lista rozwijana <c>Events</c> lub formularz.</param>
+    Procedure EventChanged(Sender : TObject);
+    /// <summary>
+    /// Wywołuje przekazane zdarzenie ponownego pobrania pogody i przeładowuje dane z bazy.
+    /// </summary>
+    /// <param name="Sender">Przycisk <c>btnFetch</c>.</param>
+    Procedure FetchClick(Sender : TObject);
    Private
     fConnection : TFDConnection;
     fTrip       : Integer;
@@ -46,7 +87,17 @@ Interface
     Function  HasReports : Boolean;
     Procedure Reload;
    Public
+    /// <summary>
+    /// Zatrzymuje timer odświeżania i zwalnia wewnętrzną listę zdarzeń pogodowych.
+    /// </summary>
     Destructor Destroy; Override;
+    /// <summary>
+    /// Ładuje zdarzenia pogodowe dla wskazanego lotu, konfiguruje dostępność przycisku pobierania i uruchamia okresowe odświeżanie.
+    /// </summary>
+    /// <param name="Connection">Połączenie FireDAC do bazy danych nagrania.</param>
+    /// <param name="Trip">Identyfikator lotu (<c>trips.id</c>).</param>
+    /// <param name="AllowFetch"><c>True</c>, jeśli przycisk ręcznego pobrania pogody ma być aktywny.</param>
+    /// <param name="OnFetch">Opcjonalna procedura zwrotna uruchamiana po kliknięciu przycisku pobrania.</param>
     Procedure  Load(Connection : TFDConnection; Trip : Integer; AllowFetch : Boolean; OnFetch : TNotifyEvent);
   End;
 

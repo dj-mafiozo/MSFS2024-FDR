@@ -1,4 +1,13 @@
 ﻿{$StackFrames On}
+/// <summary>
+///  Moduł dziennika diagnostycznego i automatycznego zapisu zrzutów awaryjnych (minidump).
+/// </summary>
+/// <remarks>
+///  Zapewnia wątkowo bezpieczne dopisywanie komunikatów UTF-8 do pliku logu z filtrowaniem
+///  według poziomu szczegółowości oraz rejestruje filtr nieobsłużonych wyjątków Windows
+///  zapisujący plik <c>.dmp</c> przy użyciu <c>dbghelp.dll</c>.
+/// </remarks>
+/// <threadsafety static="true" instance="true"/>
 Unit AppLogU;
 
 Interface
@@ -6,7 +15,34 @@ Interface
  Uses
   Winapi.Windows, System.SysUtils, System.Classes, System.SyncObjs;
 
+/// <summary>
+///  Inicjalizuje plik dziennika, poziom logowania oraz obsługę zrzutów awaryjnych <c>.dmp</c>.
+/// </summary>
+/// <remarks>
+///  Przy pierwszym wywołaniu ładuje bibliotekę <c>dbghelp.dll</c> i instaluje filtr
+///  nieobsłużonych wyjątków (<c>SetUnhandledExceptionFilter</c>). Jeśli docelowy plik logu już
+///  istnieje, przenosi go do pliku z sufiksem <c>.old</c>.
+/// </remarks>
+/// <param name="Path">Pełna ścieżka do pliku dziennika (plik zrzutu otrzyma rozszerzenie <c>.dmp</c>).</param>
+/// <param name="Level">
+///  Nazwa maksymalnego poziomu logowania (bez rozróżniania wielkości liter):
+///  <c>FATAL</c> (0), <c>WARNING</c> (1), <c>INFO</c>/domyślny (2), <c>TRACE</c> (3) lub <c>PROFILE</c> (4).
+/// </param>
+/// <seealso cref="Log"/>
+
  Procedure StartLog(Const Path, Level : String);
+
+ /// <summary>
+ ///  Zapisuje pojedynczy wpis diagnostyczny w pliku dziennika, jeśli jego poziom mieści się w limicie.
+ /// </summary>
+ /// <remarks>
+ ///  Wywołanie jest synchronizowane sekcją krytyczną. W przypadku braku zainicjalizowanego pliku
+ ///  lub gdy <paramref name="Level"/> przekracza skonfigurowany próg, komunikat jest pomijany.
+ ///  Błędy zapisu do pliku nie propagują wyjątków — komunikat jest wówczas kierowany do <c>OutputDebugString</c>.
+ /// </remarks>
+ /// <param name="Level">Poziom ważności komunikatu (0 = krytyczny, wyższe wartości = bardziej szczegółowe).</param>
+ /// <param name="Message">Treść komunikatu zapisywana w kodowaniu UTF-8 ze znacznikiem czasu.</param>
+ /// <seealso cref="StartLog"/>
  Procedure Log(Level : Integer; Const Message : String);
 
 Implementation

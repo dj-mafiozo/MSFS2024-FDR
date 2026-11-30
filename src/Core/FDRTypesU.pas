@@ -1,4 +1,7 @@
 ﻿{$StackFrames On}
+/// <summary>
+///  Podstawowe typy rejestratora danych lotu oraz funkcje pomocnicze znaczników czasu i kodowania odczytów.
+/// </summary>
 Unit FDRTypesU;
 
 Interface
@@ -7,24 +10,74 @@ Interface
   Winapi.Windows, System.SysUtils;
 
  Type
+  /// <summary>
+  ///  Pojedynczy znormalizowany odczyt parametru telemetrycznego wraz z jego surową reprezentacją binarną.
+  /// </summary>
   TReading = Record
-   Name      : String;
-   Source    : String;
-   Kind      : String;
-   Units     : String;
-   RawHex    : String;
+   /// <summary>Nazwa zmiennej lub parametru telemetrycznego.</summary>
+   Name : String;
+   /// <summary>Identyfikator źródła danych (np. modułu symulatora lub dodatku).</summary>
+   Source : String;
+   /// <summary>Typ danych surowej wartości (<c>float64</c>, <c>int32</c>, <c>char</c> lub bajt).</summary>
+   Kind : String;
+   /// <summary>Jednostka miary parametru.</summary>
+   Units : String;
+   /// <summary>Szesnastkowy zapis surowych bajtów odczytu.</summary>
+   RawHex : String;
+   /// <summary>Tekstowa reprezentacja zdekodowanej wartości w formacie niezależnym od ustawień regionalnych.</summary>
    ValueText : String;
   End;
 
+/// <summary>
+///  Dynamiczna tablica odczytów telemetrycznych <see cref="TReading"/>.
+/// </summary>
+
   TReadings = Array Of TReading;
 
+/// <summary>
+///  Precyzyjny znacznik czasu przechwycenia próbki, łączący czas zegarowy UTC oraz licznik monotoniczny QPC.
+/// </summary>
+
   TCaptureTime = Record
+   /// <summary>Czas UTC wyrażony w mikrosekundach od epoki Unix (1970-01-01T00:00:00Z).</summary>
    UTCUS : Int64;
-   QPC   : Int64;
+   /// <summary>Wartość monotonicznego licznika wysokiej rozdzielczości (<c>QueryPerformanceCounter</c>).</summary>
+   QPC : Int64;
   End;
 
+/// <summary>
+///  Pobiera bieżący precyzyjny znacznik czasu UTC oraz wartość licznika <c>QueryPerformanceCounter</c>.
+/// </summary>
+/// <returns>
+///  Rekord <see cref="TCaptureTime"/> z czasem UTC w mikrosekundach (epoka Unix) i wartością QPC.
+/// </returns>
+
  Function CaptureTime : TCaptureTime;
+
+ /// <summary>
+ ///  Konwertuje bufor pamięci na wielkoliterowy łańcuch szesnastkowy.
+ /// </summary>
+ /// <param name="p">Wskaźnik na początek bufora bajtów do zakodowania.</param>
+ /// <param name="Size">Liczba bajtów do odczytania z bufora <paramref name="p"/>.</param>
+ /// <returns>Łańcuch o długości <c>Size * 2</c> zawierający zapis szesnastkowy bajtów.</returns>
  Function HexBytes(p : Pointer; Size : Integer) : String;
+
+ /// <summary>
+ ///  Tworzy rekord <see cref="TReading"/> na podstawie metadanych i surowego bufora pamięci.
+ /// </summary>
+ /// <remarks>
+ ///  Koduje surowe bajty do pola <c>RawHex</c> przez <see cref="HexBytes"/>, a następnie dekoduje
+ ///  <c>ValueText</c> zgodnie z <paramref name="Kind"/>: <c>float64</c> (8 bajtów, separator dziesiętny <c>.</c>),
+ ///  <c>int32</c> (4 bajty), <c>char</c> (łańcuch ANSI o długości <paramref name="Size"/>) lub pojedynczy bajt
+ ///  dla pozostałych typów.
+ /// </remarks>
+ /// <param name="Name">Nazwa parametru.</param>
+ /// <param name="Source">Źródło odczytu.</param>
+ /// <param name="Kind">Typ surowej wartości (<c>float64</c>, <c>int32</c>, <c>char</c> lub inny).</param>
+ /// <param name="Units">Jednostka miary.</param>
+ /// <param name="p">Wskaźnik na bufor zawierający surową wartość.</param>
+ /// <param name="Size">Rozmiar bufora w bajtach.</param>
+ /// <returns>Wypełniony rekord <see cref="TReading"/>.</returns>
  Function MakeReading(Const Name, Source, Kind, Units : String; p : Pointer; Size : Integer) : TReading;
 
 Implementation

@@ -1,4 +1,5 @@
 ﻿{$StackFrames On}
+/// <summary>Zapis komunikatów FSHud do bazy danych lotów, budowanie migawek radia/transpondera oraz kontekstu do analizy lotu.</summary>
 Unit FSHudDataU;
 
 Interface
@@ -8,10 +9,13 @@ Interface
   FSHudClientU;
 
  Const
+  /// <summary>Liczba pól telemetrii wyodrębnianych do migawki <see cref="TFSHudData.Snapshot"/>.</summary>
   FSHudFieldCount = 3;
+/// <summary>Nazwy pól radiowych i transpondera publikowanych w migawce FSHud.</summary>
   FSHudFields : Array [0..2] Of String = ('COM1_selected_MHz', 'COM2_selected_MHz', 'squawk_display');
 
  Type
+  /// <summary>Zarządza bieżącym stanem danych FSHud, deduplikuje komunikaty i utrwala je w tabeli <c>trip_fshud_messages</c>.</summary>
   TFSHudData = Class
    Private
     fClient : TFSHudClient;
@@ -20,13 +24,37 @@ Interface
     fTrip   : Integer;
     Procedure WriteMessage(DB : TFDConnection; Trip : Integer; Const SimUTC : String; Const m : TFSHudMessage);
    Public
-    Constructor Create   (Connect : Boolean = True);
+    /// <summary>Tworzy menedżer danych FSHud i opcjonalnie uruchamia wątek klienta WebSocket.</summary>
+    /// <param name="Connect">Gdy <c>True</c> (domyślnie), uruchamia połączenie z lokalnym panelem FSHud; <c>False</c> dla trybu testowego offline.</param>
+    Constructor Create(Connect : Boolean = True);
+    /// <summary>Zatrzymuje klienta WebSocket i zwalnia słowniki ostatnio odebranych komunikatów.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Rejestruje początek nowego lotu (trip), zapisując w bazie ostatni znany stan wszystkich buforowanych typów komunikatów.</summary>
+    /// <param name="DB">Połączenie FireDAC do bazy danych lotów.</param>
+    /// <param name="Trip">Identyfikator nowego lotu.</param>
+    /// <param name="SimUTC">Bieżący czas UTC symulatora.</param>
     Procedure   BeginTrip(DB : TFDConnection; Trip : Integer; Const SimUTC : String);
-    Procedure   Tick     (DB : TFDConnection; Trip : Integer; Const SimUTC : String);
-    Procedure   Apply    (DB : TFDConnection; Trip : Integer; Const SimUTC : String; Const Messages : TArray<TFSHudMessage>);
+    /// <summary>Odbiera nowe komunikaty z klienta WebSocket, zapisuje zmiany w bazie i czyści bufor po utracie połączenia.</summary>
+    /// <param name="DB">Połączenie FireDAC do bazy danych lotów.</param>
+    /// <param name="Trip">Identyfikator bieżącego lotu.</param>
+    /// <param name="SimUTC">Bieżący czas UTC symulatora.</param>
+    Procedure   Tick(DB : TFDConnection; Trip : Integer; Const SimUTC : String);
+    /// <summary>Przetwarza przekazaną tablicę komunikatów FSHud, pomijając nieobsługiwane typy oraz niezmienione ładunki.</summary>
+    /// <param name="DB">Połączenie FireDAC do bazy danych lotów.</param>
+    /// <param name="Trip">Identyfikator bieżącego lotu.</param>
+    /// <param name="SimUTC">Bieżący czas UTC symulatora.</param>
+    /// <param name="Messages">Tablica komunikatów do zastosowania.</param>
+    Procedure   Apply(DB : TFDConnection; Trip : Integer; Const SimUTC : String; Const Messages : TArray<TFSHudMessage>);
+    /// <summary>Buduje obiekt JSON ze statusem połączenia FSHud oraz wyodrębnionymi polami COM1, COM2 i Squawk.</summary>
+    /// <returns>Nowo utworzony obiekt <c>TJSONObject</c>, za którego zwolnienie odpowiada wywołujący.</returns>
     Function    Snapshot : TJSONObject;
   End;
+
+/// <summary>Buduje kontekst JSON z najnowszymi komunikatami FSHud (po jednym na typ) odebranymi przed wskazanym czasem zegarowym UTC.</summary>
+/// <param name="DB">Połączenie FireDAC do bazy danych lotów.</param>
+/// <param name="Trip">Identyfikator lotu (trip).</param>
+/// <param name="CapturedUTC">Graniczny czas zegarowy UTC w formacie ISO 8601.</param>
+/// <returns>Nowo utworzony obiekt <c>TJSONObject</c> z sekcją <c>messages</c> (limit łącznego rozmiaru ładunków 64 KiB).</returns>
 
  Function FSHudContext(DB : TFDConnection; Trip : Integer; Const CapturedUTC : String) : TJSONObject;
 

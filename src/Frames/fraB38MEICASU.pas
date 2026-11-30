@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Jednostka zawierająca ramkę <see cref="TfraB38MEICAS"/> hostującą wyświetlacz
+/// parametrów silnikowych EICAS dla Boeinga 737 MAX (B38M).
+/// </summary>
 Unit fraB38MEICASU;
 
 Interface
@@ -9,6 +13,16 @@ Interface
   System.ImageList, Vcl.ImgList;
 
  Type
+  /// <summary>
+  /// Ramka VCL osadzająca komponent <see cref="EngineGaugesU.TEngineGauges"/>
+  /// w trybie wyświetlania EICAS B38M wraz z paskiem narzędzi i etykietą czasu próbki.
+  /// </summary>
+  /// <remarks>
+  /// Komponent <see cref="Display"/> jest tworzony dynamicznie w czasie uruchomienia
+  /// (z pominięciem trybu projektowania <c>csDesigning</c>) i wyrównany do obszaru klienta ramki.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TApplication">Wymaga wywołania w głównym wątku interfejsu VCL.</permission>
   TfraB38MEICAS = Class(TFrame)
     Actions     : TActionList;
     aWindow     : TAction;
@@ -17,16 +31,42 @@ Interface
     lTime       : TLabel;
     ToolBar1    : TToolBar;
     ToolButton2 : TToolButton;
+    /// <summary>
+    /// Obsługuje zmianę rozmiaru ramki, wymuszając odświeżenie wyświetlacza silnikowego.
+    /// </summary>
+    /// <param name="Sender">Obiekt zgłaszający zdarzenie zmiany rozmiaru.</param>
     Procedure FrameResize(Sender : TObject);
    Private
     fLocalized : Boolean;
     fDisplay   : TEngineGauges;
    Protected
+    /// <summary>
+    /// Przypisuje kontrolkę nadrzędną i jednorazowo lokalizuje etykiety ramki w czasie działania.
+    /// </summary>
+    /// <param name="AParent">Docelowa kontrolka nadrzędna lub <c>nil</c>.</param>
     Procedure SetParent(AParent : TWinControl); Override;
    Public
-    Constructor Create  (AOwner : TComponent); Override;
+    /// <summary>
+    /// Inicjalizuje ramkę oraz tworzy wewnętrzny wyświetlacz <see cref="Display"/>
+    /// (poza trybem projektowania).
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu zarządzający jego czasem życia.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Ustawia bieżący punkt telemetrii do wyświetlenia na przyrządach EICAS
+    /// i aktualizuje nagłówek z czasem próbki.
+    /// </summary>
+    /// <param name="Plot">Dane wykresu lotu zawierające serię próbek telemetrycznych.</param>
+    /// <param name="Index">Indeks wybranej próbki w <paramref name="Plot"/>.</param>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer);
+    /// <summary>
+    /// Czyści stan wyświetlacza silnikowego oraz etykietę czasu <see cref="lTime"/>.
+    /// </summary>
     Procedure   Clear;
+    /// <summary>
+    /// Wewnętrzny komponent renderujący wskaźniki silnikowe EICAS.
+    /// </summary>
+    /// <value>Instancja <see cref="EngineGaugesU.TEngineGauges"/> utworzona przez ramkę lub <c>nil</c> w trybie projektowania.</value>
     Property Display : TEngineGauges Read fDisplay;
   End;
 

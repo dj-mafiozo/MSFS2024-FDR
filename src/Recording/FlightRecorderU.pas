@@ -1,4 +1,7 @@
 {$StackFrames On}
+/// <summary>
+///  Główny koordynator nagrywania lotu łączący SimConnect, telemetrię dodatków, ATC, listy kontrolne, METAR i bazę danych.
+/// </summary>
 Unit FlightRecorderU;
 
 Interface
@@ -9,6 +12,9 @@ Interface
   AppLogU, ProcedureRouteU, FlightPlanU, RouteBridgeU, MetarU, AircraftTelemetryU, FMCPreflightU, FSHudDataU;
 
  Type
+  /// <summary>
+  ///  Rejestrator lotu zarządzający cyklem życia nagrania, próbkowaniem telemetrii i podsystemami pomocniczymi.
+  /// </summary>
   TFlightRecorder = Class
    Private
     fProviders      : TAircraftProviders;
@@ -37,20 +43,70 @@ Interface
     Procedure Commit           (Const Name : String; Const o : TOccurrence; Seq : Int64);
     Procedure Retract          (Seq : Int64);
    Public
-    Sim        : TSimConnectClient;
-    Trip       : Integer;
-    Enabled    : Boolean;
+    /// <summary>Klient SimConnect używany do odbioru telemetrii i zdarzeń z symulatora.</summary>
+    Sim : TSimConnectClient;
+    /// <summary>Identyfikator aktualnie nagrywanego lotu w bazie danych (<c>0</c>, gdy nagrywanie jest nieaktywne).</summary>
+    Trip : Integer;
+    /// <summary>Określa, czy automatyczne rozpoczynanie i zapisywanie nagrań jest włączone.</summary>
+    Enabled : Boolean;
+    /// <summary>Docelowy interwał próbkowania telemetrii w milisekundach (domyślnie 500 ms).</summary>
     IntervalMS : Integer;
-    Status     : String;
-    Constructor Create                (DB : TFlightDatabase);
+    /// <summary>Czytelny, zlokalizowany komunikat bieżącego stanu rejestratora.</summary>
+    Status : String;
+
+    /// <summary>
+    ///  Tworzy rejestrator lotu powiązany z bazą danych i inicjalizuje wszystkie podsystemy nagrywania.
+    /// </summary>
+    /// <param name="DB">Otwarta instancja <see cref="FlightDatabaseU.TFlightDatabase"/> (pozostaje własnością wywołującego).</param>
+    Constructor Create(DB : TFlightDatabase);
+
+    /// <summary>Zatrzymuje aktywne nagrywanie i zwalnia klienta SimConnect oraz wszystkie podsystemy pomocnicze.</summary>
     Destructor  Destroy; Override;
+
+    /// <summary>
+    ///  Zleca pobranie historycznych depesz METAR dla wskazanego lotu.
+    /// </summary>
+    /// <param name="TripID">Identyfikator lotu w bazie danych.</param>
     Procedure   RequestHistoricalMetar(TripID : Integer);
-    Procedure   EnableRouteBridge     (Port : Word);
-    Procedure   SetFlightPlan         (Plan : TFlightPlan);
-    Procedure   LoadPlanFile          (Const Path : String);
+
+    /// <summary>
+    ///  Uruchamia lokalny mostek HTTP (<c>TRouteBridge</c>) odbierający plan lotu i listy kontrolne z symulatora.
+    /// </summary>
+    /// <param name="Port">Numer portu TCP nasłuchu mostka.</param>
+    Procedure   EnableRouteBridge(Port : Word);
+
+    /// <summary>
+    ///  Ustawia aktywny plan lotu (przejmując jego własność) i zapisuje go dla bieżącego lotu, jeśli trwa nagrywanie.
+    /// </summary>
+    /// <param name="Plan">Nowy obiekt planu lotu lub <c>nil</c>, aby wyczyścić bieżący plan.</param>
+    Procedure   SetFlightPlan(Plan : TFlightPlan);
+
+    /// <summary>
+    ///  Wczytuje plan lotu ze wskazanego pliku (np. <c>.pln</c>) i ustawia go jako bieżący.
+    /// </summary>
+    /// <param name="Path">Ścieżka do pliku planu lotu.</param>
+    Procedure   LoadPlanFile(Const Path : String);
+
+    /// <summary>
+    ///  Zwraca zwięzłe podsumowanie aktualnie załadowanego planu lotu do wyświetlenia w UI.
+    /// </summary>
+    /// <returns>Tekst podsumowania trasy lub pusty łańcuch, gdy brak planu.</returns>
     Function    PlanSummary : String;
+
+    /// <summary>
+    ///  Wykonuje pojedynczy cykl obsługi rejestratora (odbieranie pakietów SimConnect, filtrowanie zdarzeń,
+    ///  aktualizacja podsystemów i zapisywanie próbek).
+    /// </summary>
     Procedure   Tick;
+
+    /// <summary>
+    ///  Kończy bieżące nagrywanie lotu, opróżnia bufor zdarzeń i finalizuje wpis w bazie danych.
+    /// </summary>
     Procedure   Stop;
+
+    /// <summary>
+    ///  Rozpoczyna nowe nagrywanie lotu, jeśli symulator jest połączony, obsługiwany i gotowy do lotu.
+    /// </summary>
     Procedure   Start;
   End;
 

@@ -1,4 +1,13 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Statyczny katalog 234 zmiennych L:Var i SimVar profilu śmigłowca Microsoft / Asobo EC135.
+/// </summary>
+/// <remarks>
+/// Tablica <c>AsoboEC135Fields</c> jest kopiowana do zbiorczego katalogu <see cref="AddonLVarCatalogU.AddonFields"/>
+/// podczas inicjalizacji aplikacji (profil <c>AsoboEC135</c>).
+/// </remarks>
+/// <seealso cref="AddonLVarTypesU.TAddonLVarField"/>
+/// <seealso cref="AddonLVarCatalogU"/>
 Unit AsoboEC135LVarsU;
 
 Interface

@@ -1,4 +1,8 @@
-﻿Unit AirbusECAMU;
+/// <summary>
+/// Implementuje kontrolki wyświetlaczy ECAM samolotów Airbus: górny E/WD (Engine/Warning Display)
+/// oraz dolny SD (System Display) z obsługą wszystkich stron systemowych.
+/// </summary>
+Unit AirbusECAMU;
 
 Interface
 
@@ -6,10 +10,26 @@ Interface
   System.Classes, AirbusDisplayU, AirbusDataU;
 
  Type
+  /// <summary>
+  /// Wyświetlacz górny ECAM E/WD (Engine/Warning Display) prezentujący parametry silników
+  /// (N1, EGT, N2, FF), limit ciągu, ilość paliwa, klapy oraz strefę komunikatów ostrzegawczych.
+  /// </summary>
+  /// <seealso cref="TAirbusSD"/>
   TAirbusEWD = Class(TAirbusDisplay)
    Protected
+    /// <summary>
+    /// Renderuje zawartość ekranu E/WD na buforze wyświetlacza.
+    /// </summary>
     Procedure Render; Override;
   End;
+
+/// <summary>
+/// Wyświetlacz dolny ECAM SD (System Display) prezentujący strony systemowe
+/// (ENG, BLEED, PRESS, ELEC, HYD, FUEL, APU, COND, DOOR/OXY, WHEEL, F/CTL, STS, CRUISE)
+/// wraz ze stałą stopką TAT/SAT/czas/GW.
+/// </summary>
+/// <seealso cref="TAirbusEWD"/>
+/// <seealso cref="TAirbusSDPage"/>
 
   TAirbusSD = Class(TAirbusDisplay)
    Private
@@ -29,10 +49,26 @@ Interface
     Procedure FlightControlPage;
     Procedure StatusPage;
    Protected
+    /// <summary>
+    /// Renderuje bieżącą stronę systemową ECAM SD wraz z nagłówkiem i stopką.
+    /// </summary>
     Procedure Render; Override;
    Public
+    /// <summary>
+    /// Tworzy wyświetlacz ECAM SD w trybie automatycznego wyboru strony (<c>Page = -1</c>).
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu VCL.</param>
     Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Ręcznie wybrany indeks strony <see cref="TAirbusSDPage"/> lub <c>-1</c> dla trybu automatycznego
+    /// (podążającego za stroną zapisaną w telemetrii).
+    /// </summary>
+    /// <value>Wartość z zakresu <c>-1..Ord(High(TAirbusSDPage))</c>; wartości spoza zakresu ustawiają <c>-1</c>.</value>
     Property Page : Integer Read fPage Write SetPage;
+    /// <summary>
+    /// Zwraca indeks strony faktycznie prezentowanej w bieżącym momencie.
+    /// </summary>
+    /// <returns>Wartość <see cref="Page"/> (jeśli &gt;= 0) albo <see cref="TAirbusData.RecordedPage"/>.</returns>
     Function DisplayedPage : Integer;
   End;
 

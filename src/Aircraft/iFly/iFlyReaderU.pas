@@ -1,4 +1,9 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Czytnik pamięci współdzielonej (File Mapping + Mutex) SDK samolotu iFly 737 MAX w trybie tylko do odczytu.
+/// </summary>
+/// <seealso cref="iFlySDKCatalogU"/>
+/// <seealso cref="iFlyDisplaysU"/>
 Unit iFlyReaderU;
 
 Interface
@@ -7,6 +12,15 @@ Interface
   Winapi.Windows, System.SysUtils, FDRTypesU, iFlySDKCatalogU;
 
  Type
+  /// <summary>
+  /// Klasa odczytująca spójne migawki struktury pamięci współdzielonej SDK iFly 737 MAX.
+  /// </summary>
+  /// <remarks>
+  /// Otwiera nazwane obiekty jądra Windows (<c>FileMapping</c> i <c>Mutex</c>) z prawem wyłącznie do odczytu,
+  /// kopiuje bufor o rozmiarze <c>SDKSize</c> pod ochroną muteksu (timeout 5 ms) i dekoduje wszystkie pola
+  /// zgodnie z <see cref="iFlySDKCatalogU"/>, gdy pole stanu <c>iFly737MAX_STATE</c> wynosi <c>1</c>.
+  /// </remarks>
+  /// <threadsafety static="true" instance="false"/>
   TiFlyReader = Class
    Private
     fMap       : THandle;
@@ -15,10 +29,30 @@ Interface
     fMapName   : String;
     fMutexName : String;
    Public
+    /// <summary>
+    /// Tworzy instancję czytnika pamięci współdzielonej SDK iFly 737 MAX.
+    /// </summary>
+    /// <param name="MapName">Nazwa obiektu <c>FileMapping</c> wystawianego przez iFly SDK.</param>
+    /// <param name="MutexName">Nazwa muteksu synchronizującego dostęp do pamięci współdzielonej.</param>
     Constructor Create(Const MapName : String = 'iFly737MAX_SDK_FileMappingObject'; Const MutexName : String = 'iFly737MAX_SDK_Mutex');
+    /// <summary>
+    /// Zamyka uchwyty pamięci współdzielonej i muteksu oraz zwalnia instancję czytnika.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Odmapowuje widok pamięci współdzielonej i zamyka uchwyty <c>FileMapping</c> oraz <c>Mutex</c>.
+    /// </summary>
     Procedure   Close;
-    Function    Read  (Out Values : TReadings; Out Stamp : TCaptureTime) : Boolean;
+    /// <summary>
+    /// Odczytuje bieżącą migawkę wszystkich pól SDK iFly 737 MAX z pamięci współdzielonej.
+    /// </summary>
+    /// <param name="Values">Wyjściowa tablica odczytów utworzona na podstawie <c>SDKFields</c> (pusta w razie niepowodzenia).</param>
+    /// <param name="Stamp">Znacznik czasu wykonania kopii bufora z pamięci współdzielonej.</param>
+    /// <returns>
+    /// <c>True</c>, jeżeli pamięć współdzielona jest dostępna, muteks został przejęty i stan SDK wynosi <c>1</c> (RUNNING);
+    /// w przeciwnym razie <c>False</c>.
+    /// </returns>
+    Function    Read(Out Values : TReadings; Out Stamp : TCaptureTime) : Boolean;
   End;
 
 Implementation

@@ -1,4 +1,5 @@
 ﻿{$StackFrames On}
+/// <summary>Pobieranie, dopasowywanie, zapisywanie oraz dekodowanie planów operacyjnych lotu (OFP) z serwisu SimBrief.</summary>
 Unit SimBriefImportU;
 
 Interface
@@ -7,23 +8,62 @@ Interface
   LocalizationU, System.Classes, System.SysUtils, System.JSON, FireDAC.Comp.Client;
 
  Type
+  /// <summary>Wątek roboczy pobierający najnowszy plan lotu SimBrief (JSON v2) dla wskazanej nazwy użytkownika lub Pilot ID.</summary>
   TSimBriefFetch = Class(TThread)
    Private
     fAccount : String;
    Protected
+    /// <summary>Wykonuje zapytanie HTTP do API SimBrief i zapisuje pobrany ładunek JSON lub komunikat błędu.</summary>
     Procedure Execute; Override;
    Public
+    /// <summary>Pobrana surowa odpowiedź JSON z serwisu SimBrief.</summary>
     Payload : String;
-    Error   : String;
+    /// <summary>Komunikat błędu, jeśli pobranie nie powiodło się.</summary>
+    Error : String;
+    /// <summary>Tworzy uśpiony wątek pobierania planu SimBrief dla podanego konta.</summary>
+    /// <param name="Account">Nazwa użytkownika SimBrief lub numeryczny identyfikator Pilot ID.</param>
     Constructor Create(Const Account : String);
   End;
 
+/// <summary>Odczytuje wartość tekstową spod zagnieżdżonej ścieżki rozdzielonej kropkami w strukturze JSON SimBrief.</summary>
+/// <param name="Root">Korzeń drzewa JSON.</param>
+/// <param name="Path">Ścieżka kluczy rozdzielona kropkami (np. <c>origin.icao_code</c>).</param>
+/// <returns>Wartość tekstowa pola lub pusty ciąg, jeśli ścieżka nie istnieje.</returns>
+
  Function SBValue(Root : TJSONValue; Const Path : String) : String;
+ /// <summary>Konwertuje dokument HTML planu OFP SimBrief na czysty tekst z zachowaniem podziałów wierszy.</summary>
+ /// <param name="HTML">Surowa treść HTML z SimBrief.</param>
+ /// <returns>Oczyszczony tekst bez znaczników HTML i ze zdekodowanymi encjami.</returns>
  Function SimBriefPlainText(Const HTML : String) : String;
+ /// <summary>Dekoduje nazwane i numeryczne (dziesiętne/szesnastkowe) encje HTML występujące w tekstach SimBrief.</summary>
+ /// <param name="Text">Tekst zawierający encje HTML.</param>
+ /// <returns>Tekst ze zdekodowanymi znakami Unicode.</returns>
  Function DecodeSimBriefHTML(Const Text : String) : String;
+ /// <summary>Sprawdza, czy pobrany plan SimBrief pasuje do wskazanego lotu w bazie (lotniska, czas, numer lotu lub trasa).</summary>
+ /// <param name="Connection">Połączenie FireDAC do bazy danych lotów.</param>
+ /// <param name="Trip">Identyfikator lotu (trip) w bazie danych.</param>
+ /// <param name="Plan">Sparsowany obiekt JSON planu SimBrief.</param>
+ /// <param name="Reason">Zwracane uzasadnienie dopasowania lub powód odrzucenia.</param>
+ /// <param name="AllowOlder">Gdy <c>True</c>, dopuszcza starszy plan po potwierdzeniu zgodności trasy.</param>
+ /// <returns><c>True</c>, jeśli plan pasuje do lotu.</returns>
  Function MatchSimBrief(Connection : TFDConnection; Trip : Integer; Plan : TJSONObject; Out Reason : String; AllowOlder : Boolean = False) : Boolean;
+ /// <summary>Weryfikuje i zapisuje plan SimBrief w bazie danych dla wskazanego lotu.</summary>
+ /// <param name="Connection">Połączenie FireDAC do bazy danych lotów.</param>
+ /// <param name="Trip">Identyfikator lotu (trip).</param>
+ /// <param name="Payload">Surowa odpowiedź JSON z SimBrief.</param>
+ /// <param name="Evidence">Opis sposobu powiązania planu z lotem.</param>
+ /// <param name="AllowOlder">Gdy <c>True</c>, zezwala na zapis starszego planu zgodnego z trasą.</param>
+ /// <exception cref="Exception">Zgłaszany przy niepoprawnym JSON lub niezgodności planu z lotem.</exception>
  Procedure SaveSimBrief(Connection : TFDConnection; Trip : Integer; Const Payload, Evidence : String; AllowOlder : Boolean = False);
+ /// <summary>Buduje zwięzły obiekt JSON z kluczowymi danymi SimBrief (trasa, paliwo, masy, wiatr, pogoda) na potrzeby analizy lotu.</summary>
+ /// <param name="Connection">Połączenie FireDAC do bazy danych lotów.</param>
+ /// <param name="Trip">Identyfikator lotu (trip).</param>
+ /// <returns>Nowo utworzony obiekt <c>TJSONObject</c> lub <c>Nil</c>, gdy lot nie ma zapisanego planu SimBrief.</returns>
  Function SimBriefContext(Connection : TFDConnection; Trip : Integer) : TJSONObject;
+ /// <summary>Zwraca czytelny tekst operacyjnego planu lotu (OFP) dla wskazanego lotu.</summary>
+ /// <param name="Connection">Połączenie FireDAC do bazy danych lotów.</param>
+ /// <param name="Trip">Identyfikator lotu (trip).</param>
+ /// <returns>Tekst OFP lub pusty ciąg, jeśli brak zapisanego planu SimBrief.</returns>
  Function SimBriefOFP(Connection : TFDConnection; Trip : Integer) : String;
 
 Implementation

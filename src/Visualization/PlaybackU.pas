@@ -1,4 +1,8 @@
-﻿{$StackFrames On}
+{$StackFrames On}
+/// <summary>
+/// Zarządza odtwarzaniem czasowym nagranego lotu (play/pause/stop/seek/skip/prędkość)
+/// oraz interpolacją punktu wyświetlanego między sąsiednimi próbkami wykresu.
+/// </summary>
 Unit PlaybackU;
 
 Interface
@@ -6,6 +10,9 @@ Interface
  Uses
   FlightDatabaseU;
 
+/// <summary>
+/// Tablica obsługiwanych mnożników prędkości odtwarzania od 0,125x do 16x.
+/// </summary>
 { FLD+ }
 
  Const
@@ -24,6 +31,10 @@ Interface
 { FLD- }
 
  Type
+  /// <summary>
+  /// Kontroler odtwarzania linii czasu lotu generujący zinterpolowany punkt wyświetlania
+  /// w <see cref="TTripPlot"/> dla zadanego zegara monotonicznego.
+  /// </summary>
   TPlayback = Class
    Private
     fKinds   : TArray<Integer>;
@@ -36,22 +47,78 @@ Interface
     Procedure Locate;
     Function  GetCount : Integer;
    Public
+    /// <summary>
+    /// Tworzy kontroler odtwarzania z domyślną prędkością 1x (<c>RateIndex = 4</c>).
+    /// </summary>
     Constructor Create;
-    Procedure   Bind   (Plot : TTripPlot);
+    /// <summary>
+    /// Wiąże kontroler z wykresem lotu, klasyfikuje kanały interpolacji i buduje oś czasu próbek.
+    /// </summary>
+    /// <param name="Plot">Wykres lotu do odtwarzania lub <c>nil</c>, aby odpiąć dane.</param>
+    Procedure   Bind(Plot : TTripPlot);
+    /// <summary>
+    /// Wyznacza i zapisuje w <paramref name="Plot"/> zinterpolowany punkt wyświetlania dla bieżącego <see cref="Time"/>.
+    /// </summary>
+    /// <param name="Plot">Powiązany wykres lotu.</param>
     Procedure   Present(Plot : TTripPlot);
-    Procedure   Play   (Now : UInt64);
-    Procedure   Pause  (Now : UInt64);
+    /// <summary>
+    /// Rozpoczyna lub wznawia odtwarzanie od bieżącej pozycji.
+    /// </summary>
+    /// <param name="Now">Bieżący znacznik zegara monotonicznego w milisekundach.</param>
+    Procedure   Play(Now : UInt64);
+    /// <summary>
+    /// Wstrzymuje odtwarzanie, aktualizując wcześniej pozycję do chwili <paramref name="Now"/>.
+    /// </summary>
+    /// <param name="Now">Bieżący znacznik zegara monotonicznego w milisekundach.</param>
+    Procedure   Pause(Now : UInt64);
+    /// <summary>
+    /// Przesuwa czas odtwarzania zgodnie z upływem zegara i aktualną prędkością, zatrzymując na końcu lotu.
+    /// </summary>
+    /// <param name="Now">Bieżący znacznik zegara monotonicznego w milisekundach.</param>
     Procedure   Advance(Now : UInt64);
-    Procedure   Seek   (Index : Integer; Now : UInt64);
-    Procedure   Skip   (Seconds : Double; Now : UInt64);
+    /// <summary>
+    /// Przestawia odtwarzanie na wskazany indeks próbki.
+    /// </summary>
+    /// <param name="Index">Docelowy indeks próbki (ograniczany do zakresu tablicy).</param>
+    /// <param name="Now">Bieżący znacznik zegara monotonicznego w milisekundach.</param>
+    Procedure   Seek(Index : Integer; Now : UInt64);
+    /// <summary>
+    /// Przesuwa bieżący czas odtwarzania o zadaną liczbę sekund (dodatnią lub ujemną).
+    /// </summary>
+    /// <param name="Seconds">Przesunięcie w sekundach.</param>
+    /// <param name="Now">Bieżący znacznik zegara monotonicznego w milisekundach.</param>
+    Procedure   Skip(Seconds : Double; Now : UInt64);
+    /// <summary>
+    /// Ustawia indeks prędkości odtwarzania z tablicy <see cref="PlaybackRates"/>.
+    /// </summary>
+    /// <param name="Index">Indeks w <see cref="PlaybackRates"/>.</param>
+    /// <param name="Now">Bieżący znacznik zegara monotonicznego w milisekundach.</param>
     Procedure   SetRate(Index : Integer; Now : UInt64);
-    Procedure   Stop   (Now : UInt64);
+    /// <summary>
+    /// Zatrzymuje odtwarzanie i cofa pozycję na początek lotu.
+    /// </summary>
+    /// <param name="Now">Bieżący znacznik zegara monotonicznego w milisekundach.</param>
+    Procedure   Stop(Now : UInt64);
+    /// <summary>
+    /// Zwraca tekstową etykietę bieżącej prędkości odtwarzania (np. <c>1x</c>, <c>0.5x</c>).
+    /// </summary>
+    /// <returns>Etykieta mnożnika prędkości.</returns>
     Function    RateCaption : String;
-    Property Position  : Integer Read fIndex;
-    Property Time      : Double Read fTime;
-    Property Playing   : Boolean Read fPlaying;
+    /// <summary>Bieżący indeks próbki odpowiadający czasowi <see cref="Time"/>.</summary>
+    /// <value>Indeks próbki liczony od 0.</value>
+    Property Position : Integer Read fIndex;
+    /// <summary>Bieżący czas odtwarzania w sekundach od początku lotu.</summary>
+    /// <value>Czas w sekundach.</value>
+    Property Time : Double Read fTime;
+    /// <summary>Czy odtwarzanie jest aktualnie aktywne.</summary>
+    /// <value><c>True</c> podczas odtwarzania; <c>False</c> w pauzie lub po zatrzymaniu.</value>
+    Property Playing : Boolean Read fPlaying;
+    /// <summary>Indeks bieżącej prędkości w tablicy <see cref="PlaybackRates"/>.</summary>
+    /// <value>Wartość z zakresu <c>0..High(PlaybackRates)</c>.</value>
     Property RateIndex : Integer Read fRate;
-    Property Count     : Integer Read GetCount;
+    /// <summary>Całkowita liczba próbek w powiązanym wykresie lotu.</summary>
+    /// <value>Liczba próbek.</value>
+    Property Count : Integer Read GetCount;
   End;
 
 Implementation

@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Jednostka zawierająca ramkę <see cref="TfraSimBrief"/> do pobierania, przeglądania
+/// i podpinania operacyjnych planów lotu (OFP) z serwisu SimBrief wraz z mapami.
+/// </summary>
 Unit frmSimBriefFrameU;
 
 Interface
@@ -12,6 +16,19 @@ Interface
   Vcl.ToolWin;
 
  Type
+  /// <summary>
+  /// Ramka VCL umożliwiająca pobieranie najnowszego OFP z SimBrief, wczytywanie
+  /// zapisanego planu dla wybranego lotu, podgląd tekstu OFP oraz asynchroniczne
+  /// ładowanie sekcji i map pogodowych/trasowych.
+  /// </summary>
+  /// <remarks>
+  /// Pobieranie danych JSON i obrazów map odbywa się w wątkach roboczych
+  /// (<see cref="SimBriefImportU.TSimBriefFetch"/> i <see cref="SimBriefMapsU.TSimBriefMapsFetch"/>),
+  /// których postęp i zakończenie są odpytywane przez <see cref="FetchTimer"/> w wątku VCL.
+  /// Destruktor <see cref="Destroy"/> bezpiecznie przerywa i oczekuje na zakończenie aktywnych wątków.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TApplication">Wymaga wywołania metod interfejsu w głównym wątku VCL.</permission>
   TfraSimBrief = Class(TFrame)
     aAttach       : TAction;
     ActionList    : TActionList;
@@ -38,16 +55,61 @@ Interface
     ToolButton7   : TToolButton;
     Tools         : TPanel;
     WheelEvents   : TApplicationEvents;
-    Procedure WheelMessage    (Var Msg : TMsg; Var Handled : Boolean);
-    Procedure aOlderExecute   (Sender : TObject);
-    Procedure aFetchExecute   (Sender : TObject);
+    /// <summary>
+    /// Przechwytuje komunikaty kółka myszy (<c>WM_MOUSEWHEEL</c>) nad obszarem ramki
+    /// i przewija kontener sekcji <see cref="Sections"/>.
+    /// </summary>
+    /// <param name="Msg">Komunikat systemu Windows przekazany z pętli aplikacji.</param>
+    /// <param name="Handled">Flaga oznaczająca obsłużenie komunikatu; ustawiana na <c>True</c> po przewinięciu.</param>
+    Procedure WheelMessage(Var Msg : TMsg; Var Handled : Boolean);
+    /// <summary>
+    /// Przełącza opcję dopuszczania starszych planów SimBrief (<see cref="aOlder"/>)
+    /// i zapisuje ją w konfiguracji, jeśli jest dostępna.
+    /// </summary>
+    /// <param name="Sender">Akcja lub przycisk wywołujący zdarzenie.</param>
+    Procedure aOlderExecute(Sender : TObject);
+    /// <summary>
+    /// Rozpoczyna asynchroniczne pobieranie najnowszego planu lotu SimBrief
+    /// dla konta wpisanego w <see cref="eAccount"/>.
+    /// </summary>
+    /// <param name="Sender">Akcja lub przycisk wywołujący zdarzenie.</param>
+    Procedure aFetchExecute(Sender : TObject);
+    /// <summary>
+    /// Wczytuje plan SimBrief zapisany wcześniej w bazie danych dla bieżącego lotu.
+    /// </summary>
+    /// <param name="Sender">Akcja lub przycisk wywołujący zdarzenie.</param>
     Procedure aRecordedExecute(Sender : TObject);
-    Procedure aAttachExecute  (Sender : TObject);
-    Procedure aOFPExecute     (Sender : TObject);
-    Procedure aWindowExecute  (Sender : TObject);
-    Procedure FetchTick       (Sender : TObject);
-    Procedure ToggleSection   (Sender : TObject);
-    Procedure ResizeCards     (Sender : TObject);
+    /// <summary>
+    /// Zapisuje (podpina) aktualnie załadowany ładunek JSON SimBrief do bieżącego lotu w bazie danych.
+    /// </summary>
+    /// <param name="Sender">Akcja lub przycisk wywołujący zdarzenie.</param>
+    Procedure aAttachExecute(Sender : TObject);
+    /// <summary>
+    /// Otwiera okno podglądu pełnego tekstu OFP dla bieżącego ładunku SimBrief.
+    /// </summary>
+    /// <param name="Sender">Akcja lub przycisk wywołujący zdarzenie.</param>
+    Procedure aOFPExecute(Sender : TObject);
+    /// <summary>
+    /// Otwiera zawartość ramki SimBrief w osobnym oknie podglądu.
+    /// </summary>
+    /// <param name="Sender">Akcja lub przycisk wywołujący zdarzenie.</param>
+    Procedure aWindowExecute(Sender : TObject);
+    /// <summary>
+    /// Cyklicznie sprawdza stan wątków pobierania planu OFP i map SimBrief,
+    /// finalizuje wyniki i aktualizuje interfejs użytkownika.
+    /// </summary>
+    /// <param name="Sender">Komponent <see cref="FetchTimer"/> zgłaszający zdarzenie.</param>
+    Procedure FetchTick(Sender : TObject);
+    /// <summary>
+    /// Zwija lub rozwija klikniętą sekcję danych OFP oraz aktualizuje układ kart w <see cref="Sections"/>.
+    /// </summary>
+    /// <param name="Sender">Nagłówek sekcji wywołujący przełączenie.</param>
+    Procedure ToggleSection(Sender : TObject);
+    /// <summary>
+    /// Przelicza wysokości kart sekcji i ramek map po zmianie szerokości kontenera <see cref="Sections"/>.
+    /// </summary>
+    /// <param name="Sender">Obiekt zgłaszający zmianę rozmiaru.</param>
+    Procedure ResizeCards(Sender : TObject);
    Private
     fMapsFetch        : TSimBriefMapsFetch;
     fMapImages        : TArray<TSimBriefMap>;
@@ -70,16 +132,55 @@ Interface
     Function  CardText         (Root : TJSONObject; Const Specs : String) : String;
     Function  MemoSectionHeight(Memo : TMemo)                             : Integer;
    Protected
+    /// <summary>
+    /// Podpina obsługę kółka myszy do <see cref="WheelEvents"/> po wczytaniu zasobu DFM
+    /// (wyłącznie poza trybem projektowania).
+    /// </summary>
     Procedure Loaded; Override;
+    /// <summary>
+    /// Przypisuje kontrolkę nadrzędną i jednorazowo lokalizuje etykiety ramki.
+    /// </summary>
+    /// <param name="AParent">Docelowa kontrolka nadrzędna lub <c>nil</c>.</param>
     Procedure SetParent(AParent : TWinControl); Override;
    Public
+    /// <summary>
+    /// Ponownie buduje sekcje bieżącego planu OFP po zmianie języka interfejsu.
+    /// </summary>
     Procedure  Retranslate;
+    /// <summary>
+    /// Zatrzymuje timer, kończy aktywne wątki pobierania planu i map oraz zwalnia zasoby ramki.
+    /// </summary>
     Destructor Destroy; Override;
-    Procedure  Configure  (Config : TMemIniFile);
-    Procedure  SetTrip    (Connection : TFDConnection; Trip : Integer);
+    /// <summary>
+    /// Konfiguruje ramkę na podstawie pliku ustawień aplikacji oraz wczytuje
+    /// lokalną kopię ostatnio pobranego planu (<c>simbrief-latest.json</c>), jeśli istnieje.
+    /// </summary>
+    /// <param name="Config">Instancja <c>TMemIniFile</c> z ustawieniami aplikacji (nieprzejmowana na własność).</param>
+    Procedure  Configure(Config : TMemIniFile);
+    /// <summary>
+    /// Powiązuje ramkę z konkretnym lotem w bazie danych i aktualizuje dostępność
+    /// akcji podpinania oraz odczytu zapisanego planu.
+    /// </summary>
+    /// <param name="Connection">Aktywne połączenie FireDAC z bazą lotów lub <c>nil</c>.</param>
+    /// <param name="Trip">Identyfikator lotu (<c>Trip</c>) lub wartość &lt;= 0 przy braku wybranego lotu.</param>
+    Procedure  SetTrip(Connection : TFDConnection; Trip : Integer);
+    /// <summary>
+    /// Parsuje przekazany ładunek JSON z SimBrief, tworzy rozwijane sekcje danych OFP
+    /// oraz inicjuje przygotowanie i pobranie map.
+    /// </summary>
+    /// <param name="Payload">Surowy dokument JSON pobrany z SimBrief lub odczytany z bazy.</param>
+    /// <param name="Source">Opis źródła danych wyświetlany w pasku statusu <see cref="lStatus"/>.</param>
     Procedure  LoadPayload(Const Payload, Source : String);
+    /// <summary>
+    /// Określa, czy ramka działa w trybie tylko do odczytu (blokuje m.in. podpinanie planu do lotu).
+    /// </summary>
+    /// <value><c>True</c> dla trybu tylko do odczytu; <c>False</c>, gdy modyfikacja przypisania jest dozwolona.</value>
     Property ReadOnly : Boolean Read fReadOnly Write fReadOnly;
-    Property Payload  : String Read fPayload;
+    /// <summary>
+    /// Aktualnie załadowany surowy ładunek JSON planu SimBrief.
+    /// </summary>
+    /// <value>Tekst JSON planu OFP lub pusty ciąg, jeśli nie wczytano planu.</value>
+    Property Payload : String Read fPayload;
   End;
 
 Implementation

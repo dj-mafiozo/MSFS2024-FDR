@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Ekstrahuje, identyfikuje, renderuje do HTML, parsuje oraz zapisuje i odczytuje
+/// z bazy danych ekrany FMC/CDU/MCDU wszystkich obsługiwanych dodatków samolotów.
+/// </summary>
 Unit FMCScreensU;
 
 Interface
@@ -7,25 +11,98 @@ Interface
   System.SysUtils, System.Classes, System.JSON, System.Generics.Collections, FireDAC.Comp.Client;
 
  Type
+  /// <summary>
+  /// Reprezentacja pojedynczego ekranu FMC/CDU/MCDU wraz z metadanymi stylu i sygnalizatorów.
+  /// </summary>
   TFMCScreen = Class
-   Provider         : String;
-   Device           : String;
-   PageKey          : String;
-   StyleJSON        : String;
+   /// <summary>Identyfikator dostawcy danych (np. <c>iFly737MAX</c>, <c>PMDGNG3</c>, <c>FenixA32X</c>, <c>FBWA32NX</c>).</summary>
+   Provider : String;
+   /// <summary>Identyfikator urządzenia CDU (np. <c>0</c>, <c>1</c>, <c>2</c>).</summary>
+   Device : String;
+   /// <summary>Kanoniczny klucz rozpoznanej strony (np. <c>TAKEOFF_REF:1/2</c>, <c>AIRBUS_PERF_APPR</c>, <c>BLANK</c>).</summary>
+   PageKey : String;
+   /// <summary>Serializacja JSON zakodowanych stylów komórek (kolory, rozmiar czcionki, nakładka).</summary>
+   StyleJSON : String;
+   /// <summary>Serializacja JSON stanu lampek/sygnalizatorów CDU (np. <c>FAIL</c>, <c>MSG</c>, <c>EXEC</c>).</summary>
    AnnunciatorsJSON : String;
-   Title            : String;
-   Available        : Boolean;
-   PowerState       : Integer;
-   Lines            : TStringList;
+   /// <summary>Pierwszy wiersz ekranu (tytuł strony po przycięciu białych znaków).</summary>
+   Title : String;
+   /// <summary>Czy treść ekranu jest dostępna i poprawna.</summary>
+   Available : Boolean;
+   /// <summary>Stan zasilania CDU: <c>-1</c> nieznany, <c>0</c> wyłączony, <c>1</c> zasilany.</summary>
+   PowerState : Integer;
+   /// <summary>Wiersze tekstu ekranu (zazwyczaj 14 wierszy po 24 znaki, własność tej klasy).</summary>
+   Lines : TStringList;
+   /// <summary>Inicjalizuje pusty ekran z domyślnym stanem zasilania <c>-1</c> i pustymi obiektami JSON.</summary>
    Constructor Create;
+   /// <summary>Zwalnia listę wierszy <see cref="Lines"/>.</summary>
    Destructor  Destroy; Override;
+   /// <summary>
+   /// Rozpoznaje tytuł oraz kanoniczny klucz strony <see cref="PageKey"/> na podstawie <see cref="Lines"/> i <see cref="Provider"/>.
+   /// </summary>
+   /// <remarks>
+   /// Uwzględnia numerację podstron (<c>X/Y</c>) oraz znaczniki trybu modyfikacji (<c>MOD</c>/<c>TMPY</c>).
+   /// </remarks>
    Procedure   IdentifyPage;
   End;
 
+/// <summary>
+/// Wyodrębnia listę ekranów FMC/CDU z pakietu JSON danych dodatku samolotu.
+/// </summary>
+/// <remarks>
+/// Obsługuje zarówno format <c>iFly737MAX</c> (pola <c>LSKChar</c>/<c>LSK_Color</c>), jak i
+/// ujednoliconą sekcję <c>cdu</c> (PMDG, FlightPadFMC/Fenix/FBW). Wywołujący przejmuje własność
+/// zwróconej listy <see cref="TObjectList{TFMCScreen}"/>.
+/// </remarks>
+/// <param name="Root">Źródłowy obiekt JSON pakietu samolotu (może być <c>nil</c>).</param>
+/// <returns>Lista wyodrębnionych ekranów <see cref="TFMCScreen"/> (pusta, gdy brak danych CDU).</returns>
+
  Function ExtractFMCScreens(Root : TJSONObject) : TObjectList<TFMCScreen>;
+
+ /// <summary>
+ /// Renderuje zawartość ekranu FMC wraz z kolorami i rozmiarami czcionki do fragmentu HTML.
+ /// </summary>
+ /// <param name="Screen">Ekran FMC do wyrenderowania.</param>
+ /// <returns>Kod HTML reprezentujący 14-wierszowy wyświetlacz CDU.</returns>
  Function FMCScreenHTML(Screen : TFMCScreen) : String;
+
+ /// <summary>
+ /// Parsuje wartości parametrów lotu i osiągów widoczne na wskazanym ekranie FMC/MCDU.
+ /// </summary>
+ /// <remarks>
+ /// Deleguje parsowanie do <see cref="AirbusMCDUValuesU"/> lub <see cref="BoeingFMCValuesU"/>
+ /// w zależności od dostawcy i rozpoznanej strony. Wywołujący przejmuje własność wyniku.
+ /// </remarks>
+ /// <param name="Screen">Ekran FMC do analizy.</param>
+ /// <returns>Obiekt <see cref="TJSONObject"/> z wyodrębnionymi polami (może być pusty).</returns>
  Function ParseFMCValues(Screen : TFMCScreen) : TJSONObject;
+
+ /// <summary>
+ /// Zapisuje zmienione ekrany FMC z pakietu <paramref name="Root"/> do tabeli <c>trip_fmc_screens</c>.
+ /// </summary>
+ /// <remarks>
+ /// Pomija zapis, jeśli stan ekranu dla danego dostawcy i urządzenia nie zmienił się względem
+ /// ostatniego wpisu w bazie dla tego lotu.
+ /// </remarks>
+ /// <param name="DB">Aktywne połączenie FireDAC z bazą danych.</param>
+ /// <param name="Trip">Identyfikator lotu (<c>trip</c>).</param>
+ /// <param name="Sample">Identyfikator próbki telemetrycznej (<c>0</c> dla wpisów preflight).</param>
+ /// <param name="SimUTC">Czas symulatora UTC w chwili obserwacji.</param>
+ /// <param name="Root">Pakiet JSON danych samolotu zawierający ekrany CDU.</param>
+ /// <param name="CapturedUTC">Opcjonalny czas zegarowy UTC rejestracji (pusty oznacza bieżący czas).</param>
  Procedure SaveFMCScreens(DB : TFDConnection; Trip : Integer; Sample : Int64; Const SimUTC : String; Root : TJSONObject; Const CapturedUTC : String = '');
+
+ /// <summary>
+ /// Buduje obiekt JSON z ostatnio obserwowanymi ekranami i wartościami FMC przed chwilą zdarzenia.
+ /// </summary>
+ /// <remarks>
+ /// Uwzględnia ostatni stan każdej widzianej strony z podziałem na dostawcę i urządzenie,
+ /// również spoza bieżącego okna próbek telemetrycznych. Wywołujący przejmuje własność wyniku.
+ /// </remarks>
+ /// <param name="DB">Aktywne połączenie FireDAC z bazą danych.</param>
+ /// <param name="Trip">Identyfikator lotu (<c>trip</c>).</param>
+ /// <param name="EventUTC">Znacznik czasu UTC zdarzenia stanowiący górną granicę wyszukiwania.</param>
+ /// <returns>Nowy obiekt <see cref="TJSONObject"/> gotowy do osadzenia jako <c>fmc_last_observed</c>.</returns>
  Function LatestFMCContext(DB : TFDConnection; Trip : Integer; Const EventUTC : String) : TJSONObject;
 
 Implementation

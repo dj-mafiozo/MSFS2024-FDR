@@ -1,4 +1,7 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Jednostka okna ustawień aplikacji MSFS2024-FDR oraz pomocniczego odczytu okna czasowego analizy AI.
+/// </summary>
 Unit frmSettingsU;
 
 Interface
@@ -9,6 +12,17 @@ Interface
   OllamaAnalysisU, ParameterNamesU, Vcl.ValEdit, Vcl.Grids;
 
  Type
+  /// <summary>
+  /// Modalne okno konfiguracji obejmujące język interfejsu, jednostki wyświetlania, okna analizy AI,
+  /// dostawców modeli (Codex, Gemini, Ollama), ustawienia przyrządów, trybu Ghost oraz opcje diagnostyczne.
+  /// </summary>
+  /// <remarks>
+  /// Wczytanie bieżących ustawień realizuje <see cref="Load"/>, a ich utrwalenie w pliku INI oraz zastosowanie
+  /// języka i jednostek — <see cref="Save"/>. Lista modeli Ollama pobierana jest asynchronicznie w wątku
+  /// <c>TOllamaModelsThread</c> i monitorowana przez <c>ModelsTimer</c>.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TForm">Wymaga wywołania z głównego wątku VCL.</permission>
   TfrmSettings = Class(TLocalizedForm)
     GhostPage            : TTabSheet;
     lGhostHz             : TLabel;
@@ -72,23 +86,73 @@ Interface
     cbAutomaticUpdates   : TCheckBox;
     btnCheckUpdates      : TButton;
     btnChangeLog         : TButton;
-    Procedure CheckUpdatesClick  (Sender : TObject);
-    Procedure ChangeLogClick     (Sender : TObject);
-    Procedure LanguageDrawItem   (Control : TWinControl; Index : Integer; Rect : TRect; State : TOwnerDrawState);
+    /// <summary>
+    /// Obsługuje kliknięcie przycisku sprawdzania aktualizacji (w wydaniu portable pozostawia żądanie nieaktywne).
+    /// </summary>
+    /// <param name="Sender">Przycisk <c>btnCheckUpdates</c>.</param>
+    Procedure CheckUpdatesClick(Sender : TObject);
+    /// <summary>
+    /// Otwiera okno historii zmian aplikacji (<see cref="frmChangeLogU.ShowChangeLog"/>).
+    /// </summary>
+    /// <param name="Sender">Przycisk <c>btnChangeLog</c>.</param>
+    Procedure ChangeLogClick(Sender : TObject);
+    /// <summary>
+    /// Rysuje pozycję listy wyboru języka z użyciem czcionki właściwej dla danej lokalizacji i kierunku pisma RTL.
+    /// </summary>
+    /// <param name="Control">Lista rozwijana <c>cbLanguage</c>.</param>
+    /// <param name="Index">Indeks rysowanej pozycji.</param>
+    /// <param name="Rect">Prostokąt obszaru rysowania elementu.</param>
+    /// <param name="State">Stan rysowania elementu.</param>
+    Procedure LanguageDrawItem(Control : TWinControl; Index : Integer; Rect : TRect; State : TOwnerDrawState);
+    /// <summary>
+    /// Uruchamia asynchroniczne pobieranie listy dostępnych modeli z serwera Ollama pod adresem z <c>eOllamaURL</c>.
+    /// </summary>
+    /// <param name="Sender">Kontrolka wywołująca odświeżenie.</param>
     Procedure RefreshOllamaModels(Sender : TObject);
-    Procedure ModelsTick         (Sender : TObject);
-    Procedure ModelsActivate     (Sender : TObject);
+    /// <summary>
+    /// Sprawdza zakończenie wątku pobierania modeli Ollama i aktualizuje listę <c>cbOllamaModel</c> oraz komunikat statusu.
+    /// </summary>
+    /// <param name="Sender">Timer <c>ModelsTimer</c>.</param>
+    Procedure ModelsTick(Sender : TObject);
+    /// <summary>
+    /// Przełącza zakładkę konfiguracji wybranego dostawcy AI i uruchamia odświeżenie modeli przy wyborze Ollama.
+    /// </summary>
+    /// <param name="Sender">Lista <c>cbProvider</c>.</param>
+    Procedure ModelsActivate(Sender : TObject);
    Private
     fUpdateRequested : Boolean;
     fModelsThread    : TOllamaModelsThread;
     fModelsURL       : String;
     fRefreshPending  : Boolean;
    Public
+    /// <summary>
+    /// Informuje, czy użytkownik zażądał sprawdzenia aktualizacji podczas sesji okna ustawień.
+    /// </summary>
+    /// <value><c>True</c>, jeśli zażądano aktualizacji; w wydaniu portable zawsze <c>False</c>.</value>
     Property UpdateRequested : Boolean Read fUpdateRequested;
+    /// <summary>
+    /// Zatrzymuje timer oraz ewentualny wątek pobierania modeli Ollama i zwalnia zasoby formularza.
+    /// </summary>
     Destructor Destroy; Override;
+    /// <summary>
+    /// Wczytuje wszystkie sekcje ustawień z pliku konfiguracyjnego INI do kontrolek formularza.
+    /// </summary>
+    /// <param name="Config">Źródłowy obiekt <c>TMemIniFile</c> z bieżącą konfiguracją aplikacji.</param>
     Procedure  Load(Config : TMemIniFile);
+    /// <summary>
+    /// Zapisuje wartości kontrolek formularza do pliku INI, utrwala plik i stosuje zmiany jednostek oraz języka.
+    /// </summary>
+    /// <param name="Config">Docelowy obiekt <c>TMemIniFile</c> do aktualizacji.</param>
     Procedure  Save(Config : TMemIniFile);
   End;
+
+/// <summary>
+/// Odczytuje z konfiguracji zakres okna czasowego (przed i po zdarzeniu) używanego w analizie AI startu lub lądowania.
+/// </summary>
+/// <param name="Config">Plik konfiguracyjny INI zawierający sekcję <c>ai</c>.</param>
+/// <param name="Landing"><c>True</c> dla okna analizy lądowania (domyślnie 180 s przed, 30 s po); <c>False</c> dla startu (domyślnie 60 s przed, 30 s po).</param>
+/// <param name="BeforeSeconds">Zwracana liczba sekund przed zdarzeniem, ograniczona do przedziału 1..300.</param>
+/// <param name="AfterSeconds">Zwracana liczba sekund po zdarzeniu, ograniczona do przedziału 1..300.</param>
 
  Procedure ReadAnalysisWindow(Config : TMemIniFile; Landing : Boolean; Out BeforeSeconds, AfterSeconds : Integer);
 

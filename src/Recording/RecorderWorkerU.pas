@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+///  Wątek roboczy uruchamiający rejestrator lotu w tle z bezpieczną komunikacją komend i odczytem stanu.
+/// </summary>
+/// <threadsafety static="true" instance="true"/>
 Unit RecorderWorkerU;
 
 Interface
@@ -8,23 +12,51 @@ Interface
   LocalizationU, FlightRecorderU;
 
  Type
+  /// <summary>
+  ///  Niemutowalna migawka bieżącego stanu wątku rejestratora udostępniana interfejsowi użytkownika.
+  /// </summary>
   TRecorderState = Record
-   Trip                 : Integer;
-   WorkerThreadID       : Cardinal;
-   Status               : String;
-   Plan                 : String;
-   Error                : String;
-   SimulatorSupported   : Boolean;
+   /// <summary>Identyfikator aktualnie nagrywanego lotu (<c>0</c>, gdy brak aktywnego lotu).</summary>
+   Trip : Integer;
+   /// <summary>Systemowy identyfikator wątku roboczego (<c>GetCurrentThreadId</c>).</summary>
+   WorkerThreadID : Cardinal;
+   /// <summary>Zlokalizowany opis bieżącego statusu rejestratora.</summary>
+   Status : String;
+   /// <summary>Podsumowanie aktualnie załadowanego planu lotu.</summary>
+   Plan : String;
+   /// <summary>Komunikat ostatniego błędu lub pusty łańcuch, jeśli nie wystąpił błąd.</summary>
+   Error : String;
+   /// <summary>Wskazuje, czy wykryta wersja symulatora jest obsługiwana.</summary>
+   SimulatorSupported : Boolean;
+   /// <summary>Nazwa wykrytego nieobsługiwanego symulatora (jeśli <see cref="SimulatorSupported"/> ma wartość <c>False</c>).</summary>
    UnsupportedSimulator : String;
-   Ready                : Boolean;
-   Failed               : Boolean;
+   /// <summary><c>True</c>, gdy wątek zakończył inicjalizację bazy i rejestratora.</summary>
+   Ready : Boolean;
+   /// <summary><c>True</c>, gdy wątek zakończył działanie z powodu nieobsłużonego błędu.</summary>
+   Failed : Boolean;
   End;
 
+/// <summary>
+///  Polecenie kolejkowane z wątku UI do wykonania w wątku roboczym <see cref="TRecorderWorker"/>.
+/// </summary>
+
   TRecorderCommand = Record
-   Kind  : String;
+   /// <summary>Nazwa/rodzaj polecenia (np. ładowanie planu, żądanie METAR, zatrzymanie).</summary>
+   Kind : String;
+   /// <summary>Opcjonalny argument tekstowy polecenia (np. ścieżka pliku).</summary>
    Value : String;
-   ID    : Integer;
+   /// <summary>Opcjonalny argument liczbowy polecenia (np. identyfikator lotu).</summary>
+   ID : Integer;
   End;
+
+/// <summary>
+///  Wątek tła utrzymujący połączenie SimConnect, bazę danych nagrań i pętlę <see cref="FlightRecorderU.TFlightRecorder"/>.
+/// </summary>
+/// <remarks>
+///  Wątek jest tworzony w stanie wstrzymanym (<c>CreateSuspended = True</c>); wywołujący uruchamia go
+///  metodą <c>Start</c>. Metody publiczne <see cref="Configure"/>, <see cref="Command"/> oraz
+///  <see cref="Snapshot"/> są bezpieczne wątkowo.
+/// </remarks>
 
   TRecorderWorker = Class(TThread)
    Private
@@ -40,14 +72,56 @@ Interface
     fEnabled    : Boolean;
     fConnect    : Boolean;
    Protected
+    /// <summary>Główna pętla wątku roboczego inicjalizująca COM, bazę danych, rejestrator i obsługę komend.</summary>
     Procedure Execute; Override;
-    Procedure PollRecorder   (Recorder : TFlightRecorder); Virtual;
+
+    /// <summary>
+    ///  Wykonuje pojedynczy krok odpytywania rejestratora (punkt rozszerzenia dla testów jednostkowych).
+    /// </summary>
+    /// <param name="Recorder">Aktywna instancja rejestratora lotu.</param>
+    Procedure PollRecorder(Recorder : TFlightRecorder); Virtual;
+
+    /// <summary>
+    ///  Nawiązuje połączenie z SimConnect (punkt rozszerzenia dla testów jednostkowych).
+    /// </summary>
+    /// <param name="Recorder">Aktywna instancja rejestratora lotu.</param>
     Procedure ConnectRecorder(Recorder : TFlightRecorder); Virtual;
    Public
-    Constructor Create   (Const Path, Root, Plan : String; BridgePort : Integer; Connect : Boolean = True);
+    /// <summary>
+    ///  Tworzy wątek roboczy rejestratora w stanie wstrzymanym.
+    /// </summary>
+    /// <param name="Path">Ścieżka do bazy danych lub katalogu nagrań.</param>
+    /// <param name="Root">Katalog główny aplikacji zawierający biblioteki <c>sqlite3.dll</c> i <c>SimConnect.dll</c>.</param>
+    /// <param name="Plan">Opcjonalna ścieżka domyślnego pliku planu lotu (<c>.pln</c>).</param>
+    /// <param name="BridgePort">Port TCP mostka <c>TRouteBridge</c> (<c>0</c> wyłącza mostek).</param>
+    /// <param name="Connect"><c>True</c>, aby automatycznie łączyć się z SimConnect.</param>
+    Constructor Create(Const Path, Root, Plan : String; BridgePort : Integer; Connect : Boolean = True);
+
+    /// <summary>Bezpiecznie przerywa pętlę wątku, oczekuje na jego zakończenie i zwalnia obiekty synchronizacji.</summary>
     Destructor  Destroy; Override;
+
+    /// <summary>
+    ///  Wątkowo bezpiecznie aktualizuje interwał próbkowania i stan włączenia nagrywania.
+    /// </summary>
+    /// <param name="Interval">Interwał próbkowania w milisekundach.</param>
+    /// <param name="Enabled"><c>True</c>, aby zezwolić na nagrywanie lotów.</param>
     Procedure   Configure(Interval : Integer; Enabled : Boolean);
-    Procedure   Command  (Const Kind : String; Const Value : String = ''; ID : Integer = 0);
+
+    /// <summary>
+    ///  Dodaje polecenie do kolejki wątku roboczego i natychmiast wybudza jego pętlę.
+    /// </summary>
+    /// <param name="Kind">Identyfikator polecenia.</param>
+    /// <param name="Value">Opcjonalny parametr tekstowy.</param>
+    /// <param name="ID">Opcjonalny parametr liczbowy.</param>
+    /// <exception cref="System.SysUtils.Exception">
+    ///  Zgłaszany, gdy kolejka poleceń osiągnie limit 128 oczekujących elementów.
+    /// </exception>
+    Procedure   Command(Const Kind : String; Const Value : String = ''; ID : Integer = 0);
+
+    /// <summary>
+    ///  Zwraca spójną, wątkowo bezpieczną migawkę bieżącego stanu wątku rejestratora.
+    /// </summary>
+    /// <returns>Kopia rekordu <see cref="TRecorderState"/>.</returns>
     Function    Snapshot : TRecorderState;
   End;
 

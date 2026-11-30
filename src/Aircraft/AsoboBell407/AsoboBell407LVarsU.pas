@@ -1,4 +1,13 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Statyczny katalog 72 zmiennych L:Var i SimVar profilu śmigłowca Microsoft / Asobo Bell 407.
+/// </summary>
+/// <remarks>
+/// Tablica <c>AsoboBell407Fields</c> jest kopiowana do zbiorczego katalogu <see cref="AddonLVarCatalogU.AddonFields"/>
+/// podczas inicjalizacji aplikacji (profil <c>AsoboBell407</c>).
+/// </remarks>
+/// <seealso cref="AddonLVarTypesU.TAddonLVarField"/>
+/// <seealso cref="AddonLVarCatalogU"/>
 Unit AsoboBell407LVarsU;
 
 Interface

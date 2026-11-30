@@ -1,4 +1,5 @@
 ﻿{$StackFrames On}
+/// <summary>Wątkowy klient WebSocket (tylko do odczytu) odbierający komunikaty z lokalnego panelu FSHud (<c>localhost:19786</c>).</summary>
 Unit FSHudClientU;
 
 Interface
@@ -7,11 +8,17 @@ Interface
   LocalizationU, System.Classes, System.SysUtils, System.JSON, System.SyncObjs, System.Generics.Collections;
 
  Type
+  /// <summary>Pojedynczy komunikat odebrany z panelu FSHud i zakolejkowany do zapisu w bazie lotów.</summary>
   TFSHudMessage = Record
+   /// <summary>Czas zegarowy UTC (ISO 8601) odebrania komunikatu przez klienta.</summary>
    CapturedUTC : String;
-   Payload     : String;
-   Kind        : String;
+   /// <summary>Oczyszczony ładunek JSON obiektu <c>MessageData</c>.</summary>
+   Payload : String;
+   /// <summary>Typ komunikatu (wartość pola <c>DataType</c>, np. <c>RadioMessagesData</c>).</summary>
+   Kind : String;
   End;
+
+/// <summary>Wątek roboczy utrzymujący połączenie WebSocket z lokalnym serwerem FSHud i buforujący odebrane wiadomości.</summary>
 
   TFSHudClient = Class(TThread)
    Private
@@ -22,15 +29,30 @@ Interface
     Procedure Connection;
     Procedure Status(Const Value : String);
    Protected
+    /// <summary>Główna pętla wątku nawiązująca i odnawiająca połączenie z serwerem FSHud do czasu zakończenia.</summary>
     Procedure Execute; Override;
    Public
+    /// <summary>Tworzy uśpiony wątek klienta FSHud ze statusem początkowym <c>connecting</c>.</summary>
     Constructor Create;
+    /// <summary>Przerywa połączenie, oczekuje na zakończenie wątku i zwalnia zasoby synchronizacji oraz kolejki.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Sygnalizuje zakończenie wątku i zamyka aktywny uchwyt gniazda WebSocket, aby natychmiast przerwać oczekiwanie na dane.</summary>
     Procedure   Abort;
+    /// <summary>Parsuje pojedynczą wiadomość JSON z FSHud, obsługuje walidację wersji i dodaje obsługiwane typy do kolejki.</summary>
+    /// <param name="JSON">Odszyfrowany komunikat JSON z panelu FSHud.</param>
+    /// <exception cref="Exception">Zgłaszany przy niepoprawnym JSON, odrzuceniu wersji panelu lub przepełnieniu kolejki (limit 256).</exception>
     Procedure   Accept(Const JSON : String);
-    Function    Take      : TArray<TFSHudMessage>;
+    /// <summary>Pobiera i opróżnia wszystkie zakolejkowane komunikaty FSHud w sposób bezpieczny wątkowo.</summary>
+    /// <returns>Tablica odebranych komunikatów w kolejności FIFO.</returns>
+    Function    Take : TArray<TFSHudMessage>;
+    /// <summary>Zwraca bieżący stan połączenia klienta (np. <c>connecting</c>, <c>connected</c>).</summary>
+    /// <returns>Tekstowy identyfikator statusu połączenia.</returns>
     Function    GetStatus : String;
   End;
+
+/// <summary>Określa, czy dany typ komunikatu FSHud (<c>DataType</c>) podlega rejestracji w bazie danych lotów.</summary>
+/// <param name="Kind">Nazwa typu komunikatu FSHud.</param>
+/// <returns><c>True</c>, jeśli typ komunikatu ma być zapisywany; w przeciwnym razie <c>False</c>.</returns>
 
  Function RecordFSHudKind(Const Kind : String) : Boolean;
 

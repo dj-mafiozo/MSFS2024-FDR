@@ -1,4 +1,8 @@
-﻿{$StackFrames On}
+{$StackFrames On}
+/// <summary>
+/// Udostępnia adapter odczytu telemetrii samolotów rodziny Airbus (FlyByWire i Fenix)
+/// oraz funkcje pomocnicze do dekodowania słów ARINC 429 i stron ECAM SD.
+/// </summary>
 Unit AirbusDataU;
 
 Interface
@@ -7,7 +11,22 @@ Interface
   System.SysUtils, System.Math, System.Generics.Collections, FlightDatabaseU;
 
  Type
+  /// <summary>
+  /// Wyliczenie stron wyświetlacza systemowego ECAM SD (System Display) samolotów Airbus.
+  /// </summary>
+  /// <seealso cref="AirbusPageName"/>
+  /// <seealso cref="AirbusPageFromFBWDisplay"/>
   TAirbusSDPage = (aspENG, aspBLEED, aspPRESS, aspELEC, aspHYD, aspFUEL, aspAPU, aspCOND, aspDOOR, aspWHEEL, aspFCTL, aspSTS, aspCRUISE);
+
+/// <summary>
+/// Adapter zapewniający indeksowany dostęp do zmiennych telemetrycznych, zmiennych LVar
+/// (FlyByWire i Fenix) oraz zdekodowanych słów ARINC 429 dla wybranego punktu lotu.
+/// </summary>
+/// <remarks>
+/// Klasa utrzymuje wewnętrzny słownik nazw etykiet powiązany z rewizją <see cref="TPlotLabels"/>,
+/// dzięki czemu wielokrotne odczyty dla tego samego wykresu nie wymagają przeszukiwania liniowego.
+/// </remarks>
+/// <threadsafety static="true" instance="false"/>
 
   TAirbusData = Class
    Private
@@ -17,25 +36,111 @@ Interface
     fIndex    : Integer;
     fLookup   : TDictionary<String, Integer>;
    Public
+    /// <summary>
+    /// Tworzy instancję adaptera danych Airbus i inicjalizuje wewnętrzny słownik etykiet.
+    /// </summary>
     Constructor Create;
+    /// <summary>
+    /// Zwalnia wewnętrzny słownik etykiet i zasoby obiektu.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Czyści bieżące powiązanie z wykresem lotu, indeksem próbki oraz mapą etykiet.
+    /// </summary>
     Procedure   Clear;
+    /// <summary>
+    /// Ustawia bieżący wykres lotu i indeks próbki, z której będą odczytywane wartości.
+    /// </summary>
+    /// <param name="Plot">Wykres lotu zawierający serie telemetryczne; przekazanie <c>nil</c> czyści stan.</param>
+    /// <param name="Index">Indeks punktu w <paramref name="Plot"/>; wartość spoza zakresu czyści stan.</param>
+    /// <remarks>
+    /// Słownik etykiet jest przebudowywany wyłącznie przy zmianie instancji <paramref name="Plot"/>,
+    /// obiektu etykiet lub jego numeru rewizji.
+    /// </remarks>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer);
-    Function    Value   (Const Name : String)                   : Double;
-    Function    FBW     (Const Name : String)                   : Double;
-    Function    Fenix   (Const Name : String)                   : Double;
-    Function    ARINC   (Const Name : String)                   : Double;
-    Function    Cabin   (Const Suffix : String)                 : Double;
-    Function    Engine  (Const Name : String; Number : Integer) : Double;
-    Function    RecordedPage                                    : Integer;
-    Function    RecordedPageSource                              : String;
-    Function    Time                                            : String;
-    Function    Seconds                                         : Double;
-    Function    IsFenix                                         : Boolean;
+    /// <summary>
+    /// Odczytuje surową wartość liczbową zmiennej o podanej pełnej nazwie etykiety.
+    /// </summary>
+    /// <param name="Name">Pełna nazwa zmiennej w <see cref="TPlotLabels"/>.</param>
+    /// <returns>Wartość zmiennej w bieżącym punkcie albo <c>NaN</c>, gdy zmienna nie istnieje lub brak danych.</returns>
+    Function    Value(Const Name : String) : Double;
+    /// <summary>
+    /// Odczytuje wartość zmiennej LVar dodatku FlyByWire (z prefiksem <c>FBWLVar.</c>).
+    /// </summary>
+    /// <param name="Name">Nazwa zmiennej FBW bez prefiksu <c>FBWLVar.</c>.</param>
+    /// <returns>Wartość zmiennej albo <c>NaN</c> w razie braku danych.</returns>
+    Function    FBW(Const Name : String) : Double;
+    /// <summary>
+    /// Odczytuje wartość zmiennej LVar dodatku Fenix (z prefiksem <c>FenixLVar.</c>).
+    /// </summary>
+    /// <param name="Name">Nazwa zmiennej Fenix bez prefiksu <c>FenixLVar.</c>.</param>
+    /// <returns>Wartość zmiennej albo <c>NaN</c> w razie braku danych.</returns>
+    Function    Fenix(Const Name : String) : Double;
+    /// <summary>
+    /// Odczytuje zmienną FBW zakodowaną w formacie ARINC 429 i dekoduje jej ładunek zmiennoprzecinkowy.
+    /// </summary>
+    /// <param name="Name">Nazwa zmiennej FBW bez prefiksu <c>FBWLVar.</c>.</param>
+    /// <returns>Zdekodowana wartość albo <c>NaN</c>, jeśli słowo jest nieprawidłowe lub ma niepoprawny status SSM.</returns>
+    /// <seealso cref="DecodeAirbusARINC"/>
+    Function    ARINC(Const Name : String) : Double;
+    /// <summary>
+    /// Odczytuje parametr hermetyzacji kabiny z aktywnego kontrolera CPC, trybu ręcznego lub standardowej telemetrii.
+    /// </summary>
+    /// <param name="Suffix">Sufiks nazwy zmiennej CPC (np. <c>CABIN_ALTITUDE</c>, <c>CABIN_VS</c>, <c>CABIN_DELTA_PRESSURE</c>).</param>
+    /// <returns>Wartość parametru kabinowego albo <c>NaN</c> w razie braku ważnych danych.</returns>
+    Function    Cabin(Const Suffix : String) : Double;
+    /// <summary>
+    /// Odczytuje parametr wskazanego silnika, preferując zmienne FBW i spadając do standardowej telemetrii.
+    /// </summary>
+    /// <param name="Name">Nazwa bazowa zmiennej silnikowej (np. <c>turb_eng_n1</c>, <c>turb_eng_n2</c>, <c>eng_exhaust_gas_temperature</c>).</param>
+    /// <param name="Number">Numer silnika liczony od 1.</param>
+    /// <returns>Wartość parametru silnika albo <c>NaN</c>, gdy brak danych.</returns>
+    Function    Engine(Const Name : String; Number : Integer) : Double;
+    /// <summary>
+    /// Zwraca indeks strony ECAM SD zapisanej w telemetrii dla bieżącego punktu.
+    /// </summary>
+    /// <returns>Indeks odpowiadający wartości <see cref="TAirbusSDPage"/> lub <c>-1</c>, gdy strona nie jest dostępna.</returns>
+    Function    RecordedPage : Integer;
+    /// <summary>
+    /// Zwraca etykietę opisującą źródło bieżącej zarejestrowanej strony ECAM SD.
+    /// </summary>
+    /// <returns>Nazwa źródła strony (np. <c>FBW SD PAGE TO DISPLAY</c>) lub <c>PAGE --</c>.</returns>
+    Function    RecordedPageSource : String;
+    /// <summary>
+    /// Zwraca znacznik czasu ISO-8601 bieżącego punktu lotu.
+    /// </summary>
+    /// <returns>Tekstowy znacznik czasu punktu lub pusty napis, gdy brak wybranego wykresu.</returns>
+    Function    Time : String;
+    /// <summary>
+    /// Zwraca znacznik czasu bieżącego punktu przeliczony na sekundy.
+    /// </summary>
+    /// <returns>Liczba sekund odpowiadająca <see cref="Time"/> albo <c>0</c>, gdy parsowanie ISO-8601 się nie powiedzie.</returns>
+    Function    Seconds : Double;
+    /// <summary>
+    /// Sprawdza, czy bieżący wykres dotyczy samolotu dodatku Fenix.
+    /// </summary>
+    /// <returns><c>True</c>, jeśli tytuł samolotu w wykresie zawiera <c>FENIX</c>; w przeciwnym razie <c>False</c>.</returns>
+    Function    IsFenix : Boolean;
   End;
 
+/// <summary>
+/// Dekoduje 34-bitową wartość słowa ARINC 429 zapisaną w liczbie <c>Double</c> (format FBW).
+/// </summary>
+/// <param name="Raw">Surowa wartość całkowita zawierająca 32-bitowy ładunek <c>Single</c> i 2-bitowy kod SSM w bitach 32–33.</param>
+/// <returns>Zdekodowana wartość zmiennoprzecinkowa albo <c>NaN</c>, jeśli SSM jest różny od 3 (Normal Operation) lub dane są nieprawidłowe.</returns>
+
  Function DecodeAirbusARINC(Raw : Double) : Double;
+ /// <summary>
+ /// Zwraca czytelną nazwę strony wyświetlacza ECAM SD dla podanego indeksu.
+ /// </summary>
+ /// <param name="Page">Indeks strony odpowiadający <see cref="TAirbusSDPage"/>.</param>
+ /// <returns>Skrócona nazwa strony (np. <c>ENG</c>, <c>DOOR/OXY</c>, <c>F/CTL</c>) lub <c>--</c> dla indeksu spoza zakresu.</returns>
  Function AirbusPageName(Page : Integer) : String;
+ /// <summary>
+ /// Mapuje numer strony z zmiennej wyświetlacza FBW (<c>A32NX_ECAM_SD_PAGE_TO_DISPLAY</c>) na indeks <see cref="TAirbusSDPage"/>.
+ /// </summary>
+ /// <param name="Value">Surowa wartość numeryczna strony odczytana z FBW (zakres 0–12).</param>
+ /// <returns>Odpowiadający indeks <see cref="TAirbusSDPage"/> (z uwzględnieniem zamiany stron CRUISE i STS) albo <c>-1</c> dla wartości nieprawidłowej.</returns>
  Function AirbusPageFromFBWDisplay(Value : Double) : Integer;
 
 Implementation

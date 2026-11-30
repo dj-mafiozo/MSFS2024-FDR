@@ -1,4 +1,5 @@
-﻿Unit NativeATCU;
+﻿/// <summary>Rejestrowanie stanu natywnego ATC z MSFS (zmienne SimConnect) oraz linii komunikatów ATC z mostka <see cref="TRouteBridge"/>.</summary>
+Unit NativeATCU;
 
 Interface
 
@@ -7,6 +8,7 @@ Interface
   FlightDatabaseU, RouteBridgeU, System.Generics.Collections;
 
  Type
+  /// <summary>Czytnik natywnego ATC MSFS pobierający okresowo zmienne ATC/COM przez SimConnect i utrwalający zmiany w bazie lotów.</summary>
   TMSFSATC = Class
    Private
     fSim        : TSimConnectClient;
@@ -28,10 +30,21 @@ Interface
     Procedure Track(Index : Integer);
     Procedure Store(Const Kind, Payload : String);
    Public
+    /// <summary>Tworzy instancję rejestratora natywnego ATC powiązaną z klientem SimConnect i bazą danych lotów.</summary>
+    /// <param name="Sim">Klient SimConnect używany do odczytu zmiennych ATC i COM.</param>
+    /// <param name="DB">Baza danych lotów, do której trafiają rekordy <c>NativeATCLine</c> i <c>NativeATCState</c>.</param>
     Constructor Create(Sim : TSimConnectClient; DB : TFlightDatabase);
+    /// <summary>Zwalnia wewnętrzne struktury stanu i słowniki śledzenia pakietów.</summary>
     Destructor  Destroy; Override;
-    Procedure   Tick  (Bridge : TRouteBridge; Trip : Integer; Const UTC : String);
-    Procedure   Feed  (p : Pointer; Size : DWORD);
+    /// <summary>Odbiera nowe linie ATC z mostka, odświeża definicje SimConnect i co sekundę odpytuje zmienne stanu natywnego ATC.</summary>
+    /// <param name="Bridge">Opcjonalny mostek dostarczający komunikaty tekstowe z panelu ATC MSFS.</param>
+    /// <param name="Trip">Identyfikator bieżącego lotu (trip).</param>
+    /// <param name="UTC">Bieżący czas UTC symulatora.</param>
+    Procedure   Tick(Bridge : TRouteBridge; Trip : Integer; Const UTC : String);
+    /// <summary>Przetwarza surowy pakiet SimConnect (<c>RECV_EXCEPTION</c> lub <c>RECV_SIMOBJECT_DATA</c>) dotyczący zmiennych ATC.</summary>
+    /// <param name="p">Wskaźnik do bufora pakietu SimConnect.</param>
+    /// <param name="Size">Rozmiar pakietu w bajtach.</param>
+    Procedure   Feed(p : Pointer; Size : DWORD);
   End;
 
 Implementation

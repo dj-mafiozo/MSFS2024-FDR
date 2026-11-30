@@ -1,4 +1,8 @@
-﻿Unit iFlyFMAU;
+/// <summary>
+/// Odtwarza wartości nastaw MCP (ALT, SPD, HDG) oraz przybliżony stan tablicy FMA Boeinga 737
+/// na podstawie zmiennych SDK dodatku iFly 737 MAX i telemetrii SimConnect.
+/// </summary>
+Unit iFlyFMAU;
 
 Interface
 
@@ -6,17 +10,42 @@ Interface
   FlightDatabaseU;
 
  Type
+  /// <summary>
+  /// Zrekonstruowany stan tablicy trybów lotu FMA dla Boeinga 737.
+  /// </summary>
   T737FMA = Record
-   Thrust     : String;
-   Roll       : String;
-   Pitch      : String;
-   RollArmed  : String;
+   /// <summary>Aktywny tryb automatu ciągu (np. <c>N1</c>, <c>MCP SPD</c>, <c>ARM</c>).</summary>
+   Thrust : String;
+   /// <summary>Aktywny tryb przechylenia (np. <c>LNAV</c>, <c>HDG SEL</c>, <c>VOR/LOC</c>).</summary>
+   Roll : String;
+   /// <summary>Aktywny tryb pochylenia (np. <c>VNAV PTH</c>, <c>MCP SPD</c>, <c>ALT HOLD</c>, <c>V/S</c>, <c>G/S</c>).</summary>
+   Pitch : String;
+   /// <summary>Uzbrojony tryb przechylenia.</summary>
+   RollArmed : String;
+   /// <summary>Uzbrojony tryb pochylenia.</summary>
    PitchArmed : String;
+   /// <summary>Status załączenia autopilota/FD (<c>CMD</c>, <c>CWS</c>, <c>FD</c>).</summary>
    Engagement : String;
-   Estimated  : Boolean;
+   /// <summary>Flaga wskazująca, że FMA zostało zrekonstruowane pośrednio ze stanów przycisków MCP.</summary>
+   Estimated : Boolean;
   End;
 
+/// <summary>
+/// Składa cyfrową wartość nastawy z okienka MCP iFly (<c>ALT</c>, <c>SPD</c> lub <c>HDG</c>)
+/// z poszczególnych cyfr wyświetlacza siedmiosegmentowego.
+/// </summary>
+/// <param name="Plot">Wykres lotu z telemetrią.</param>
+/// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
+/// <param name="Prefix">Prefiks okienka MCP: <c>ALT</c>, <c>SPD</c> lub <c>HDG</c>.</param>
+/// <returns>Zdekodowana wartość liczbowa (dla Mach podzielona przez 1000) albo <c>NaN</c> przy nieprawidłowych lub wygaszonych cyfrach.</returns>
+
  Function IFlyMCPValue(Plot : TTripPlot; Index : Integer; Const Prefix : String) : Double;
+ /// <summary>
+ /// Rekonstruuje stan tablicy FMA Boeinga 737 dla wskazanego punktu lotu na podstawie lampek MCP iFly i telemetrii.
+ /// </summary>
+ /// <param name="Plot">Wykres lotu z telemetrią.</param>
+ /// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
+ /// <returns>Struktura <see cref="T737FMA"/> z odtworzonymi trybami (lub <c>--</c> przy braku danych iFly SDK).</returns>
  Function ReconstructIFlyFMA(Plot : TTripPlot; Index : Integer) : T737FMA;
 
 Implementation

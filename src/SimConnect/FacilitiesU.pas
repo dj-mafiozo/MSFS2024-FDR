@@ -1,4 +1,5 @@
 ﻿{$StackFrames On}
+/// <summary>Rozpoznawanie lotnisk i pasów startowych dla zdarzeń startu i lądowania poprzez SimConnect Facilities API.</summary>
 Unit FacilitiesU;
 
 Interface
@@ -8,38 +9,69 @@ Interface
   FlightDatabaseU, SimConnectClientU;
 
  Type
+  /// <summary>Kandydat lotniska zwrócony z listy obiektów SimConnect w promieniu 10 km od punktu zdarzenia.</summary>
   TAirportCandidate = Record
-   ICAO     : String;
-   Region   : String;
-   Lat      : Double;
-   Lon      : Double;
+   /// <summary>Kod ICAO lotniska.</summary>
+   ICAO : String;
+   /// <summary>Dwuliterowy kod regionu nawigacyjnego ICAO.</summary>
+   Region : String;
+   /// <summary>Szerokość geograficzna lotniska w stopniach.</summary>
+   Lat : Double;
+   /// <summary>Długość geograficzna lotniska w stopniach.</summary>
+   Lon : Double;
+   /// <summary>Odległość w metrach od pozycji zdarzenia do punktu odniesienia lotniska.</summary>
    Distance : Double;
   End;
 
+/// <summary>Zadanie wyszukania lotniska i pasa startowego dla pojedynczego zdarzenia startu lub przyziemienia.</summary>
+
   TFacilityTask = Record
-   Trip    : Integer;
-   Row     : Integer;
-   Kind    : String;
-   Lat     : Double;
-   Lon     : Double;
+   /// <summary>Identyfikator lotu (trip) w bazie danych.</summary>
+   Trip : Integer;
+   /// <summary>Identyfikator wiersza zdarzenia w tabeli <c>trip_liftoffs</c> lub <c>trip_touchdowns</c>.</summary>
+   Row : Integer;
+   /// <summary>Typ zdarzenia (<c>liftoff</c> lub <c>touchdown</c>).</summary>
+   Kind : String;
+   /// <summary>Szerokość geograficzna samolotu w chwili zdarzenia (stopnie).</summary>
+   Lat : Double;
+   /// <summary>Długość geograficzna samolotu w chwili zdarzenia (stopnie).</summary>
+   Lon : Double;
+   /// <summary>Kurs/tor ruchu samolotu w stopniach.</summary>
    Heading : Double;
   End;
 
+/// <summary>Geometria i metadane pojedynczego pasa startowego odczytane z definicji obiektu lotniska w SimConnect.</summary>
+
   TRunway = Record
-   Length              : Single;
-   Width               : Single;
-   Heading             : Single;
-   Primary             : Integer;
-   Secondary           : Integer;
-   PrimaryDesignator   : Integer;
+   /// <summary>Całkowita długość pasa startowego w metrach.</summary>
+   Length : Single;
+   /// <summary>Szerokość pasa startowego w metrach.</summary>
+   Width : Single;
+   /// <summary>Kierunek geograficzny osi głównej pasa w stopniach.</summary>
+   Heading : Single;
+   /// <summary>Numer główny pasa (1–36).</summary>
+   Primary : Integer;
+   /// <summary>Numer przeciwny pasa (1–36).</summary>
+   Secondary : Integer;
+   /// <summary>Oznacznik strony głównej pasa (np. L/R/C).</summary>
+   PrimaryDesignator : Integer;
+   /// <summary>Oznacznik strony przeciwnej pasa (np. L/R/C).</summary>
    SecondaryDesignator : Integer;
-   Lat                 : Double;
-   Lon                 : Double;
-   Request             : DWORD;
-   Seen                : Integer;
-   PrimaryOffset       : Double;
-   SecondaryOffset     : Double;
+   /// <summary>Szerokość geograficzna środka pasa w stopniach.</summary>
+   Lat : Double;
+   /// <summary>Długość geograficzna środka pasa w stopniach.</summary>
+   Lon : Double;
+   /// <summary>Identyfikator żądania SimConnect powiązany z pasem.</summary>
+   Request : DWORD;
+   /// <summary>Licznik odczytanych podstruktur progu pasa.</summary>
+   Seen : Integer;
+   /// <summary>Przesunięcie progu głównego pasa w metrach.</summary>
+   PrimaryOffset : Double;
+   /// <summary>Przesunięcie progu przeciwnego pasa w metrach.</summary>
+   SecondaryOffset : Double;
   End;
+
+/// <summary>Asynchroniczny czytnik obiektów lotniskowych SimConnect dopasowujący pozycje startów i lądowań do konkretnego lotniska i pasa.</summary>
 
   TFacilityReader = Class
    Private
@@ -62,12 +94,32 @@ Interface
     Procedure Finish;
     Procedure Save(Const Airport : TAirportCandidate; Const Runway : String; Heading : Integer; Along, Cross, Length, Width : Double);
    Public
-    Constructor Create (Sim : TSimConnectClient; DB : TFlightDatabase);
+    /// <summary>Tworzy czytnik obiektów lotniskowych i podpina go pod zdarzenie <see cref="TSimConnectClient.OnPacket"/>.</summary>
+    /// <param name="Sim">Klient SimConnect używany do zapytań o listę lotnisk i definicje pasów.</param>
+    /// <param name="DB">Baza danych lotów, w której zapisywane są rozpoznane lotniska i pasy.</param>
+    Constructor Create(Sim : TSimConnectClient; DB : TFlightDatabase);
+    /// <summary>Odpina obsługę pakietów SimConnect i zwalnia kolejki zadań, kandydatów i pasów.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Dodaje nowe zadanie rozpoznania lotniska i pasa do kolejki przetwarzania.</summary>
+    /// <param name="Task">Parametry zdarzenia lotniczego do dopasowania.</param>
     Procedure   Request(Const Task : TFacilityTask);
-    Procedure   Feed   (p : Pointer; Size : DWORD);
+    /// <summary>Przetwarza surowy pakiet SimConnect z listą lotnisk lub danymi szczegółowymi lotniska i pasów.</summary>
+    /// <param name="p">Wskaźnik do bufora pakietu SimConnect.</param>
+    /// <param name="Size">Rozmiar pakietu w bajtach.</param>
+    Procedure   Feed(p : Pointer; Size : DWORD);
+    /// <summary>Nadzoruje limity czasu bieżącego zapytania i uruchamia kolejne zadanie z kolejki, gdy SimConnect jest połączony.</summary>
     Procedure   Tick;
   End;
+
+/// <summary>Sprawdza, czy podana pozycja geograficzna i kurs mieszczą się w obrysie pasa startowego i wyznacza przesunięcie wzdłuż oraz poprzecznie względem osi.</summary>
+/// <param name="r">Definicja pasa startowego.</param>
+/// <param name="Lat">Szerokość geograficzna punktu w stopniach.</param>
+/// <param name="Lon">Długość geograficzna punktu w stopniach.</param>
+/// <param name="Track">Kurs lub tor ruchu samolotu w stopniach.</param>
+/// <param name="Secondary">Zwraca <c>True</c>, jeśli kierunek ruchu odpowiada przeciwnemu końcowi pasa.</param>
+/// <param name="Along">Zwraca odległość w metrach wzdłuż pasa od używanego progu.</param>
+/// <param name="Cross">Zwraca odchylenie poprzeczne w metrach od linii centralnej pasa.</param>
+/// <returns><c>True</c>, jeśli punkt znajduje się w granicach długości i szerokości pasa.</returns>
 
  Function MatchRunway(Const r : TRunway; Lat, Lon, Track : Double; Out Secondary : Boolean; Out Along, Cross : Double) : Boolean;
 

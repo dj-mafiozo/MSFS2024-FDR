@@ -1,4 +1,13 @@
 {$StackFrames On}
+/// <summary>
+///  Warstwa dostępu do bazy danych SQLite nagrań lotów, zapisu telemetrii oraz wczytywania danych wykresów.
+/// </summary>
+/// <remarks>
+///  Jednostka definiuje struktury punktów wykresu (<see cref="TPlotPoint"/>, <see cref="TTripPlot"/>),
+///  zdarzeń kontaktu z pasem (<see cref="TContactView"/>) oraz główną klasę <see cref="TFlightDatabase"/>
+///  odpowiedzialną za tworzenie i rejestrowanie lotów, zapis próbek, zdarzeń, planów lotu, eksport KML
+///  i współpracę z indeksem nagrań <see cref="RecordingIndexU.TRecordingIndex"/>.
+/// </remarks>
 Unit FlightDatabaseU;
 
 Interface
@@ -12,32 +21,61 @@ Interface
   iFlySDKCatalogU, FenixCatalogU, FBWCatalogU, PMDGNG3CatalogU, PMDG777CatalogU, AddonLVarCatalogU, FMCScreensU;
 
  Type
+  /// <summary>
+  ///  Pojedynczy punkt danych czasowo-przestrzennych używany na mapie i wykresach parametrów lotu.
+  /// </summary>
   TPlotPoint = Record
-   Lat         : Double;
-   Lon         : Double;
-   Seconds     : Double;
-   Time        : String;
-   Values      : TArray<Double>;
+   /// <summary>Szerokość geograficzna w stopniach dziesiętnych.</summary>
+   Lat : Double;
+   /// <summary>Długość geograficzna w stopniach dziesiętnych.</summary>
+   Lon : Double;
+   /// <summary>Czas względny od początku lotu w sekundach.</summary>
+   Seconds : Double;
+   /// <summary>Tekstowa reprezentacja znacznika czasu próbki.</summary>
+   Time : String;
+   /// <summary>Wartości serii telemetrycznych odpowiadające etykietom w <see cref="TTripPlot.Labels"/>.</summary>
+   Values : TArray<Double>;
+   /// <summary>Wskazuje przerwę w ciągłości trasy przed tym punktem (np. po skoku pozycji lub pauzie).</summary>
    BreakBefore : Boolean;
-   GroupID     : Integer;
+   /// <summary>Identyfikator grupy lub segmentu punktu.</summary>
+   GroupID : Integer;
   End;
 
+/// <summary>
+///  Podsumowanie zdarzenia oderwania od pasa (liftoff) lub przyziemienia (touchdown) do prezentacji w UI.
+/// </summary>
+
   TContactView = Record
-   Lat         : Double;
-   Lon         : Double;
-   Kind        : String;
-   Time        : String;
+   /// <summary>Szerokość geograficzna miejsca zdarzenia w stopniach.</summary>
+   Lat : Double;
+   /// <summary>Długość geograficzna miejsca zdarzenia w stopniach.</summary>
+   Lon : Double;
+   /// <summary>Rodzaj kontaktu (np. start lub lądowanie).</summary>
+   Kind : String;
+   /// <summary>Znacznik czasu zdarzenia.</summary>
+   Time : String;
+   /// <summary>Zlokalizowany opis parametrów kontaktu (m.in. prędkość opadania, przeciążenie).</summary>
    Description : String;
   End;
+
+/// <summary>
+///  Lista etykiet serii wykresu śledząca numer rewizji przy każdej modyfikacji zawartości.
+/// </summary>
 
   TPlotLabels = Class(TStringList)
    Private
     fRevision : UInt64;
    Protected
+    /// <summary>Inkrementuje <see cref="Revision"/> przy zmianie listy etykiet.</summary>
     Procedure Changed; Override;
    Public
+    /// <summary>Monotoniczny licznik zmian listy etykiet, używany do unieważniania pamięci podręcznej wykresów.</summary>
     Property Revision : UInt64 Read fRevision;
   End;
+
+/// <summary>
+///  Kontener wczytanych danych lotu na potrzeby wizualizacji na mapie, wykresach i przyrządach.
+/// </summary>
 
   TTripPlot = Class
    Private
@@ -45,27 +83,68 @@ Interface
     fDisplayIndex    : Integer;
     fHasDisplayPoint : Boolean;
    Public
-    Points                 : TList<TPlotPoint>;
-    Labels                 : TPlotLabels;
-    Contacts               : TList<TContactView>;
-    TripID                 : Integer;
-    AircraftTitle          : String;
-    FlightNumber           : String;
-    Airline                : String;
-    Registration           : String;
-    Selcal                 : String;
-    RecordedStartTime      : String;
-    SamplingIntervalMS     : Integer;
+    /// <summary>Kolekcja punktów telemetrycznych lotu.</summary>
+    Points : TList<TPlotPoint>;
+    /// <summary>Etykiety serii wartości odpowiadające indeksom w <see cref="TPlotPoint.Values"/>.</summary>
+    Labels : TPlotLabels;
+    /// <summary>Lista zdarzeń startu i przyziemienia w trakcie lotu.</summary>
+    Contacts : TList<TContactView>;
+    /// <summary>Identyfikator lotu w bazie danych.</summary>
+    TripID : Integer;
+    /// <summary>Nazwa (tytuł) statku powietrznego z symulatora.</summary>
+    AircraftTitle : String;
+    /// <summary>Numer lotu ATC.</summary>
+    FlightNumber : String;
+    /// <summary>Nazwa linii lotniczej ATC.</summary>
+    Airline : String;
+    /// <summary>Znak rejestracyjny statku powietrznego.</summary>
+    Registration : String;
+    /// <summary>Kod SELCAL statku powietrznego.</summary>
+    Selcal : String;
+    /// <summary>Znacznik czasu rozpoczęcia nagrania.</summary>
+    RecordedStartTime : String;
+    /// <summary>Wyznaczony lub zapisany interwał próbkowania lotu w milisekundach.</summary>
+    SamplingIntervalMS : Integer;
+    /// <summary>Źródło wartości <see cref="SamplingIntervalMS"/> (<c>stored</c>, <c>inferred</c> lub <c>fallback</c>).</summary>
     SamplingIntervalSource : String;
-    AircraftTypeICAO       : String;
-    FlightPlan             : TFlightPlan;
+    /// <summary>Kod ICAO typu statku powietrznego.</summary>
+    AircraftTypeICAO : String;
+    /// <summary>Powiązany plan lotu lub <c>nil</c>, jeśli nie zapisano planu.</summary>
+    FlightPlan : TFlightPlan;
+
+    /// <summary>Tworzy pusty kontener danych wykresu z domyślnym interwałem 500 ms.</summary>
     Constructor Create;
+
+    /// <summary>Zwalnia listy punktów, etykiet, kontaktów oraz powiązany plan lotu.</summary>
     Destructor  Destroy; Override;
-    Function    DisplayPoint           (Index : Integer) : TPlotPoint;
+
+    /// <summary>
+    ///  Zwraca punkt o podanym indeksie, uwzględniając ewentualny tymczasowy punkt nadpisany przez <see cref="SetDisplayPoint"/>.
+    /// </summary>
+    /// <param name="Index">Indeks punktu w kolekcji <see cref="Points"/>.</param>
+    /// <returns>Rekord <see cref="TPlotPoint"/> do wyświetlenia.</returns>
+    Function    DisplayPoint(Index : Integer) : TPlotPoint;
+
+    /// <summary>Usuwa tymczasowe nadpisanie punktu wyświetlanego ustawione przez <see cref="SetDisplayPoint"/>.</summary>
     Procedure   ClearDisplayPoint;
+
+    /// <summary>
+    ///  Ustala <see cref="SamplingIntervalMS"/> na podstawie zapisanej wartości lub mediany odstępów między próbkami.
+    /// </summary>
+    /// <param name="StoredMS">Zapisany interwał próbkowania w milisekundach (wartość spoza zakresu 1..60000 wymusza estymację).</param>
     Procedure   ResolveSamplingInterval(StoredMS : Integer = 0);
-    Procedure   SetDisplayPoint        (Index : Integer; Const p : TPlotPoint);
+
+    /// <summary>
+    ///  Ustawia tymczasowy (np. interpolowany) punkt wyświetlany dla podanego indeksu bez modyfikacji <see cref="Points"/>.
+    /// </summary>
+    /// <param name="Index">Indeks punktu, dla którego obowiązuje nadpisanie.</param>
+    /// <param name="p">Wartości punktu do zwracania przez <see cref="DisplayPoint"/>.</param>
+    Procedure   SetDisplayPoint(Index : Integer; Const p : TPlotPoint);
   End;
+
+/// <summary>
+///  Zarządca połączenia SQLite z bazą nagrań lotów, obsługujący zapis telemetrii, odczyt oraz eksport.
+/// </summary>
 
   TFlightDatabase = Class
    Private
@@ -87,22 +166,108 @@ Interface
     Procedure EnsureTable      (Const Table, Fields : String);
     Function  ContactFields    (Touchdown : Boolean) : String;
    Public
-    Constructor Create   (Const FileName, SQLiteDLL : String; Background : Boolean = False; ReadOnly : Boolean = False);
+    /// <summary>
+    ///  Otwiera lub tworzy bazę danych lotów SQLite (bezpośrednio lub za pośrednictwem indeksu nagrań).
+    /// </summary>
+    /// <param name="FileName">Ścieżka do pliku bazy danych lub pliku nagrania <c>.mfzr</c>.</param>
+    /// <param name="SQLiteDLL">Ścieżka do biblioteki <c>sqlite3.dll</c> przekazywana sterownikowi FireDAC.</param>
+    /// <param name="Background">
+    ///  <c>True</c>, gdy połączenie jest używane w wątku roboczym w tle (bez kursora oczekiwania VCL).
+    /// </param>
+    /// <param name="ReadOnly"><c>True</c>, aby otworzyć plik w trybie tylko do odczytu (np. podgląd nagrania).</param>
+    Constructor Create(Const FileName, SQLiteDLL : String; Background : Boolean = False; ReadOnly : Boolean = False);
+
+    /// <summary>Zamyka połączenie z bazą danych oraz zwalnia zapytania, indeks nagrań i zasoby FireDAC.</summary>
     Destructor  Destroy; Override;
+
+    /// <summary>
+    ///  Rozpoczyna nowy wpis lotu w tabeli <c>trips</c> na podstawie początkowej próbki telemetrycznej.
+    /// </summary>
+    /// <param name="s">Początkowa próbka lotu z metadanymi statku powietrznego i pozycją.</param>
+    /// <param name="SamplingIntervalMS">Konfigurowany interwał próbkowania w milisekundach (0 = nieokreślony).</param>
+    /// <returns>Identyfikator nowo utworzonego lotu (<c>trips.id</c>).</returns>
     Function    StartTrip(s : TFlightSample; SamplingIntervalMS : Integer = 0) : Integer;
-    Procedure   EndTrip  (ID : Integer; s : TFlightSample);
+
+    /// <summary>
+    ///  Zamyka zapis lotu, uzupełniając czas i lokalizację docelową na podstawie końcowej próbki.
+    /// </summary>
+    /// <param name="ID">Identyfikator kończonego lotu.</param>
+    /// <param name="s">Końcowa próbka telemetryczna lotu.</param>
+    Procedure   EndTrip(ID : Integer; s : TFlightSample);
+
+    /// <summary>Finalizuje bieżący plik nagrania i synchronizuje jego status w indeksie nagrań.</summary>
     Procedure   FinalizeRecording;
+
+    /// <summary>Okresowo synchronizuje metadane aktywnego nagrania z indeksem nagrań.</summary>
     Procedure   RefreshRecordingMetadata;
+
+    /// <summary>Oznacza bieżące nagranie w indeksie jako zakończone błędem.</summary>
     Procedure   RecordingError;
+
+    /// <summary>Powiązany indeks nagrań lub <c>nil</c>, jeśli baza została otwarta bezpośrednio bez indeksu.</summary>
     Property RecordingIndex : TRecordingIndex Read fIndex;
-    Procedure RecordSample  (ID : Integer; s : TFlightSample);
-    Function  Contact       (ID : Integer; s : TFlightSample; Touchdown : Boolean) : Integer;
-    Procedure Event         (ID : Integer; Const Name, Zulu, Local : String; Seq : Int64);
-    Procedure Retract       (Seq : Int64);
+
+    /// <summary>
+    ///  Zapisuje pojedynczą próbkę telemetryczną lotu (dane podstawowe, silniki oraz przyrostowy stan JSON statku).
+    /// </summary>
+    /// <param name="ID">Identyfikator lotu.</param>
+    /// <param name="s">Próbka telemetryczna do utrwalenia.</param>
+    Procedure RecordSample(ID : Integer; s : TFlightSample);
+
+    /// <summary>
+    ///  Zapisuje zdarzenie oderwania od pasa lub przyziemienia w tabeli <c>trip_liftoffs</c> albo <c>trip_touchdowns</c>.
+    /// </summary>
+    /// <param name="ID">Identyfikator lotu.</param>
+    /// <param name="s">Próbka telemetryczna w momencie kontaktu z podłożem.</param>
+    /// <param name="Touchdown"><c>True</c> dla przyziemienia, <c>False</c> dla startu (liftoff).</param>
+    /// <returns>Identyfikator wstawionego rekordu kontaktu.</returns>
+    Function  Contact(ID : Integer; s : TFlightSample; Touchdown : Boolean) : Integer;
+
+    /// <summary>
+    ///  Zapisuje zdarzenie lotu w tabeli <c>trip_events</c>.
+    /// </summary>
+    /// <param name="ID">Identyfikator lotu.</param>
+    /// <param name="Name">Nazwa lub opis zdarzenia.</param>
+    /// <param name="Zulu">Znacznik czasu UTC (ISO 8601).</param>
+    /// <param name="Local">Znacznik czasu lokalnego (ISO 8601).</param>
+    /// <param name="Seq">Numer sekwencyjny zdarzenia używany do ewentualnego wycofania przez <see cref="Retract"/>.</param>
+    Procedure Event(ID : Integer; Const Name, Zulu, Local : String; Seq : Int64);
+
+    /// <summary>
+    ///  Usuwa wcześniej zapisane zdarzenie o podanym numerze sekwencyjnym <paramref name="Seq"/>.
+    /// </summary>
+    /// <param name="Seq">Numer sekwencyjny zdarzenia przekazany wcześniej do <see cref="Event"/>.</param>
+    Procedure Retract(Seq : Int64);
+
+    /// <summary>
+    ///  Zapisuje lub aktualizuje plan lotu przypisany do wskazanego lotu.
+    /// </summary>
+    /// <param name="ID">Identyfikator lotu.</param>
+    /// <param name="Plan">Obiekt planu lotu do utrwalenia.</param>
     Procedure SaveFlightPlan(ID : Integer; Plan : TFlightPlan);
-    Procedure DeleteTrip    (ID : Integer);
-    Function  LoadTrip      (ID : Integer)                                         : TTripPlot;
-    Procedure ExportKML     (ID : Integer; Const FileName : String);
+
+    /// <summary>
+    ///  Usuwa lot o podanym identyfikatorze wraz z powiązanymi próbkami, zdarzeniami i planem lotu.
+    /// </summary>
+    /// <param name="ID">Identyfikator usuwanego lotu.</param>
+    Procedure DeleteTrip(ID : Integer);
+
+    /// <summary>
+    ///  Wczytuje kompletny zestaw danych wskazanego lotu do nowego obiektu <see cref="TTripPlot"/>.
+    /// </summary>
+    /// <remarks>Wywołujący przejmuje własność zwróconej instancji <see cref="TTripPlot"/>.</remarks>
+    /// <param name="ID">Identyfikator lotu do wczytania.</param>
+    /// <returns>Nowy obiekt <see cref="TTripPlot"/> wypełniony punktami, etykietami, kontaktami i planem lotu.</returns>
+    Function  LoadTrip(ID : Integer) : TTripPlot;
+
+    /// <summary>
+    ///  Eksportuje trajektorię wskazanego lotu do pliku KML (Google Earth).
+    /// </summary>
+    /// <param name="ID">Identyfikator eksportowanego lotu.</param>
+    /// <param name="FileName">Docelowa ścieżka pliku <c>.kml</c>.</param>
+    Procedure ExportKML(ID : Integer; Const FileName : String);
+
+    /// <summary>Aktywne połączenie FireDAC z bazą SQLite.</summary>
     Property Connection : TFDConnection Read fDB;
   End;
 

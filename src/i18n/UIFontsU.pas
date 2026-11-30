@@ -1,4 +1,6 @@
 ﻿{$StackFrames On}
+/// <summary>Zarządzanie czcionkami pakietowymi Noto Sans oraz kierunkiem układu (LTR/RTL) interfejsu użytkownika.</summary>
+/// <remarks>Podczas inicjalizacji jednostka rejestruje prywatne czcionki z katalogu <c>fonts</c> lub z zasobów EXE (<c>SETUP_FONT_*</c>) i wyrejestrowuje je w sekcji <c>Finalization</c>.</remarks>
 Unit UIFontsU;
 
 Interface
@@ -6,9 +8,21 @@ Interface
  Uses
   System.Classes, Vcl.Controls;
 
+/// <summary>Zwraca nazwę czcionki Noto Sans odpowiednią dla podanego kodu języka/lokalizacji.</summary>
+/// <param name="Locale">Kod lokalizacji w formacie BCP 47 (np. <c>pl-PL</c>, <c>zh-CN</c>, <c>ar-SA</c>).</param>
+/// <returns>Nazwa rodziny czcionki (np. <c>Noto Sans</c>, <c>Noto Sans CJK SC</c>, <c>Noto Sans Arabic</c>).</returns>
+
  Function LocaleFontName(Const Locale : String) : String;
+ /// <summary>Zwraca ścieżkę do katalogu z dołączonymi plikami czcionek pakietowych.</summary>
+ /// <returns>Bezwzględna ścieżka do katalogu <c>fonts</c> obok pliku wykonywalnego lub w <c>..\bin\fonts</c>.</returns>
  Function BundledFontsDirectory : String;
+ /// <summary>Zwraca liczbę pomyślnie załadowanych czcionek pakietowych (z plików lub zasobów).</summary>
+ /// <returns>Liczba zarejestrowanych czcionek.</returns>
  Function BundledFontCount : Integer;
+ /// <summary>Stosuje czcionkę oraz ustawienia kierunku pisma (LTR/RTL) dla podanego komponentu i jego dzieci oraz menu.</summary>
+ /// <param name="Root">Komponent główny (zazwyczaj formularz lub ramka), którego prezentacja ma zostać zaktualizowana.</param>
+ /// <param name="Locale">Kod lokalizacji determinujący dobór czcionki.</param>
+ /// <remarks>Zachowuje czcionki o stałej szerokości (<c>Consolas</c>, <c>Courier New</c>) oraz wymusza kierunek LTR dla kontrolek technicznych (wykresy, mapy, pola URL/ścieżek).</remarks>
  Procedure ApplyLocalePresentation(Root : TComponent; Const Locale : String);
 
 Implementation

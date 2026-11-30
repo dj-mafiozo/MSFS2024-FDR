@@ -1,4 +1,8 @@
-﻿Unit AirbusDisplayU;
+/// <summary>
+/// Definiuje abstrakcyjną kontrolkę bazową wyświetlaczy kokpitowych Airbus (640x640)
+/// z buforowaniem w bitmapie i prymitywami rysowania.
+/// </summary>
+Unit AirbusDisplayU;
 
 Interface
 
@@ -6,22 +10,100 @@ Interface
   System.Classes, System.Types, Vcl.Controls, Vcl.Graphics, FlightDatabaseU, AirbusDataU;
 
  Type
+  /// <summary>
+  /// Bazowa kontrolka VCL dla wyświetlaczy Airbus (PFD, E/WD, SD), renderująca obraz
+  /// w wirtualnej rozdzielczości 640x640 z zachowaniem proporcji.
+  /// </summary>
+  /// <remarks>
+  /// Klasy potomne implementują metodę abstrakcyjną <see cref="Render"/>, korzystając z bufora
+  /// <c>fBuffer</c>, adaptera <see cref="Data"/> oraz chronionych metod rysujących.
+  /// </remarks>
+  /// <permission cref="Vcl.Controls.TCustomControl">Wszystkie operacje rysowania i odświeżania muszą odbywać się w wątku głównym VCL.</permission>
   TAirbusDisplay = Class(TCustomControl)
    Protected
+    /// <summary>Wewnętrzny bufor bitmapowy 32-bitowy o bazowym rozmiarze 640x640.</summary>
     fBuffer : TBitmap;
-    fData   : TAirbusData;
+    /// <summary>Adapter dostępu do bieżących danych telemetrycznych Airbus.</summary>
+    fData : TAirbusData;
+    /// <summary>
+    /// Renderuje zawartość konkretnego wyświetlacza na buforze <c>fBuffer</c>.
+    /// </summary>
     Procedure Render; Virtual; Abstract;
+    /// <summary>
+    /// Przerysowuje kontrolkę, wywołując <see cref="Render"/> w przeskalowanym buforze i kopiując wynik na ekran.
+    /// </summary>
     Procedure Paint; Override;
-    Procedure Text  (x, y : Integer; Const s : String; Col : TColor = clWhite; Size : Integer = 16);
-    Procedure Line  (X1, Y1, X2, Y2 : Integer; Col : TColor = clWhite; w : Integer = 1);
-    Procedure Box   (X1, Y1, X2, Y2 : Integer; Col : TColor = clWhite);
+    /// <summary>
+    /// Rysuje tekst czcionką <c>Consolas</c> w układzie współrzędnych bufora.
+    /// </summary>
+    /// <param name="x">Współrzędna pozioma lewego brzegu tekstu.</param>
+    /// <param name="y">Współrzędna pionowa górnego brzegu tekstu.</param>
+    /// <param name="s">Treść napisu do narysowania.</param>
+    /// <param name="Col">Kolor czcionki (domyślnie <c>clWhite</c>).</param>
+    /// <param name="Size">Rozmiar czcionki w punktach (domyślnie 16).</param>
+    Procedure Text(x, y : Integer; Const s : String; Col : TColor = clWhite; Size : Integer = 16);
+    /// <summary>
+    /// Rysuje odcinek między dwoma punktami na buforze wyświetlacza.
+    /// </summary>
+    /// <param name="X1">Współrzędna X punktu początkowego.</param>
+    /// <param name="Y1">Współrzędna Y punktu początkowego.</param>
+    /// <param name="X2">Współrzędna X punktu końcowego.</param>
+    /// <param name="Y2">Współrzędna Y punktu końcowego.</param>
+    /// <param name="Col">Kolor linii (domyślnie <c>clWhite</c>).</param>
+    /// <param name="w">Grubość linii w pikselach (domyślnie 1).</param>
+    Procedure Line(X1, Y1, X2, Y2 : Integer; Col : TColor = clWhite; w : Integer = 1);
+    /// <summary>
+    /// Rysuje niewypełniony prostokąt (ramkę) o grubości 1 px na buforze wyświetlacza.
+    /// </summary>
+    /// <param name="X1">Współrzędna X lewego górnego narożnika.</param>
+    /// <param name="Y1">Współrzędna Y lewego górnego narożnika.</param>
+    /// <param name="X2">Współrzędna X prawego dolnego narożnika.</param>
+    /// <param name="Y2">Współrzędna Y prawego dolnego narożnika.</param>
+    /// <param name="Col">Kolor obramowania (domyślnie <c>clWhite</c>).</param>
+    Procedure Box(X1, Y1, X2, Y2 : Integer; Col : TColor = clWhite);
+    /// <summary>
+    /// Rysuje sformatowaną wartość liczbową lub symbol <c>--</c>, gdy wartość jest nieprawidłowa.
+    /// </summary>
+    /// <param name="x">Współrzędna X tekstu.</param>
+    /// <param name="y">Współrzędna Y tekstu.</param>
+    /// <param name="v">Wartość liczbowa do wyświetlenia.</param>
+    /// <param name="Digits">Liczba cyfr po przecinku (domyślnie 0).</param>
+    /// <param name="Col">Kolor tekstu dla poprawnej wartości (domyślnie <c>clLime</c>).</param>
     Procedure Number(x, y : Integer; v : Double; Digits : Integer = 0; Col : TColor = clLime);
-    Procedure Gauge (x, y, r : Integer; v, Maximum : Double; Const LabelText : String);
+    /// <summary>
+    /// Rysuje półokrągły wskaźnik wskazówkowy z podziałką, odczytem cyfrowym i etykietą.
+    /// </summary>
+    /// <param name="x">Współrzędna X środka łuku.</param>
+    /// <param name="y">Współrzędna Y środka łuku.</param>
+    /// <param name="r">Promień łuku w pikselach.</param>
+    /// <param name="v">Bieżąca wartość parametru.</param>
+    /// <param name="Maximum">Wartość maksymalna odpowiadająca końcowi skali.</param>
+    /// <param name="LabelText">Etykieta opisowa wyświetlana pod wskaźnikiem.</param>
+    Procedure Gauge(x, y, r : Integer; v, Maximum : Double; Const LabelText : String);
    Public
-    Constructor Create  (AOwner : TComponent); Override;
+    /// <summary>
+    /// Tworzy wyświetlacz Airbus, konfiguruje podwójne buforowanie i alokuje bufor oraz adapter danych.
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu VCL.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Zwalnia adapter danych oraz bufor bitmapowy.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Aktualizuje wyświetlany punkt lotu i zleca przerysowanie kontrolki.
+    /// </summary>
+    /// <param name="Plot">Wykres lotu z telemetrią.</param>
+    /// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer); Virtual;
+    /// <summary>
+    /// Czyści dane wyświetlacza i odświeża widok.
+    /// </summary>
     Procedure   Clear; Virtual;
+    /// <summary>
+    /// Zwraca wewnętrzny adapter danych telemetrycznych Airbus.
+    /// </summary>
+    /// <value>Instancja <see cref="TAirbusData"/> powiązana z wyświetlaczem.</value>
     Property Data : TAirbusData Read fData;
   End;
 

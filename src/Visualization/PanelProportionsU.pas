@@ -1,4 +1,8 @@
-﻿Unit PanelProportionsU;
+/// <summary>
+/// Zarządza proporcjonalnym skalowaniem paneli wyrównanych w kontenerach VCL
+/// podczas zmiany rozmiaru okna głównego z zachowaniem minimalnych wymiarów.
+/// </summary>
+Unit PanelProportionsU;
 
 Interface
 
@@ -6,15 +10,29 @@ Interface
   System.Classes, System.Generics.Collections, Vcl.Controls, Vcl.ExtCtrls;
 
  Type
+  /// <summary>
+  /// Konfiguracja i zapisana proporcja pojedynczego panelu zarządzanego przez <see cref="TPanelProportions"/>.
+  /// </summary>
   TPanelRatio = Class
-   Control    : TWinControl;
-   Parent     : TWinControl;
+   /// <summary>Zarządzana kontrolka (panel).</summary>
+   Control : TWinControl;
+   /// <summary>Kontener nadrzędny kontrolki w chwili rejestracji.</summary>
+   Parent : TWinControl;
+   /// <summary>Kierunek skalowania: <c>True</c> dla szerokości (<c>alLeft</c>/<c>alRight</c>), <c>False</c> dla wysokości (<c>alTop</c>/<c>alBottom</c>).</summary>
    Horizontal : Boolean;
-   DockOnly   : Boolean;
-   Ratio      : Double;
-   Minimum    : Integer;
-   Rest       : Integer;
+   /// <summary>Czy proporcja ma obowiązywać wyłącznie wtedy, gdy w panelu zadokowano co najmniej jednego klienta.</summary>
+   DockOnly : Boolean;
+   /// <summary>Zapamiętany udział (0..1) w dostępnym wymiarze kontenera.</summary>
+   Ratio : Double;
+   /// <summary>Minimalny wymiar panelu w pikselach.</summary>
+   Minimum : Integer;
+   /// <summary>Minimalny wymiar pozostawiany dla reszty (obszaru centralnego) w pikselach.</summary>
+   Rest : Integer;
   End;
+
+/// <summary>
+/// Menedżer zapamiętujący i odtwarzający proporcje paneli bocznych i dolnych/górnych przy zmianie rozmiaru formularza.
+/// </summary>
 
   TPanelProportions = Class
    Private
@@ -23,11 +41,36 @@ Interface
     Function Active   (e : TPanelRatio)                            : Boolean;
     Function Available(Parent : TWinControl; Horizontal : Boolean) : Integer;
    Public
+    /// <summary>
+    /// Tworzy pusty menedżer proporcji paneli.
+    /// </summary>
     Constructor Create;
+    /// <summary>
+    /// Zwalnia listę wpisów <see cref="TPanelRatio"/>.
+    /// </summary>
     Destructor  Destroy; Override;
-    Procedure   Add         (Control : TWinControl; Horizontal : Boolean; Minimum, Rest : Integer; DockOnly : Boolean = False);
+    /// <summary>
+    /// Rejestruje panel do proporcjonalnego zarządzania rozmiarem.
+    /// </summary>
+    /// <param name="Control">Panel do zarządzania.</param>
+    /// <param name="Horizontal"><c>True</c> dla paneli poziomych (<c>alLeft</c>/<c>alRight</c>), <c>False</c> dla pionowych.</param>
+    /// <param name="Minimum">Minimalny wymiar panelu w pikselach.</param>
+    /// <param name="Rest">Minimalny wymiar rezerwowany dla pozostałej części kontenera.</param>
+    /// <param name="DockOnly">Jeśli <c>True</c>, panel jest skalowany tylko gdy ma zadokowanych klientów.</param>
+    Procedure   Add(Control : TWinControl; Horizontal : Boolean; Minimum, Rest : Integer; DockOnly : Boolean = False);
+    /// <summary>
+    /// Zapisuje bieżące proporcje wszystkich aktywnych paneli należących do wskazanego kontenera i osi.
+    /// </summary>
+    /// <param name="Parent">Kontener nadrzędny grupy paneli.</param>
+    /// <param name="Horizontal">Oś grupy (<c>True</c> = pozioma, <c>False</c> = pionowa).</param>
     Procedure   CaptureGroup(Parent : TWinControl; Horizontal : Boolean);
+    /// <summary>
+    /// Zapisuje bieżące proporcje wszystkich aktywnych zarejestrowanych paneli.
+    /// </summary>
     Procedure   Capture;
+    /// <summary>
+    /// Przelicza i ustawia wymiary wszystkich aktywnych paneli na podstawie zapamiętanych proporcji i ograniczeń.
+    /// </summary>
     Procedure   Apply;
   End;
 

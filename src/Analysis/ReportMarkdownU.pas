@@ -1,7 +1,24 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Konwertuje tekst raportu w formacie Markdown na samodzielny dokument HTML
+/// z wbudowanym arkuszem stylów i restrykcyjną polityką CSP.
+/// </summary>
 Unit ReportMarkdownU;
 
 Interface
+
+/// <summary>
+/// Renderuje podzbiór składni Markdown do kompletnego dokumentu HTML5.
+/// </summary>
+/// <remarks>
+/// Obsługuje nagłówki (<c>#</c>.. <c>######</c>), listy punktowane i numerowane,
+/// cytaty (<c>&gt; </c>), linie poziome (<c>---</c>), bloki kodu (<c>```</c>) oraz
+/// formatowanie śródliniowe (<c>**pogrubienie**</c>, <c>*kursywa*</c>, <c>`kod`</c>).
+/// Wszystkie znaki specjalne HTML w treści wejściowej są bezpiecznie escapowane,
+/// a nagłówek zawiera politykę <c>Content-Security-Policy</c> blokującą zasoby zewnętrzne.
+/// </remarks>
+/// <param name="Markdown">Treść raportu w formacie Markdown.</param>
+/// <returns>Kompletny dokument HTML gotowy do zapisu lub wyświetlenia w przeglądarce.</returns>
 
  Function ReportHTML(Const Markdown : String) : String;
 

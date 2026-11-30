@@ -1,4 +1,8 @@
 {$StackFrames On}
+/// <summary>
+/// Próbkuje i ujednolica stan wskaźnika Flight Director (FD) ze źródeł FlyByWire FMGC,
+/// SimConnect, iFly SDK oraz Fenix na wspólny format odchyłek pochylenia i przechylenia.
+/// </summary>
 Unit FlightDirectorU;
 
 Interface
@@ -7,29 +11,64 @@ Interface
   FlightDatabaseU, AirbusDataU;
 
  Type
+  /// <summary>
+  /// Znormalizowany stan wskaźnika Flight Director dla pojedynczego punktu lotu.
+  /// </summary>
   TFlightDirectorState = Record
-   Selected       : Boolean;
+   /// <summary>Czy wskaźnik Flight Director jest włączony (aktywny).</summary>
+   Selected : Boolean;
+   /// <summary>Czy w telemetrii znaleziono wiarygodną informację o włączeniu FD.</summary>
    SelectionKnown : Boolean;
-   PitchValid     : Boolean;
-   BankValid      : Boolean;
-   PitchError     : Double; // Degrees: positive pitch error commands nose up; positive bank error commands right.
-   BankError      : Double; // Degrees: positive pitch error commands nose up; positive bank error commands right.
-   Source         : String;
+   /// <summary>Czy odchyłka pochylenia <see cref="PitchError"/> jest ważna.</summary>
+   PitchValid : Boolean;
+   /// <summary>Czy odchyłka przechylenia <see cref="BankError"/> jest ważna.</summary>
+   BankValid : Boolean;
+   /// <summary>Odchyłka pochylenia w stopniach (dodatnia nakazuje podniesienie nosa).</summary>
+   PitchError : Double; // Degrees: positive pitch error commands nose up; positive bank error commands right.
+   /// <summary>Odchyłka przechylenia w stopniach (dodatnia nakazuje przechylenie w prawo).</summary>
+   BankError : Double; // Degrees: positive pitch error commands nose up; positive bank error commands right.
+   /// <summary>Nazwa źródła danych użytego do wyznaczenia stanu (np. <c>FBW FMGC</c> lub <c>SimConnect</c>).</summary>
+   Source : String;
   End;
+
+/// <summary>
+/// Próbnik odczytujący stan Flight Director dla wskazanego punktu wykresu lotu.
+/// </summary>
+/// <threadsafety static="true" instance="false"/>
 
   TFlightDirectorSampler = Class
    Private
     fData  : TAirbusData;
     fState : TFlightDirectorState;
    Public
+    /// <summary>
+    /// Tworzy próbnik Flight Director i inicjalizuje wewnętrzny adapter danych.
+    /// </summary>
     Constructor Create;
+    /// <summary>
+    /// Zwalnia wewnętrzny adapter danych.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Czyści bufor danych i resetuje stan <see cref="State"/> (ustawiając odchyłki na <c>NaN</c>).
+    /// </summary>
     Procedure   Clear;
+    /// <summary>
+    /// Odczytuje stan Flight Director dla podanego punktu wykresu lotu.
+    /// </summary>
+    /// <param name="Plot">Wykres lotu z telemetrią.</param>
+    /// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
+    /// <param name="PreferFBW">Jeśli <c>True</c>, preferuje natywne słowa ARINC z FMGC FlyByWire nad SimConnect.</param>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer; PreferFBW : Boolean);
+    /// <summary>
+    /// Zwraca ostatnio odczytany stan Flight Director.
+    /// </summary>
+    /// <value>Rekord <see cref="TFlightDirectorState"/>.</value>
     Property State : TFlightDirectorState Read fState;
   End;
 
  Var
+  /// <summary>Określa, czy krzyż Flight Director jest wyświetlany na PFD Boeinga 737 MAX.</summary>
   B38MFlightDirectorEnabled : Boolean = True;
 
 Implementation

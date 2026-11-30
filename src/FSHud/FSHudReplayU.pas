@@ -1,4 +1,5 @@
-﻿Unit FSHudReplayU;
+﻿/// <summary>Odtwarzanie zarejestrowanej historii komunikatów radiowych ATC z FSHud oraz natywnego ATC podczas podglądu lotu.</summary>
+Unit FSHudReplayU;
 
 Interface
 
@@ -6,16 +7,26 @@ Interface
   System.SysUtils, System.Classes, System.Generics.Collections, FireDAC.Comp.Client;
 
  Type
+  /// <summary>Surowy pakiet komunikatów ATC wczytany z bazy dla konkretnego znacznika czasu symulatora.</summary>
   TATCPacket = Record
-   Time    : TDateTime;
+   /// <summary>Czas UTC symulatora odpowiadający zapisowi pakietu.</summary>
+   Time : TDateTime;
+   /// <summary>Surowy ładunek JSON komunikatu.</summary>
    Payload : String;
   End;
 
+/// <summary>Pojedyncza zdeduplikowana wiadomość ATC używana do wyszukiwania ostatniego komunikatu w oknie czasowym.</summary>
+
   TATCMessage = Record
-   Time     : TDateTime;
-   Text     : String;
+   /// <summary>Czas UTC symulatora pojawienia się wiadomości.</summary>
+   Time : TDateTime;
+   /// <summary>Treść komunikatu ATC.</summary>
+   Text : String;
+   /// <summary>Kolejny numer porządkowy wiadomości na osi czasu lotu.</summary>
    Sequence : Integer;
   End;
+
+/// <summary>Odtwarzacz historii komunikatów ATC dla wybranego lotu (trip) z buforowaniem wyniku dla bieżącej pozycji czasu.</summary>
 
   TFSHudReplay = Class
    Private
@@ -27,10 +38,22 @@ Interface
     Procedure BuildMessages;
     Function  ParseTime(Const s : String; Out t : TDateTime) : Boolean;
    Public
+    /// <summary>Tworzy pustą instancję odtwarzacza komunikatów ATC.</summary>
     Constructor Create;
+    /// <summary>Zwalnia wewnętrzne listy pakietów i zdeduplikowanych komunikatów.</summary>
     Destructor  Destroy; Override;
-    Procedure   Load         (Connection : TFDConnection; Trip : Integer);
-    Function    TextAt       (Const Time : String)                         : String;
+    /// <summary>Wczytuje pakiety <c>RadioMessagesData</c> i <c>NativeATCLine</c> z tabeli <c>trip_fshud_messages</c> dla podanego lotu.</summary>
+    /// <param name="Connection">Połączenie FireDAC do bazy danych lotów.</param>
+    /// <param name="Trip">Identyfikator lotu (trip) do wczytania.</param>
+    Procedure   Load(Connection : TFDConnection; Trip : Integer);
+    /// <summary>Zwraca sformatowaną historię komunikatów ATC narosłą do wskazanego czasu symulatora.</summary>
+    /// <param name="Time">Znacznik czasu UTC symulatora (ISO 8601, opcjonalnie z sufiksem po znaku podkreślenia).</param>
+    /// <returns>Wieloliniowy tekst historii komunikatów lub pusty ciąg przy błędnym czasie.</returns>
+    Function    TextAt(Const Time : String) : String;
+    /// <summary>Zwraca treść ostatniego komunikatu ATC odebranego w oknie <paramref name="Seconds"/> sekund przed wskazanym czasem.</summary>
+    /// <param name="Time">Znacznik czasu UTC symulatora (ISO 8601).</param>
+    /// <param name="Seconds">Długość okna wstecz w sekundach (domyślnie 30).</param>
+    /// <returns>Treść najnowszego komunikatu w oknie lub pusty ciąg, jeśli brak komunikatu.</returns>
     Function    LastMessageAt(Const Time : String; Seconds : Integer = 30) : String;
   End;
 

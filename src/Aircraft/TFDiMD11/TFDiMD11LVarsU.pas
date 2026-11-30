@@ -1,4 +1,13 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Statyczny katalog 1446 zmiennych L:Var profilu samolotu TFDi Design MD-11 (GE CF6-80C2).
+/// </summary>
+/// <remarks>
+/// Tablica <c>TFDiMD11Fields</c> jest kopiowana do zbiorczego katalogu <see cref="AddonLVarCatalogU.AddonFields"/>
+/// podczas inicjalizacji aplikacji (profil <c>TFDiMD11</c>).
+/// </remarks>
+/// <seealso cref="AddonLVarTypesU.TAddonLVarField"/>
+/// <seealso cref="AddonLVarCatalogU"/>
 Unit TFDiMD11LVarsU;
 
 Interface

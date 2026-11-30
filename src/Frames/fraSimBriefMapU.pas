@@ -1,4 +1,8 @@
-﻿Unit fraSimBriefMapU;
+﻿/// <summary>
+/// Jednostka zawierająca ramkę <see cref="TfraSimBriefMap"/> wyświetlającą pojedynczą
+/// mapę pogodową lub trasową pobraną z pakietu SimBrief OFP.
+/// </summary>
+Unit fraSimBriefMapU;
 
 Interface
 
@@ -6,17 +10,40 @@ Interface
   System.Classes, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls, SimBriefMapsU;
 
  Type
+  /// <summary>
+  /// Ramka VCL prezentująca tytuł mapy, obraz GIF w <see cref="MapImage"/> lub komunikat
+  /// błędu w <see cref="MapStatus"/>, automatycznie dopasowująca swoją wysokość do proporcji obrazu.
+  /// </summary>
+  /// <remarks>
+  /// Przy zmianie szerokości ramki zdarzenie <see cref="FrameResize"/> przelicza docelową
+  /// wysokość na podstawie oryginalnych wymiarów obrazu i powiadamia kontener przez <see cref="OnHeightChanged"/>.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TApplication">Wymaga wywołania w głównym wątku interfejsu VCL.</permission>
   TfraSimBriefMap = Class(TFrame)
     MapTitle  : TLabel;
     MapImage  : TImage;
     MapStatus : TLabel;
+    /// <summary>
+    /// Przelicza wysokość ramki z zachowaniem proporcji obrazu mapy i wywołuje <see cref="OnHeightChanged"/>.
+    /// </summary>
+    /// <param name="Sender">Obiekt zgłaszający zdarzenie zmiany rozmiaru.</param>
     Procedure FrameResize(Sender : TObject);
    Private
     fImageWidth  : Integer;
     fImageHeight : Integer;
     fSizing      : Boolean;
    Public
+    /// <summary>
+    /// Zdarzenie wywoływane po automatycznej zmianie wysokości ramki wynikającej ze skalowania mapy.
+    /// </summary>
+    /// <value>Uchwyt zdarzenia <c>TNotifyEvent</c> lub <c>nil</c>.</value>
     OnHeightChanged : TNotifyEvent;
+    /// <summary>
+    /// Wiąże dane mapy SimBrief z ramką, dekodując obraz GIF z bufora binarnego
+    /// lub wyświetlając komunikat statusu/błędu.
+    /// </summary>
+    /// <param name="Map">Rekord <see cref="SimBriefMapsU.TSimBriefMap"/> zawierający nazwę, dane binarne obrazu oraz ewentualny błąd.</param>
     Procedure Bind(Const Map : TSimBriefMap);
   End;
 

@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Klient HTTP (WinHTTP) do komunikacji z lokalnym lub zdalnym serwerem Ollama
+/// na potrzeby pobierania listy modeli oraz generowania raportów analizy lotu.
+/// </summary>
 Unit OllamaAnalysisU;
 
 Interface
@@ -7,21 +11,93 @@ Interface
   System.SysUtils, System.Classes, LocalizationU;
 
  Type
+  /// <summary>
+  /// Wątek roboczy pobierający w tle listę dostępnych modeli z serwera Ollama.
+  /// </summary>
+  /// <remarks>
+  /// Tworzony w stanie wstrzymanym (<c>CreateSuspended = True</c>) z <c>FreeOnTerminate = False</c>.
+  /// Destruktor automatycznie przerywa żądanie, czeka na zakończenie wątku i zwalnia <see cref="Models"/>.
+  /// </remarks>
+  /// <threadsafety static="true" instance="false"/>
   TOllamaModelsThread = Class(TThread)
    Private
     fBaseURL : String;
    Protected
+    /// <summary>
+    /// Pobiera listę modeli wywołując <see cref="ListOllamaModels"/> i zapisuje wynik lub błąd.
+    /// </summary>
     Procedure Execute; Override;
    Public
+    /// <summary>
+    /// Posortowana lista nazw modeli zwrócona przez serwer Ollama (własność tego wątku).
+    /// </summary>
+    /// <value>Instancja <see cref="TStringList"/> lub <c>nil</c>, jeśli wystąpił błąd.</value>
     Models : TStringList;
-    Error  : String;
+    /// <summary>
+    /// Komunikat błędu pobierania listy modeli lub pusty napis przy powodzeniu.
+    /// </summary>
+    /// <value>Treść komunikatu błędu.</value>
+    Error : String;
+    /// <summary>
+    /// Inicjalizuje wątek pobierania modeli dla wskazanego adresu bazowego serwera Ollama.
+    /// </summary>
+    /// <param name="BaseURL">Bazowy adres HTTP/HTTPS serwera (pusty oznacza <c>http://localhost:11434</c>).</param>
     Constructor Create(Const BaseURL : String);
+    /// <summary>
+    /// Przerywa operację, oczekuje na zakończenie wątku i zwalnia listę <see cref="Models"/>.
+    /// </summary>
     Destructor  Destroy; Override;
   End;
 
+/// <summary>
+/// Wyznacza pełny adres punktu końcowego <c>/api/tags</c> dla serwera Ollama.
+/// </summary>
+/// <param name="BaseURL">Bazowy adres serwera Ollama (lub pusty dla domyślnego localhost).</param>
+/// <returns>Znormalizowany adres URL do pobierania listy modeli.</returns>
+/// <exception cref="Exception">Zgłaszany, gdy <paramref name="BaseURL"/> jest nieprawidłowym adresem HTTP/HTTPS.</exception>
+
  Function OllamaModelsURL(Const BaseURL : String) : String;
+
+ /// <summary>
+ /// Synchronicznie pobiera posortowaną listę nazw modeli z serwera Ollama.
+ /// </summary>
+ /// <remarks>
+ /// Operacja ma stały limit czasu 5 sekund i obsługuje anulowanie przez funkcję zwrotną
+ /// <paramref name="Cancelled"/>. Wywołujący przejmuje własność zwróconej listy <see cref="TStringList"/>.
+ /// </remarks>
+ /// <param name="BaseURL">Bazowy adres serwera Ollama.</param>
+ /// <param name="Cancelled">Opcjonalny predykat zwracający <c>True</c>, gdy operację należy przerwać.</param>
+ /// <returns>Posortowana, bez duplikatów lista nazw dostępnych modeli.</returns>
+ /// <exception cref="Exception">Zgłaszany przy anulowaniu, przekroczeniu czasu, błędzie HTTP lub nieprawidłowym JSON.</exception>
  Function ListOllamaModels(Const BaseURL : String; Const Cancelled : TFunc<Boolean>) : TStringList;
+
+ /// <summary>
+ /// Wyznacza i waliduje pełny adres punktu końcowego <c>/api/chat</c> dla serwera Ollama.
+ /// </summary>
+ /// <remarks>
+ /// Odrzuca adresy z protokołem innym niż HTTP/HTTPS oraz adresy zawierające parametry zapytania,
+ /// fragmenty lub dane logowania.
+ /// </remarks>
+ /// <param name="BaseURL">Bazowy adres serwera Ollama (pusty przyjmuje <c>http://localhost:11434</c>).</param>
+ /// <returns>Znormalizowany adres URL zakończony ścieżką <c>/api/chat</c>.</returns>
+ /// <exception cref="Exception">Zgłaszany, gdy adres nie spełnia wymagań walidacji.</exception>
  Function OllamaChatURL(Const BaseURL : String) : String;
+
+ /// <summary>
+ /// Wysyła prompt do punktu końcowego <c>/api/chat</c> serwera Ollama i zwraca wygenerowaną odpowiedź.
+ /// </summary>
+ /// <remarks>
+ /// Wywołanie realizowane jest bez strumieniowania (<c>stream = false</c>) z kontrolą limitu czasu
+ /// i możliwością przerwania żądania WinHTTP przez <paramref name="Cancelled"/>.
+ /// </remarks>
+ /// <param name="BaseURL">Bazowy adres serwera Ollama.</param>
+ /// <param name="Model">Nazwa modelu zarejestrowanego w Ollama.</param>
+ /// <param name="Prompt">Treść wiadomości użytkownika (prompt analityczny).</param>
+ /// <param name="TimeoutSeconds">Limit czasu oczekiwania na odpowiedź w sekundach.</param>
+ /// <param name="ContextTokens">Rozmiar kontekstu (<c>num_ctx</c>) w tokenach.</param>
+ /// <param name="Cancelled">Opcjonalny predykat anulowania operacji.</param>
+ /// <returns>Treść wygenerowanej odpowiedzi tekstowej modelu.</returns>
+ /// <exception cref="Exception">Zgłaszany przy braku modelu, anulowaniu, przekroczeniu limitu czasu, błędzie HTTP lub pustej odpowiedzi.</exception>
  Function GenerateOllama(Const BaseURL, Model, Prompt : String; TimeoutSeconds, ContextTokens : Integer; Const Cancelled : TFunc<Boolean>) : String;
 
 Implementation

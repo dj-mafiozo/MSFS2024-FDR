@@ -1,4 +1,6 @@
 ﻿{$StackFrames On}
+/// <summary>Główny moduł lokalizacji interfejsu użytkownika (i18n), obsługi języków oraz bazowych klas formularzy i ramek.</summary>
+/// <remarks>Zarządza bieżącym językiem aplikacji, katalogiem tłumaczeń, przełączaniem układu LTR/RTL oraz zlokalizowanymi oknami dialogowymi.</remarks>
 Unit LocalizationU;
 
 Interface
@@ -6,6 +8,7 @@ Interface
  Uses
   System.Classes, Winapi.Messages, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, System.UITypes, LocalizationCatalogU, i18nLocalizer;
 
+/// <summary>Stałe definiujące listę obsługiwanych języków interfejsu użytkownika (<c>UILanguageCount</c>, kody BCP 47 w <c>UILanguageLocales</c> oraz natywne nazwy w <c>UILanguageNames</c>).</summary>
 { FLD+ }
 
  Const
@@ -83,6 +86,7 @@ Interface
 { FLD- }
 
  Type
+  /// <summary>Bazowa klasa formularza VCL automatycznie podpinana pod system tłumaczeń i synchronizacji menu.</summary>
   TLocalizedForm = Class(TForm)
    Private
     fMenuVisualState    : String;
@@ -90,28 +94,72 @@ Interface
     Procedure CMMenuChanged(Var Message : TMessage); Message CM_MENUCHANGED;
     Procedure RepaintMenu  (Var Message : TMessage); Message WM_APP + $31F;
    Public
+    /// <summary>Tworzy formularz i automatycznie stosuje lokalizację dla bieżącego języka aplikacji.</summary>
+    /// <param name="AOwner">Komponent będący właścicielem formularza.</param>
     Constructor Create(AOwner : TComponent); Override;
   End;
+
+/// <summary>Bazowa klasa ramki VCL automatycznie lokalizowana przy pierwszym przypisaniu rodzica.</summary>
 
   TLocalizedFrame = Class(TFrame)
    Private
     fLocalized : Boolean;
    Protected
+    /// <summary>Przypisuje rodzica ramki i uruchamia jednorazową lokalizację po osadzeniu w oknie.</summary>
+    /// <param name="AParent">Kontrolka nadrzędna, w której osadzana jest ramka.</param>
     Procedure SetParent(AParent : TWinControl); Override;
    Public
+    /// <summary>Tworzy instancję zlokalizowanej ramki.</summary>
+    /// <param name="AOwner">Komponent będący właścicielem ramki.</param>
     Constructor Create(AOwner : TComponent); Override;
   End;
 
+/// <summary>Tłumaczy podany tekst w ramach określonej domeny tłumaczeń.</summary>
+/// <param name="Text">Tekst źródłowy (klucz tłumaczenia).</param>
+/// <param name="Domain">Nazwa domeny w katalogu i18n.</param>
+/// <returns>Przetłumaczony ciąg znaków lub tekst oryginalny w razie braku wpisu.</returns>
+/// <threadsafety>Metoda jest bezpieczna wątkowo dzięki sekcji krytycznej.</threadsafety>
+
  Function TrDomain(Const Text, Domain : String) : String;
+ /// <summary>Tłumaczy podany tekst w domyślnej domenie <c>Application</c>.</summary>
+ /// <param name="Text">Tekst źródłowy (klucz tłumaczenia).</param>
+ /// <returns>Przetłumaczony ciąg znaków.</returns>
+ /// <threadsafety>Metoda jest bezpieczna wątkowo dzięki sekcji krytycznej.</threadsafety>
  Function Tr(Const Text : String) : String;
+ /// <summary>Zwraca aktywny kod języka aplikacji (np. <c>pl-PL</c>).</summary>
+ /// <returns>Znormalizowany kod BCP 47 bieżącego języka.</returns>
  Function Language : String;
+ /// <summary>Zwraca globalną instancję obiektu <c>TLocalizer</c>, tworząc ją i ładując katalog przy pierwszym wywołaniu.</summary>
+ /// <returns>Współdzielona instancja lokalizatora aplikacji.</returns>
  Function AppLocalizer : TLocalizer;
+ /// <summary>Wyświetla zlokalizowane okno dialogowe do wprowadzania pojedynczej wartości tekstowej.</summary>
+ /// <param name="Caption">Tytuł okna dialogowego.</param>
+ /// <param name="Prompt">Etykieta zachęty dla użytkownika.</param>
+ /// <param name="Value">Wartość początkowa i jednocześnie zwracana wartość wprowadzona przez użytkownika.</param>
+ /// <returns><c>True</c>, jeśli użytkownik zatwierdził dialog; <c>False</c> w przypadku anulowania.</returns>
  Function LocalizedInputQuery(Const Caption, Prompt : String; Var Value : String) : Boolean;
+ /// <summary>Wyświetla zlokalizowane okno komunikatu VCL z przetłumaczonymi przyciskami i układem.</summary>
+ /// <param name="Msg">Treść komunikatu.</param>
+ /// <param name="DlgType">Typ okna dialogowego (ikona i charakter komunikatu).</param>
+ /// <param name="Buttons">Zestaw przycisków do wyświetlenia.</param>
+ /// <param name="HelpCtx">Kontekst pomocy powiązany z oknem.</param>
+ /// <returns>Kod wyniku modalnego odpowiadający klikniętemu przyciskowi.</returns>
  Function LocalizedMessageDlg(Const Msg : String; DlgType : TMsgDlgType; Buttons : TMsgDlgButtons; HelpCtx : LongInt) : Integer;
+ /// <summary>Normalizuje podany kod języka do jednego z obsługiwanych kodów z tablicy <see cref="UILanguageLocales"/>.</summary>
+ /// <param name="Locale">Kod języka (np. <c>en</c>, <c>pl_PL</c>, <c>auto</c>).</param>
+ /// <returns>Dopasowany obsługiwany kod BCP 47 lub domyślny język w razie braku dopasowania.</returns>
  Function NormalizeLanguage(Const Locale : String) : String;
+ /// <summary>Wykrywa preferowany język interfejsu systemu Windows i mapuje go na obsługiwany język aplikacji.</summary>
+ /// <returns>Znormalizowany kod BCP 47 odpowiadający ustawieniom systemu Windows.</returns>
  Function WindowsLanguage : String;
+ /// <summary>Zwraca zapisaną preferencję języka użytkownika (kod BCP 47 lub <c>auto</c>).</summary>
+ /// <returns>Preferowany kod języka lub <c>auto</c>.</returns>
  Function LanguagePreference : String;
+ /// <summary>Zmienia aktywny język aplikacji, odświeża wszystkie otwarte formularze i dostosowuje układ LTR/RTL.</summary>
+ /// <param name="Locale">Docelowy kod języka lub <c>auto</c> dla wykrywania z systemu Windows.</param>
  Procedure SetLanguage(Const Locale : String);
+ /// <summary>Podpina translator i stosuje bieżącą lokalizację oraz czcionki do wskazanego drzewa komponentów.</summary>
+ /// <param name="Root">Komponent główny (formularz lub ramka) do zlokalizowania.</param>
  Procedure LocalizeRoot(Root : TComponent);
 
 Implementation

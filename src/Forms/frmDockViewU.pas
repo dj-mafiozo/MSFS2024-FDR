@@ -1,4 +1,7 @@
-﻿Unit frmDockViewU;
+﻿/// <summary>
+/// Jednostka okna dokowalnego hostującego pojedynczą zakładkę widoku oraz funkcji serializacji drzewa dokowania.
+/// </summary>
+Unit frmDockViewU;
 
 Interface
 
@@ -6,26 +9,104 @@ Interface
   System.Classes, System.IniFiles, System.Types, Vcl.Forms, Vcl.Controls, Vcl.ComCtrls;
 
  Type
+  /// <summary>
+  /// Formularz pośredniczący umożliwiający dokowanie i oddokowywanie zakładki <c>TTabSheet</c> między panelem zakładek a oknem pływającym.
+  /// </summary>
+  /// <remarks>
+  /// Przechowuje oryginalną stronę <see cref="Page"/> i jej macierzysty <c>TPageControl</c>, obsługuje podgląd
+  /// dokowania (<see cref="StartDockPreview"/>), zapamiętuje położenie pływające oraz zapisuje i odtwarza układ
+  /// w pliku konfiguracyjnym INI.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TForm">Wymaga wywołania z głównego wątku VCL.</permission>
   TfrmDockView = Class(TForm)
-    Procedure FitClient       (Sender : TObject);
+   /// <summary>
+   /// Dopasowuje rozmiar formularza i osadzonej zakładki do obszaru klienta oraz aktualizuje ikonę akcji <c>aWindow</c>.
+   /// </summary>
+   /// <param name="Sender">Obiekt wywołujący zdarzenie zmiany rozmiaru lub układu.</param>
+    Procedure FitClient(Sender : TObject);
+    /// <summary>
+    /// Tworzy niestandardowy obiekt przeciągania z podglądem dokowania okna.
+    /// </summary>
+    /// <param name="Sender">Formularz rozpoczynający operację dokowania.</param>
+    /// <param name="DragObject">Zwracany obiekt <c>TWindowDragDockObject</c> obsługujący podgląd dokowania.</param>
+    /// <seealso cref="DockPreviewU.TWindowDragDockObject"/>
     Procedure StartDockPreview(Sender : TObject; Var DragObject : TDragDockObject);
-    Procedure FormClose       (Sender : TObject; Var Action : TCloseAction);
+    /// <summary>
+    /// Przechwytuje zamknięcie okna pływającego i zamiast je niszczyć, dokuje je z powrotem do macierzystego <c>TPageControl</c>.
+    /// </summary>
+    /// <param name="Sender">Zamykany formularz.</param>
+    /// <param name="Action">Zawsze ustawiane na <c>caNone</c>, aby zachować okno dokowalne.</param>
+    Procedure FormClose(Sender : TObject; Var Action : TCloseAction);
    Private
     fFitting     : Boolean;
     fFloatBounds : TRect;
     fPage        : TTabSheet;
     fHome        : TPageControl;
    Public
-    Procedure Dock   (NewDockSite : TWinControl; ARect : TRect); Override;
-    Procedure Attach (Page : TTabSheet; Home : TPageControl);
+    /// <summary>
+    /// Dokuje formularz w nowym kontenerze docelowym, zapamiętując poprzednie położenie pływające.
+    /// </summary>
+    /// <param name="NewDockSite">Docelowy kontener dokowania lub <c>nil</c> przy przejściu w tryb pływający.</param>
+    /// <param name="ARect">Prostokąt docelowy dokowania lub okna pływającego.</param>
+    Procedure Dock(NewDockSite : TWinControl; ARect : TRect); Override;
+    /// <summary>
+    /// Przejmuje podaną zakładkę <paramref name="Page"/> i dokuje formularz w macierzystym kontrolerze <paramref name="Home"/>.
+    /// </summary>
+    /// <param name="Page">Zakładka, której zawartość ma być hostowana przez formularz dokowalny.</param>
+    /// <param name="Home">Macierzysty komponent <c>TPageControl</c> służący jako domyślne miejsce dokowania.</param>
+    Procedure Attach(Page : TTabSheet; Home : TPageControl);
+    /// <summary>
+    /// Przełącza formularz między stanem zadokowanym w macierzystym <c>TPageControl</c> a oknem pływającym.
+    /// </summary>
     Procedure Toggle;
+    /// <summary>
+    /// Odtwarza stan dokowania, pozycję pływającą oraz kolejność zakładki z pliku konfiguracyjnego INI.
+    /// </summary>
+    /// <param name="Config">Plik konfiguracyjny zawierający sekcję <c>dock.&lt;PageName&gt;</c>.</param>
+    /// <remarks>
+    /// Współrzędne okna pływającego są ograniczane do bieżącego obszaru roboczego ekranu (<c>Screen.WorkAreaRect</c>).
+    /// </remarks>
     Procedure Restore(Config : TCustomIniFile);
-    Procedure Save   (Config : TCustomIniFile);
+    /// <summary>
+    /// Zapisuje bieżący host dokowania, wymiary okna pływającego oraz kolejność zakładki do pliku INI.
+    /// </summary>
+    /// <param name="Config">Docelowy plik konfiguracyjny INI.</param>
+    Procedure Save(Config : TCustomIniFile);
+    /// <summary>
+    /// Zwraca hostowaną zakładkę z powrotem do macierzystego <c>TPageControl</c> i odłącza ją od formularza.
+    /// </summary>
+    /// <remarks>
+    /// Wywoływane przed zniszczeniem formularza lub przywracaniem domyślnego układu interfejsu.
+    /// </remarks>
     Procedure ReleasePage;
+    /// <summary>
+    /// Zakładka <c>TTabSheet</c> aktualnie osadzona w formularzu dokowalnym.
+    /// </summary>
+    /// <value>Referencja do osadzonej zakładki lub <c>nil</c> po wywołaniu <see cref="ReleasePage"/>.</value>
     Property Page : TTabSheet Read fPage;
   End;
 
+/// <summary>
+/// Zapisuje stan drzewa dokowania (<c>Host.DockManager</c>) w formacie Base64 do sekcji <c>dock.tree</c> pliku INI.
+/// </summary>
+/// <param name="Host">Kontener dokowania, którego menedżer dokowania ma zostać zapisany.</param>
+/// <param name="Config">Docelowy plik konfiguracyjny INI.</param>
+/// <remarks>
+/// Jeśli <paramref name="Host"/> nie posiada przypisanego <c>DockManager</c>, procedura kończy działanie bez błędu.
+/// </remarks>
+
  Procedure SaveDockTree(Host : TWinControl; Config : TCustomIniFile);
+
+ /// <summary>
+ /// Odtwarza strukturę drzewa dokowania kontenera <paramref name="Host"/> z sekcji <c>dock.tree</c> pliku INI.
+ /// </summary>
+ /// <param name="Host">Kontener dokowania, do którego ma zostać załadowany układ.</param>
+ /// <param name="Config">Źródłowy plik konfiguracyjny INI.</param>
+ /// <remarks>
+ /// Uszkodzone lub zbyt duże wpisy (powyżej 1 MiB) są ignorowane, a niepoprawny klucz jest usuwany z konfiguracji,
+ /// aby nie blokować uruchomienia aplikacji.
+ /// </remarks>
  Procedure RestoreDockTree(Host : TWinControl; Config : TCustomIniFile);
 
 Implementation

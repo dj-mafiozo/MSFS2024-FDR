@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Wczytuje z bazy danych historię ekranów FMC/MCDU dla wybranego lotu
+/// i umożliwia szybkie wyszukiwanie stanu ekranu w dowolnej chwili odtwarzania.
+/// </summary>
 Unit FMCReplayU;
 
 Interface
@@ -7,32 +11,85 @@ Interface
   System.SysUtils, System.Generics.Collections, FMCScreensU, FireDAC.Comp.Client;
 
  Type
+  /// <summary>
+  /// Pojedynczy punkt osi czasu odtwarzania ekranu FMC/MCDU.
+  /// </summary>
   TFMCSnapshot = Class
-   Time   : TDateTime;
-   ID     : Int64;
+   /// <summary>Czas symulatora UTC w formacie <see cref="TDateTime"/>.</summary>
+   Time : TDateTime;
+   /// <summary>Klucz główny rekordu z tabeli <c>trip_fmc_screens</c>.</summary>
+   ID : Int64;
+   /// <summary>Zdekodowany ekran FMC (własność tego obiektu).</summary>
    Screen : TFMCScreen;
+   /// <summary>Zwalnia powiązany obiekt <see cref="Screen"/>.</summary>
    Destructor Destroy; Override;
   End;
 
+/// <summary>
+/// Chronologiczna historia ekranów pojedynczego urządzenia CDU/MCDU.
+/// </summary>
+
   TFMCDeviceHistory = Class
-   Name     : String;
+   /// <summary>Wyświetlana nazwa urządzenia w formacie <c>Provider / Device</c>.</summary>
+   Name : String;
+   /// <summary>Identyfikator dostawcy danych samolotu (np. <c>PMDGNG3</c>, <c>FenixA32X</c>).</summary>
    Provider : String;
-   Device   : String;
-   Items    : TObjectList<TFMCSnapshot>;
+   /// <summary>Identyfikator urządzenia CDU (np. <c>0</c>, <c>1</c>).</summary>
+   Device : String;
+   /// <summary>Posortowana chronologicznie lista migawek ekranu (własność tej klasy).</summary>
+   Items : TObjectList<TFMCSnapshot>;
+   /// <summary>Inicjalizuje pustą listę migawek urządzenia.</summary>
    Constructor Create;
+   /// <summary>Zwalnia listę migawek <see cref="Items"/>.</summary>
    Destructor  Destroy; Override;
+   /// <summary>
+   /// Wyszukuje binarnie ostatnią migawkę zarejestrowaną w chwili <paramref name="Time"/> lub wcześniej.
+   /// </summary>
+   /// <param name="Time">Docelowy znacznik czasu odtwarzania (UTC).</param>
+   /// <returns>Znaleziona migawka <see cref="TFMCSnapshot"/> lub <c>nil</c>, jeśli brak wcześniejszego wpisu.</returns>
    Function    AtTime(Time : TDateTime) : TFMCSnapshot;
   End;
 
+/// <summary>
+/// Kompletna historia wszystkich urządzeń FMC/MCDU zarejestrowanych w ramach jednego lotu.
+/// </summary>
+
   TFMCHistory = Class
+   /// <summary>Tytuł samolotu/lotu odczytany z tabeli <c>trips</c>.</summary>
    TripTitle : String;
-   Devices   : TObjectList<TFMCDeviceHistory>;
+   /// <summary>Lista historii poszczególnych urządzeń CDU/MCDU (własność tej klasy).</summary>
+   Devices : TObjectList<TFMCDeviceHistory>;
+   /// <summary>Inicjalizuje pustą listę urządzeń.</summary>
    Constructor Create;
+   /// <summary>Zwalnia listę urządzeń <see cref="Devices"/>.</summary>
    Destructor  Destroy; Override;
+   /// <summary>
+   /// Wczytuje wszystkie zapisane ekrany FMC z tabeli <c>trip_fmc_screens</c> dla wskazanego lotu.
+   /// </summary>
+   /// <remarks>
+   /// Czyści poprzednią zawartość, grupuje rekordy według dostawcy i urządzenia oraz sortuje
+   /// migawki rosnąco według czasu i identyfikatora rekordu.
+   /// </remarks>
+   /// <param name="Connection">Aktywne połączenie FireDAC z bazą danych.</param>
+   /// <param name="Trip">Identyfikator lotu (<c>trip</c>).</param>
    Procedure   Load(Connection : TFDConnection; Trip : Integer);
   End;
 
+/// <summary>
+/// Parsuje znacznik czasu rejestratora (ISO 8601 z opcjonalnym sufiksem dnia tygodnia po <c>_</c>) na UTC <see cref="TDateTime"/>.
+/// </summary>
+/// <param name="Text">Tekst znacznika czasu z kolumny <c>time_zulu</c>.</param>
+/// <param name="Value">Wyjściowa wartość <see cref="TDateTime"/> w UTC.</param>
+/// <returns><c>True</c>, jeśli parsowanie się powiodło; inaczej <c>False</c>.</returns>
+
  Function FMCTime(Const Text : String; Out Value : TDateTime) : Boolean;
+
+ /// <summary>
+ /// Wykrywa rodzinę samolotu (<c>A320</c>, <c>B777</c>, <c>B737</c>) na podstawie tytułu lotu i dostawcy.
+ /// </summary>
+ /// <param name="Title">Tytuł samolotu/lotu z bazy danych.</param>
+ /// <param name="Provider">Identyfikator dostawcy danych samolotu.</param>
+ /// <returns>Kod rodziny (<c>A320</c>, <c>B777</c>, <c>B737</c>) lub pusty napis, gdy rodzina jest nierozpoznana.</returns>
  Function DetectFMCFamily(Const Title, Provider : String) : String;
 
 Implementation

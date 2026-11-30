@@ -1,4 +1,13 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Statyczny katalog 320 zmiennych L:Var profilu samolotu SkySimulations McDonnell Douglas MD-11.
+/// </summary>
+/// <remarks>
+/// Tablica <c>SkySimMD11Fields</c> jest kopiowana do zbiorczego katalogu <see cref="AddonLVarCatalogU.AddonFields"/>
+/// podczas inicjalizacji aplikacji (profil <c>SkySimMD11</c>).
+/// </remarks>
+/// <seealso cref="AddonLVarTypesU.TAddonLVarField"/>
+/// <seealso cref="AddonLVarCatalogU"/>
 Unit SkySimMD11LVarsU;
 
 Interface

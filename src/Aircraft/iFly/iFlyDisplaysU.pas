@@ -1,4 +1,10 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Składanie wielosegmentowych wyświetlaczy cyfrowych i znakowych SDK iFly 737 MAX
+/// (MCP, radia RTP/NAV/ADF, transponder, IRS, wskaźniki paliwa i wysokości kabiny) w czytelne wartości.
+/// </summary>
+/// <seealso cref="iFlySDKCatalogU"/>
+/// <seealso cref="iFlyReaderU"/>
 Unit iFlyDisplaysU;
 
 Interface
@@ -6,10 +12,55 @@ Interface
  Uses
   System.JSON;
 
+/// <summary>
+/// Składa surowe pola segmentów wyświetlaczy iFly w zbiorcze pola wynikowe (<c>_Value</c>, <c>_Text</c>,
+/// <c>_DisplayStatus</c>, opcjonalnie <c>_Codes</c> i <c>_Points</c>) w przekazanym obiekcie JSON.
+/// </summary>
+/// <remarks>
+/// Obsługuje m.in. okna MCP (<c>Course_1</c>, <c>Course_2</c>, <c>HDG</c>, <c>ALT</c>, <c>SPD</c>, <c>VS</c>),
+/// transponder, radia NAV/ADF/RTP, okna IRS oraz wskaźniki ilości paliwa i wysokości kabiny.
+/// </remarks>
+/// <param name="Fields">Obiekt JSON zawierający surowe pola odczytane z SDK iFly 737 MAX (modyfikowany w miejscu).</param>
+/// <param name="RemoveSegments">
+/// Gdy <c>True</c>, usuwa z <paramref name="Fields"/> źródłowe pola pojedynczych cyfr, kropek i symboli po ich złożeniu.
+/// </param>
+
  Procedure AssembleiFlyDisplays(Fields : TJSONObject; RemoveSegments : Boolean = False);
+
+ /// <summary>
+ /// Kompaktuje obiekt SDK iFly 737 MAX, składając wyświetlacze segmentowe i usuwając pola źródłowe segmentów.
+ /// </summary>
+ /// <remarks>
+ /// Działa wyłącznie wtedy, gdy <paramref name="SDK"/> nie jest <c>nil</c>, pole <c>provider</c> ma wartość
+ /// <c>iFly737MAX</c>, a pole <c>fields</c> jest obiektem <see cref="TJSONObject"/>. Po zakończeniu ustawia
+ /// pole <c>representation</c> na <c>assembled-displays-v1</c>.
+ /// </remarks>
+ /// <param name="SDK">Obiekt JSON reprezentujący ramkę SDK iFly 737 MAX (modyfikowany w miejscu).</param>
  Procedure CompactiFlySDK(SDK : TJSONObject);
+
+ /// <summary>
+ /// Zwraca tablicę nazw pól wynikowych <c>*_Value</c> generowanych przez <see cref="AssembleiFlyDisplays"/>.
+ /// </summary>
+ /// <returns>Tablica nazw wszystkich 26 złożonych wyświetlaczy iFly.</returns>
  Function iFlyDisplayNames : TArray<String>;
+
+ /// <summary>
+ /// Dodaje opisy tekstowe wszystkich pól generowanych dla wyświetlaczy iFly do słownika definicji JSON.
+ /// </summary>
+ /// <param name="Definitions">Docelowy obiekt <see cref="TJSONObject"/>, do którego dopisywane są pary nazwa–opis.</param>
  Procedure AddiFlyDisplayDefinitions(Definitions : TJSONObject);
+
+ /// <summary>
+ /// Sprawdza, czy podane pole surowe iFly podlega pominięciu w widoku skompaktowanym.
+ /// </summary>
+ /// <remarks>
+ /// Zwraca <c>True</c> dla pól pojedynczych segmentów wyświetlaczy zastąpionych przez <see cref="AssembleiFlyDisplays"/>
+ /// oraz dla niskopoziomowych pól matrycy CDU (<c>LSKChar[*</c>, <c>LSK_Color[*</c>, <c>LSK_SmallFont[*</c>,
+ /// <c>CDU_FAIL_Status[*</c>, <c>CDU_MSG_Status[*</c>, <c>CDU_EXEC_Status[*</c>, <c>CDU_CALL_Status[*</c>,
+ /// <c>CDU_OFST_Status[*</c>).
+ /// </remarks>
+ /// <param name="Name">Nazwa pola z katalogu <see cref="iFlySDKCatalogU"/>.</param>
+ /// <returns><c>True</c>, jeżeli pole jest pomijane w reprezentacji skompaktowanej; w przeciwnym razie <c>False</c>.</returns>
  Function iFlyCompactField(Const Name : String) : Boolean;
 
 Implementation

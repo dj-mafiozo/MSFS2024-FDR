@@ -1,9 +1,28 @@
-﻿Unit SimulatorPackagesU;
+﻿/// <summary>
+///  Wykrywanie katalogów pakietów <c>Community</c> symulatora Microsoft Flight Simulator 2024.
+/// </summary>
+Unit SimulatorPackagesU;
 
 Interface
 
  Uses
   System.SysUtils;
+
+/// <summary>
+///  Wyszukuje istniejące katalogi <c>Community</c> dla instalacji MSFS 2024 (Microsoft Store oraz Steam).
+/// </summary>
+/// <remarks>
+///  Analizuje pliki <c>UserCfg.opt</c> w standardowych lokalizacjach <c>LocalCache</c> (w tym wariantach
+///  <c>Microsoft.Limitless_*</c>) oraz w <paramref name="RoamingData"/>, odczytując wpis
+///  <c>InstalledPackagesPath</c>. Dodatkowo uwzględnia domyślną ścieżkę Microsoft Store na wypadek
+///  braku pliku <c>UserCfg.opt</c>. Wynikowe ścieżki są znormalizowane, posortowane i pozbawione duplikatów
+///  bez rozróżniania wielkości liter.
+/// </remarks>
+/// <param name="LocalData">Ścieżka katalogu lokalnych danych użytkownika (<c>%LOCALAPPDATA%</c>).</param>
+/// <param name="RoamingData">Ścieżka katalogu danych roamingowych użytkownika (<c>%APPDATA%</c>).</param>
+/// <returns>
+///  Tablica pełnych ścieżek do istniejących katalogów <c>Community</c> (może być pusta, jeśli żaden nie istnieje).
+/// </returns>
 
  Function SimulatorCommunityDirectories(Const LocalData, RoamingData : String) : TArray<String>;
 

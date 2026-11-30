@@ -1,10 +1,20 @@
-﻿{$StackFrames On}
+{$StackFrames On}
+/// <summary>
+/// Zapewnia lekkie renderowanie podstawowej składni Markdown (nagłówki, cytaty, listy,
+/// pogrubienie, kursywa, kod śródliniowy i etykiety linków) do kontrolki VCL <c>TRichEdit</c>.
+/// </summary>
 Unit MarkdownRichEditU;
 
 Interface
 
  Uses
   Vcl.ComCtrls;
+
+/// <summary>
+/// Czyści kontrolkę <paramref name="Rich"/> i wstawia sformatowaną treść na podstawie tekstu Markdown.
+/// </summary>
+/// <param name="Rich">Docelowa kontrolka <c>TRichEdit</c>.</param>
+/// <param name="Markdown">Źródłowy tekst w formacie Markdown.</param>
 
  Procedure RenderMarkdown(Rich : TRichEdit; Const Markdown : String);
 

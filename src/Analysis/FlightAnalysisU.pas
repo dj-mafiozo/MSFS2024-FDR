@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Obsługuje asynchroniczną analizę zdarzeń lotu przez zewnętrznych i lokalnych dostawców AI
+/// (Gemini, Codex CLI, Ollama) oraz budowanie promptu analitycznego.
+/// </summary>
 Unit FlightAnalysisU;
 
 Interface
@@ -8,6 +12,15 @@ Interface
   System.JSON, System.Net.HttpClient, System.Net.URLClient, LocalizationU;
 
  Type
+  /// <summary>
+  /// Wątek roboczy wykonujący zapytanie analityczne do wybranego dostawcy AI.
+  /// </summary>
+  /// <remarks>
+  /// Tworzony w stanie wstrzymanym (<c>CreateSuspended = True</c>) z <c>FreeOnTerminate = False</c>.
+  /// Po zakończeniu wynik raportu dostępny jest w polu <see cref="Report"/>, a ewentualny
+  /// komunikat błędu w polu <see cref="Error"/>.
+  /// </remarks>
+  /// <threadsafety static="true" instance="false"/>
   TAnalysisThread = Class(TThread)
    Private
     fKey           : String;
@@ -21,14 +34,58 @@ Interface
     Procedure RunGemini;
     Procedure RunCodex;
    Protected
+    /// <summary>
+    /// Główna metoda wątku kierująca wykonanie do wybranego dostawcy (<c>codex</c>, <c>ollama</c> lub <c>gemini</c>).
+    /// </summary>
+    /// <remarks>
+    /// Wszelkie wyjątki przechwytywane są wewnętrznie i zapisywane w polu <see cref="Error"/>.
+    /// </remarks>
     Procedure Execute; Override;
    Public
-    Report    : String;
-    Error     : String;
-    RowID     : Integer;
+    /// <summary>
+    /// Wygenerowany raport analizy w formacie Markdown (pusty w przypadku błędu).
+    /// </summary>
+    /// <value>Tekst raportu zwrócony przez model AI.</value>
+    Report : String;
+    /// <summary>
+    /// Komunikat błędu z wykonania analizy lub pusty napis, gdy operacja zakończyła się powodzeniem.
+    /// </summary>
+    /// <value>Treść wyjątku lub błędu HTTP/CLI.</value>
+    Error : String;
+    /// <summary>
+    /// Identyfikator wiersza zdarzenia w bazie danych, którego dotyczy analiza.
+    /// </summary>
+    /// <value>Klucz główny rekordu kontaktu.</value>
+    RowID : Integer;
+    /// <summary>
+    /// Nazwa tabeli bazy danych powiązanej z analizowanym zdarzeniem (np. <c>trip_touchdowns</c>).
+    /// </summary>
+    /// <value>Nazwa tabeli SQL.</value>
     TableName : String;
+    /// <summary>
+    /// Inicjalizuje wątek analizy AI dla wskazanego dostawcy i promptu.
+    /// </summary>
+    /// <param name="Provider">Identyfikator dostawcy: <c>gemini</c>, <c>codex</c> lub <c>ollama</c>.</param>
+    /// <param name="Key">Klucz API (używany dla dostawcy Gemini).</param>
+    /// <param name="Model">Nazwa modelu AI do wywołania.</param>
+    /// <param name="Prompt">Pełna treść promptu wraz z danymi JSON zdarzenia.</param>
+    /// <param name="CodexPath">Opcjonalna ścieżka do natywnego pliku <c>codex.exe</c>.</param>
+    /// <param name="TimeoutSeconds">Limit czasu operacji w sekundach (ograniczany do zakresu 1..1800).</param>
+    /// <param name="OllamaURL">Bazowy adres HTTP/HTTPS serwera Ollama.</param>
+    /// <param name="OllamaContext">Rozmiar okna kontekstowego w tokenach dla Ollama (zakres 2048..262144).</param>
     Constructor Create(Const Provider, Key, Model, Prompt, CodexPath : String; TimeoutSeconds : Integer = 180; Const OllamaURL : String = 'http://localhost:11434'; OllamaContext : Integer = 32768);
   End;
+
+/// <summary>
+/// Buduje kompletny prompt instrukcyjny wraz z osadzonym kontekstem JSON zdarzenia.
+/// </summary>
+/// <remarks>
+/// Zawiera reguły interpretacji próbek różnicowych, pogody naziemnej, danych FMC/SDK/SimBrief
+/// oraz wymusza wygenerowanie raportu Markdown w bieżącym języku aplikacji (<c>Language</c>).
+/// </remarks>
+/// <param name="Data">Zserializowany kontekst JSON zdarzenia (np. z <see cref="AnalysisContextU.BuildContactContext"/>).</param>
+/// <param name="EventKind">Opis rodzaju zdarzenia (np. start lub lądowanie).</param>
+/// <returns>Gotowy tekst promptu do wysłania do modelu AI.</returns>
 
  Function BuildAnalysisPrompt(Const Data, EventKind : String) : String;
 

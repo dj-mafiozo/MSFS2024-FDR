@@ -1,4 +1,5 @@
-﻿Unit MetarDecodeU;
+﻿/// <summary>Dekoder depesz METAR oraz narzędzia do ich czytelnego formatowania i porównywania pogody symulatora z rzeczywistą.</summary>
+Unit MetarDecodeU;
 
 Interface
 
@@ -6,33 +7,67 @@ Interface
   System.SysUtils;
 
  Type
+  /// <summary>Struktura przechowująca zdekodowane parametry pojedynczej depeszy METAR.</summary>
+  /// <remarks>Pola liczbowe niedostępne w depeszy przyjmują wartość <c>NaN</c>.</remarks>
   TDecodedMetar = Record
    Public
-    Station           : String;
-    TimeGroup         : String;
-    Flags             : String;
-    WindVariable      : String;
-    Clouds            : String;
-    Weather           : String;
-    Trend             : String;
-    Remarks           : String;
-    Unknown           : String;
-    WindDirection     : Double;
-    WindKnots         : Double;
-    GustKnots         : Double;
-    VisibilityMeters  : Double;
-    Temperature       : Double;
-    DewPoint          : Double;
-    QNH               : Double;
-    VariableWind      : Boolean;
-    CAVOK             : Boolean;
+    /// <summary>Czteroliterowy kod ICAO stacji meteorologicznej.</summary>
+    Station : String;
+    /// <summary>Grupa czasu obserwacji (np. <c>121450Z</c>).</summary>
+    TimeGroup : String;
+    /// <summary>Flagi depeszy (np. <c>SPECI</c>, <c>AUTO</c>, <c>COR</c>).</summary>
+    Flags : String;
+    /// <summary>Zakres zmienności kierunku wiatru (np. <c>180V240</c>).</summary>
+    WindVariable : String;
+    /// <summary>Grupy zachmurzenia (np. <c>FEW020 SCT045</c>).</summary>
+    Clouds : String;
+    /// <summary>Zjawiska pogodowe (np. <c>-RA BR</c>, <c>NSW</c>).</summary>
+    Weather : String;
+    /// <summary>Prognoza trendu (np. <c>NOSIG</c>, <c>BECMG ...</c>, <c>TEMPO ...</c>).</summary>
+    Trend : String;
+    /// <summary>Sekcja uwag po znaczniku <c>RMK</c>.</summary>
+    Remarks : String;
+    /// <summary>Nierozpoznane tokeny depeszy.</summary>
+    Unknown : String;
+    /// <summary>Kierunek wiatru w stopniach (0–359) lub <c>NaN</c> dla wiatru zmiennego/braku danych.</summary>
+    WindDirection : Double;
+    /// <summary>Prędkość wiatru przeliczona na węzły (KT).</summary>
+    WindKnots : Double;
+    /// <summary>Prędkość porywów wiatru w węzłach (KT) lub <c>NaN</c>, gdy brak porywów.</summary>
+    GustKnots : Double;
+    /// <summary>Widzialność pozioma przeliczona na metry.</summary>
+    VisibilityMeters : Double;
+    /// <summary>Temperatura powietrza w stopniach Celsjusza.</summary>
+    Temperature : Double;
+    /// <summary>Temperatura punktu rosy w stopniach Celsjusza.</summary>
+    DewPoint : Double;
+    /// <summary>Ciśnienie QNH przeliczone na hektopaskale (hPa).</summary>
+    QNH : Double;
+    /// <summary>Określa, czy kierunek wiatru jest zmienny (<c>VRB</c>).</summary>
+    VariableWind : Boolean;
+    /// <summary>Określa wystąpienie warunku <c>CAVOK</c>.</summary>
+    CAVOK : Boolean;
+    /// <summary>Określa, że widzialność wynosi co najmniej podaną wartość (np. <c>9999</c>, <c>P6SM</c>).</summary>
     VisibilityAtLeast : Boolean;
-    VisibilityLess    : Boolean;
-    NILReport         : Boolean;
+    /// <summary>Określa, że widzialność jest mniejsza niż podana wartość (np. <c>0000</c>, <c>M1/4SM</c>).</summary>
+    VisibilityLess : Boolean;
+    /// <summary>Określa raport pusty oznaczony jako <c>NIL</c>.</summary>
+    NILReport : Boolean;
   End;
 
+/// <summary>Parsuje surowy tekst depeszy METAR do struktury <see cref="TDecodedMetar"/>.</summary>
+/// <param name="Raw">Surowy ciąg znaków depeszy METAR.</param>
+/// <returns>Zdekodowane pola depeszy METAR.</returns>
+
  Function DecodeMetarReport(Const Raw : String) : TDecodedMetar;
+ /// <summary>Formatuje surową depeszę METAR do czytelnego, zlokalizowanego opisu wieloliniowego.</summary>
+ /// <param name="Raw">Surowy ciąg znaków depeszy METAR.</param>
+ /// <returns>Czytelny opis tekstowy warunków pogodowych.</returns>
  Function DecodedMetarText(Const Raw : String) : String;
+ /// <summary>Porównuje depeszę METAR z symulatora z depeszą ze świata rzeczywistego i zwraca podsumowanie różnic.</summary>
+ /// <param name="Simulator">Surowa depesza METAR z symulatora MSFS.</param>
+ /// <param name="RealWorld">Surowa depesza METAR ze źródła rzeczywistego.</param>
+ /// <returns>Zlokalizowany tekst z porównaniem wiatru, widzialności, temperatury, punktu rosy i QNH.</returns>
  Function CompareMetarReports(Const Simulator, RealWorld : String) : String;
 
 Implementation

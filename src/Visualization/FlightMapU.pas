@@ -1,4 +1,8 @@
-﻿{$StackFrames On}
+{$StackFrames On}
+/// <summary>
+/// Implementuje interaktywną kontrolkę mapy trasy lotu opartej na kafelkach OpenStreetMap
+/// z asynchronicznym pobieraniem kafelków w tle i lokalną pamięcią podręczną na dysku.
+/// </summary>
 Unit FlightMapU;
 
 Interface
@@ -10,17 +14,40 @@ Interface
   FlightDatabaseU, FlightPlanU, LocalizationU;
 
  Type
+  /// <summary>
+  /// Wątek roboczy pobierający brakujące lub wygasłe (starsze niż 7 dni) kafelki mapy PNG
+  /// z serwera OpenStreetMap do lokalnego katalogu pamięci podręcznej.
+  /// </summary>
+  /// <threadsafety static="true" instance="true"/>
   TTileWorker = Class(TThread)
    Private
     fQueue : TThreadList<String>;
     fRoot  : String;
    Protected
+    /// <summary>Główna pętla wątku pobierająca kolejne klucze kafelków z kolejki.</summary>
     Procedure Execute; Override;
    Public
-    Constructor Create (Const Root : String);
+    /// <summary>
+    /// Tworzy wątek pobierania kafelków (w stanie wstrzymanym) ze wskazanym katalogiem cache.
+    /// </summary>
+    /// <param name="Root">Ścieżka bazowego katalogu zapisu kafelków PNG.</param>
+    Constructor Create(Const Root : String);
+    /// <summary>
+    /// Kończy pracę wątku, oczekuje na jego zatrzymanie i zwalnia kolejkę żądań.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Dodaje klucz kafelka (w formacie <c>z/x/y</c>) do kolejki pobierania.
+    /// </summary>
+    /// <param name="Key">Klucz kafelka w konwencji Slippy Map (<c>zoom/x/y</c>).</param>
     Procedure   Request(Const Key : String);
   End;
+
+/// <summary>
+/// Kontrolka VCL wyświetlająca trasę lotu, plan lotu oraz bieżącą pozycję samolotu
+/// na podkładzie mapowym Web Mercator z obsługą przesuwania i przybliżania myszą.
+/// </summary>
+/// <permission cref="Vcl.Controls.TCustomControl">Operacje rysowania i obsługi zdarzeń wymagają wątku głównego VCL.</permission>
 
   TFlightMap = Class(TCustomControl)
    Private
@@ -39,17 +66,41 @@ Interface
     Procedure Tick   (Sender : TObject);
     Function  Project(Lat, Lon : Double) : TPointF;
    Protected
+    /// <summary>Renderuje kafelki mapy, plan lotu, ślad trasy oraz znacznik bieżącej pozycji.</summary>
     Procedure Paint; Override;
-    Procedure MouseDown   (Button : TMouseButton; Shift : TShiftState; x, y : Integer); Override;
-    Procedure MouseUp     (Button : TMouseButton; Shift : TShiftState; x, y : Integer); Override;
-    Procedure MouseMove   (Shift : TShiftState; x, y : Integer); Override;
+    /// <summary>Rozpoczyna przeciąganie mapy lewym przyciskiem myszy.</summary>
+    Procedure MouseDown(Button : TMouseButton; Shift : TShiftState; x, y : Integer); Override;
+    /// <summary>Kończy przeciąganie mapy.</summary>
+    Procedure MouseUp(Button : TMouseButton; Shift : TShiftState; x, y : Integer); Override;
+    /// <summary>Przesuwa środek mapy podczas przeciągania myszą.</summary>
+    Procedure MouseMove(Shift : TShiftState; x, y : Integer); Override;
+    /// <summary>Zmienia poziom przybliżenia mapy kółkiem myszy.</summary>
     Function  DoMouseWheel(Shift : TShiftState; WheelDelta : Integer; MousePos : TPoint) : Boolean; Override;
    Public
+    /// <summary>Określa, czy mapa ma pobierać i wyświetlać kafelki podkładowe OpenStreetMap.</summary>
     TilesEnabled : Boolean;
-    Constructor Create   (AOwner : TComponent); Override;
+    /// <summary>
+    /// Tworzy kontrolkę mapy, uruchamia wątek <see cref="TTileWorker"/> oraz timer odświeżania kafelków.
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu VCL.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Zatrzymuje wątek pobierania kafelków i zwalnia pamięć podręczną obrazów.
+    /// </summary>
     Destructor  Destroy; Override;
-    Procedure   SetData  (Data : TTripPlot);
+    /// <summary>
+    /// Ustawia wykres lotu do wyświetlenia na mapie, zeruje kursor i dopasowuje widok do trasy.
+    /// </summary>
+    /// <param name="Data">Obiekt <see cref="TTripPlot"/> do wyświetlenia (lub <c>nil</c>).</param>
+    Procedure   SetData(Data : TTripPlot);
+    /// <summary>
+    /// Ustawia indeks bieżącego punktu lotu (znacznika samolotu) i odświeża mapę.
+    /// </summary>
+    /// <param name="Index">Indeks punktu w <c>TTripPlot.Points</c>.</param>
     Procedure   SetCursor(Index : Integer);
+    /// <summary>
+    /// Dopasowuje środek i poziom przybliżenia mapy tak, aby objąć całą trasę lotu.
+    /// </summary>
     Procedure   Fit;
   End;
 

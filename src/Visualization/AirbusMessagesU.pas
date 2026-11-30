@@ -1,4 +1,8 @@
-﻿Unit AirbusMessagesU;
+/// <summary>
+/// Dekoduje i renderuje komunikaty tekstowe ECAM E/WD samolotów Airbus
+/// z katalogu kodów FlyByWire oraz obsługuje ich sekwencje sterujące kolorami i stylami.
+/// </summary>
+Unit AirbusMessagesU;
 
 // FBW message catalog: Copyright (c) 2022-2026 FlyByWire Simulations, GPL-3.0.
 
@@ -7,8 +11,31 @@ Interface
  Uses
   AirbusDataU, Vcl.Graphics;
 
+/// <summary>
+/// Dekoduje pojedynczy numeryczny kod komunikatu ECAM na tekst z sekwencjami sterującymi ANSI/FBW.
+/// </summary>
+/// <param name="Code">Całkowity kod komunikatu z katalogu FBW (zakres 0..999999999).</param>
+/// <param name="PreviousGroup">Nazwa poprzedniej grupy komunikatów; aktualizowana w celu pomijania powtarzającego się nagłówka grupy.</param>
+/// <returns>Sformatowany tekst komunikatu albo pusty napis dla kodu 0 lub wartości nieprawidłowej.</returns>
+
  Function AirbusMessage(Code : Double; Var PreviousGroup : String) : String;
+ /// <summary>
+ /// Składa 7 linii komunikatów dolnej strefy E/WD (lewej lub prawej kolumny) rozdzielonych znakiem <c>#13</c>.
+ /// </summary>
+ /// <param name="Data">Adapter danych <see cref="TAirbusData"/> dla bieżącej próbki.</param>
+ /// <param name="Right"><c>True</c> dla prawej kolumny E/WD (<c>LOWER_RIGHT_LINE</c>), <c>False</c> dla lewej (<c>LOWER_LEFT_LINE</c>).</param>
+ /// <returns>Wieloliniowy tekst komunikatów lub etykieta zastępcza <c>TEXT --</c>, gdy żadna linia nie ma danych.</returns>
  Function AirbusMessageLines(Data : TAirbusData; Right : Boolean) : String;
+ /// <summary>
+ /// Renderuje tekst komunikatu ECAM na płótnie z obsługą kolorów, podkreślenia, ramek i migania.
+ /// </summary>
+ /// <param name="Canvas">Docelowe płótno <c>TCanvas</c>.</param>
+ /// <param name="x">Współrzędna X początku pierwszej linii.</param>
+ /// <param name="y">Współrzędna Y początku pierwszej linii.</param>
+ /// <param name="FontSize">Rozmiar czcionki <c>Consolas</c> w punktach.</param>
+ /// <param name="LineHeight">Odstęp pionowy między kolejnymi liniami w pikselach.</param>
+ /// <param name="Message">Tekst zawierający ewentualne sekwencje sterujące <c>#27...m</c> oraz podziały linii <c>#13</c>.</param>
+ /// <param name="FlashOn">Bieżąca faza cyklu migania (<c>True</c> pokazuje fragmenty migające, <c>False</c> je ukrywa).</param>
  Procedure DrawAirbusText(Canvas : TCanvas; x, y, FontSize, LineHeight : Integer; Const Message : String; FlashOn : Boolean);
 
 Implementation

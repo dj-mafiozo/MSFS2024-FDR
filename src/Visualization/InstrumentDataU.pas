@@ -1,4 +1,8 @@
-﻿{$StackFrames On}
+{$StackFrames On}
+/// <summary>
+/// Zapewnia podstawowe funkcje odczytu i walidacji wartości telemetrycznych dla przyrządów pokładowych
+/// oraz automatyczne rozpoznawanie profilu awioniki samolotu.
+/// </summary>
 Unit InstrumentDataU;
 
 Interface
@@ -7,21 +11,59 @@ Interface
   System.SysUtils, System.Math, FlightDatabaseU;
 
  Type
+  /// <summary>
+  /// Typ zestawu przyrządów pilotażowych dobrany dla danego samolotu.
+  /// </summary>
   TInstrumentKind = (ikGaAnalog, ikGaGlass, ikAirlinerClassic, ikAirlinerPFD, ikB38MPFD, ikA320PFD);
 
+/// <summary>
+/// Rozpoznany profil przyrządów i konfiguracji napędowej samolotu.
+/// </summary>
+
   TInstrumentProfile = Record
-   Kind        : TInstrumentKind;
-   EngineType  : Integer;
+   /// <summary>Typ prezentacji przyrządów (<see cref="TInstrumentKind"/>).</summary>
+   Kind : TInstrumentKind;
+   /// <summary>Kod typu silnika z SimConnect (<c>engine_type</c>, 0..6) lub <c>-1</c>, gdy nieznany.</summary>
+   EngineType : Integer;
+   /// <summary>Liczba silników (<c>number_of_engines</c>, 0..16).</summary>
    EngineCount : Integer;
-   Title       : String;
+   /// <summary>Tytuł samolotu odczytany z wykresu lotu.</summary>
+   Title : String;
   End;
 
  Var
+  /// <summary>
+  /// Opcjonalne wymuszenie typu przyrządów (<c>Ord(TInstrumentKind)</c>); wartość <c>-1</c> oznacza wykrywanie automatyczne.
+  /// </summary>
   InstrumentKindOverride : Integer = -1;
 
+/// <summary>
+/// Odczytuje wartość liczbową zmiennej telemetrycznej o podanej nazwie dla wskazanego punktu wykresu lotu.
+/// </summary>
+/// <param name="Plot">Wykres lotu z telemetrią.</param>
+/// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
+/// <param name="Name">Nazwa zmiennej w <c>Plot.Labels</c>.</param>
+/// <returns>Wartość zmiennej albo <c>NaN</c>, jeśli wykres, indeks lub nazwa są nieprawidłowe.</returns>
+
  Function InstrumentValue(Plot : TTripPlot; Index : Integer; Const Name : String) : Double;
+ /// <summary>
+ /// Sprawdza, czy wartość zmiennoprzecinkowa nadaje się do wyświetlenia na przyrządzie (nie jest <c>NaN</c> ani nieskończonością).
+ /// </summary>
+ /// <param name="v">Badana wartość liczbowa.</param>
+ /// <returns><c>True</c>, jeśli <paramref name="v"/> jest liczbą skończoną; w przeciwnym razie <c>False</c>.</returns>
  Function InstrumentValid(v : Double) : Boolean;
+ /// <summary>
+ /// Wyznacza profil przyrządów i napędu na podstawie tytułu, kodu ICAO oraz zmiennych telemetrycznych samolotu.
+ /// </summary>
+ /// <param name="Plot">Wykres lotu z metadanymi i telemetrią.</param>
+ /// <param name="Index">Indeks próbki używany do odczytu typu i liczby silników.</param>
+ /// <returns>Rekord <see cref="TInstrumentProfile"/> z rozpoznanym typem przyrządów (z uwzględnieniem <see cref="InstrumentKindOverride"/>).</returns>
  Function InstrumentProfile(Plot : TTripPlot; Index : Integer) : TInstrumentProfile;
+ /// <summary>
+ /// Zwraca czytelną etykietę tekstową dla typu zestawu przyrządów.
+ /// </summary>
+ /// <param name="Kind">Wartość wyliczenia <see cref="TInstrumentKind"/>.</param>
+ /// <returns>Krótka nazwa profilu (np. <c>A320 / PFD</c>, <c>B38M / PFD</c>, <c>GA / ANALOG</c>).</returns>
  Function InstrumentKindName(Kind : TInstrumentKind) : String;
 
 Implementation

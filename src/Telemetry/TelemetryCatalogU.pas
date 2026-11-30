@@ -1,38 +1,78 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Centralny katalog pól telemetrii SimConnect, mapowania kolumn bazy danych
+/// (numerycznych, spakowanych grup bitowych oraz silnikowych) i rejestrowanych zdarzeń symulatora.
+/// </summary>
 Unit TelemetryCatalogU;
 
 Interface
 
  Type
+  /// <summary>
+  /// Definicja pojedynczego pola telemetrii SimConnect w buforze binarnym próbki.
+  /// </summary>
   TSimField = Record
-   Name         : String;
-   SimVar       : String;
-   Units        : String;
-   DataType     : Integer;
-   Offset       : Integer;
-   Size         : Integer;
+   /// <summary>Kanoniczna nazwa pola używana w bazie danych, JSON i kodzie aplikacji.</summary>
+   Name : String;
+   /// <summary>Nazwa zmiennej SimVar przekazywana do <c>SimConnect_AddToDataDefinition</c>.</summary>
+   SimVar : String;
+   /// <summary>Jednostka SimConnect (np. <c>Knots</c>, <c>Feet</c>, <c>Bool</c>, <c>Degrees</c>).</summary>
+   Units : String;
+   /// <summary>Kod typu danych SimConnect (<c>4</c> = <c>FLOAT64</c>, pozostałe = łańcuchy znaków).</summary>
+   DataType : Integer;
+   /// <summary>Przesunięcie (offset) pola w bajtach względem początku bufora próbki.</summary>
+   Offset : Integer;
+   /// <summary>Rozmiar pola w bajtach w strukturze binarnej SimConnect.</summary>
+   Size : Integer;
+   /// <summary>Opcjonalna mapa wartości liczbowych na etykiety tekstowe do wyświetlania w UI.</summary>
    DisplayValue : String;
   End;
 
+/// <summary>
+/// Mapowanie pola telemetrii na kolumnę numeryczną w tabeli <c>trip_data</c>.
+/// </summary>
+
   TNumericColumn = Record
-   Name       : String;
-   SQLType    : String;
+   /// <summary>Nazwa kolumny SQL w tabeli <c>trip_data</c>.</summary>
+   Name : String;
+   /// <summary>Typ kolumny SQL (np. <c>REAL</c>, <c>INTEGER</c>).</summary>
+   SQLType : String;
+   /// <summary>Indeks odpowiadającego pola w tablicy <c>SimFields</c>.</summary>
    FieldIndex : Integer;
   End;
+
+/// <summary>
+/// Mapowanie pola logicznego (boolean) na konkretny bit w kolumnie <c>bool_group_N</c>.
+/// </summary>
 
   TBooleanColumn = Record
-   Name       : String;
+   /// <summary>Kanoniczna nazwa flagi logicznej.</summary>
+   Name : String;
+   /// <summary>Indeks odpowiadającego pola w tablicy <c>SimFields</c>.</summary>
    FieldIndex : Integer;
-   Group      : Integer;
-   Bit        : Integer;
+   /// <summary>Numer grupy bitowej (<c>bool_group_&lt;Group&gt;</c>).</summary>
+   Group : Integer;
+   /// <summary>Pozycja bitu (0..31) wewnątrz grupy.</summary>
+   Bit : Integer;
   End;
+
+/// <summary>
+/// Mapowanie pola silnikowego na kolumnę tabeli <c>trip_engine_data</c>.
+/// </summary>
 
   TEngineColumn = Record
-   Name       : String;
-   SQLType    : String;
+   /// <summary>Nazwa kolumny SQL w tabeli danych silników.</summary>
+   Name : String;
+   /// <summary>Typ kolumny SQL.</summary>
+   SQLType : String;
+   /// <summary>Bazowy indeks pola w tablicy <c>SimFields</c>.</summary>
    FieldIndex : Integer;
   End;
 
+/// <summary>
+/// Katalog stałych telemetrii: liczba pól (<c>FieldCount</c>), rozmiar bufora (<c>PayloadSize</c>),
+/// tablica <c>SimFields</c> oraz powiązane tabele mapowania kolumn i zdarzeń SimConnect.
+/// </summary>
 { FLD+ }
 
  Const

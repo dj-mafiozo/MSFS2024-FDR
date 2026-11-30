@@ -1,4 +1,13 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Statyczny katalog 488 zmiennych L:Var profilu samolotu SkySimulations McDonnell Douglas DC-9.
+/// </summary>
+/// <remarks>
+/// Tablica <c>SkySimDC9Fields</c> jest kopiowana do zbiorczego katalogu <see cref="AddonLVarCatalogU.AddonFields"/>
+/// podczas inicjalizacji aplikacji (profil <c>SkySimDC9</c>).
+/// </remarks>
+/// <seealso cref="AddonLVarTypesU.TAddonLVarField"/>
+/// <seealso cref="AddonLVarCatalogU"/>
 Unit SkySimDC9LVarsU;
 
 Interface

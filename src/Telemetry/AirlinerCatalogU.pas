@@ -1,8 +1,16 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Katalog wspólnych zmiennych L-var z grupy <c>AIRLINER_*</c> (prędkości V, wysokości
+/// przelotowe, tryby ciągu i fazy lotu) wraz z odpowiadającymi im jednostkami SimConnect.
+/// </summary>
 Unit AirlinerCatalogU;
 
 Interface
 
+/// <summary>
+/// Liczba zmiennych (<c>AirlinerVarCount</c>), tablica nazw (<c>AirlinerNames</c>)
+/// oraz tablica jednostek (<c>AirlinerUnits</c>) wspólnych L-varów samolotów pasażerskich.
+/// </summary>
 { FLD+ }
 
  Const

@@ -1,4 +1,5 @@
 ﻿{$StackFrames On}
+/// <summary>Ładowanie katalogu tłumaczeń <c>MSFS2024-FDR.i18n</c> z zasobów wbudowanych lub z dysku.</summary>
 Unit LocalizationCatalogU;
 
 Interface
@@ -7,12 +8,20 @@ Interface
   i18nLocalizer;
 
  Type
+  /// <summary>Rozszerzenie klasy <c>TLocalizer</c> udostępniające publicznie właściwość <c>Catalog</c>.</summary>
   TApplicationLocalizer = Class(TLocalizer)
    Public
+    /// <summary>Katalog tłumaczeń załadowany do lokalizatora aplikacji.</summary>
     Property Catalog;
   End;
 
+/// <summary>Zwraca ścieżkę do pliku katalogu tłumaczeń <c>MSFS2024-FDR.i18n</c>.</summary>
+/// <returns>Bezwzględna ścieżka do pliku katalogu obok EXE lub w katalogu <c>..\Translations</c>.</returns>
+
  Function ApplicationCatalogFile : String;
+ /// <summary>Ładuje katalog tłumaczeń do wskazanego lokalizatora z zasobu <c>SETUP_I18N</c> lub z pliku na dysku.</summary>
+ /// <param name="Localizer">Docelowa instancja lokalizatora aplikacji.</param>
+ /// <remarks>Tymczasowo inicjalizuje COM (STA) na potrzeby parsera XML używanego przez bibliotekę i18n.</remarks>
  Procedure LoadApplicationCatalog(Localizer : TApplicationLocalizer);
 
 Implementation

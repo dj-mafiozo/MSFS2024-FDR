@@ -1,4 +1,13 @@
 {$StackFrames On}
+/// <summary>
+///  Jednostka migracji starszych baz danych SQLite rejestratora lotów do bieżącego schematu natywnego.
+/// </summary>
+/// <remarks>
+///  Odpowiada za tworzenie kopii zapasowej przed aktualizacją schematu, dodanie jawnego klucza
+///  głównego <c>id</c> w tabeli <c>trip_data</c>, ekstrakcję historycznych danych silników do
+///  znormalizowanej tabeli <c>trip_engine_data</c> oraz korektę znaku przesunięcia strefy czasowej
+///  w kolumnach czasu lokalnego (ustawiając <c>PRAGMA user_version = 1</c>).
+/// </remarks>
 Unit LegacyMigrationU;
 
 Interface
@@ -6,6 +15,31 @@ Interface
  Uses
   System.SysUtils, System.Classes, System.IOUtils, System.Math, Data.DB, FireDAC.Comp.Client, FireDAC.Stan.Param, FireDAC.Phys.SQLite, FireDAC.Phys.SQLiteWrapper,
   TelemetryCatalogU;
+
+/// <summary>
+///  Przeprowadza migrację otwartej bazy danych SQLite ze starszego schematu do wersji natywnej.
+/// </summary>
+/// <remarks>
+///  <para>
+///   Jeżeli <paramref name="Existing"/> ma wartość <c>True</c> i wymagana jest migracja (brak klucza
+///   głównego <c>id</c> w <c>trip_data</c> lub <c>PRAGMA user_version &lt; 1</c>), przed modyfikacją
+///   tworzona jest kopia zapasowa pliku bazy (<c>&lt;Path&gt;.before-native-&lt;GUID&gt;.db</c>).
+///  </para>
+///  <para>
+///   Operacje zmiany struktury i aktualizacji znaczników czasu wykonywane są w osobnych transakcjach
+///   z wycofaniem (<c>Rollback</c>) w przypadku błędu.
+///  </para>
+/// </remarks>
+/// <param name="DB">Otwarte połączenie FireDAC do aktualizowanej bazy SQLite.</param>
+/// <param name="Path">Ścieżka pliku bazy danych używana jako źródło kopii zapasowej.</param>
+/// <param name="Existing">
+///  <c>True</c>, gdy baza istniała przed otwarciem (wymusza kopię zapasową przed migracją);
+///  <c>False</c> dla nowo utworzonej bazy.
+/// </param>
+/// <param name="DriverLink">Łącze sterownika SQLite FireDAC wykorzystywane przez <c>TFDSQLiteBackup</c>.</param>
+/// <exception cref="System.SysUtils.Exception">
+///  Propaguje wyjątki FireDAC/SQLite napotkane podczas tworzenia kopii zapasowej lub wykonywania transakcji migracji.
+/// </exception>
 
  Procedure UpgradeLegacy(DB : TFDConnection; Const Path : String; Existing : Boolean; DriverLink : TFDPhysSQLiteDriverLink);
 

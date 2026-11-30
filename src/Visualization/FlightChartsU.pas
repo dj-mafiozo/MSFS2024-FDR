@@ -1,4 +1,8 @@
-﻿{$StackFrames On}
+{$StackFrames On}
+/// <summary>
+/// Implementuje interaktywną kontrolkę wykresów czasowych parametrów lotu
+/// z obsługą przybliżania, przesuwania okna czasowego i synchronizacji kursora próbki.
+/// </summary>
 Unit FlightChartsU;
 
 Interface
@@ -9,7 +13,18 @@ Interface
   FlapsHandleU, FlightDatabaseU, LocalizationU, UIFontsU, ParameterNamesU;
 
  Type
+  /// <summary>
+  /// Typ zdarzenia wywoływanego po zmianie aktywnego indeksu próbki (kursora) na wykresach.
+  /// </summary>
+  /// <param name="Sender">Obiekt zgłaszający zmianę kursora.</param>
+  /// <param name="Index">Nowy indeks punktu w wykresie lotu.</param>
   TCursorEvent = Procedure(Sender : TObject; Index : Integer) Of Object;
+
+/// <summary>
+/// Kontrolka VCL renderująca pionowy stos wykresów liniowych wybranych parametrów telemetrycznych
+/// w zadanym przedziale czasu z obsługą myszy (zoom, pan, wybór kursora).
+/// </summary>
+/// <permission cref="Vcl.Controls.TCustomControl">Wszystkie operacje UI wymagają wątku głównego VCL.</permission>
 
   TFlightCharts = Class(TCustomControl)
    Private
@@ -27,25 +42,72 @@ Interface
     Function IndexAt(t : Double)  : Integer;
     Function TimeAt (x : Integer) : Double;
    Protected
+    /// <summary>Obsługuje przybliżanie i oddalanie osi czasu kółkiem myszy.</summary>
     Function  DoMouseWheel(Shift : TShiftState; WheelDelta : Integer; MousePos : TPoint) : Boolean; Override;
-    Procedure MouseDown   (Button : TMouseButton; Shift : TShiftState; x, y : Integer); Override;
-    Procedure MouseUp     (Button : TMouseButton; Shift : TShiftState; x, y : Integer); Override;
+    /// <summary>Rozpoczyna wybór kursora, zaznaczanie obszaru zoomu lub przesuwanie widoku.</summary>
+    Procedure MouseDown(Button : TMouseButton; Shift : TShiftState; x, y : Integer); Override;
+    /// <summary>Kończy operację przeciągania lub zatwierdza zaznaczony zakres przybliżenia.</summary>
+    Procedure MouseUp(Button : TMouseButton; Shift : TShiftState; x, y : Integer); Override;
+    /// <summary>Resetuje zakres osi czasu do całego lotu po dwukliku.</summary>
     Procedure DblClick; Override;
+    /// <summary>Renderuje widoczne pasma wykresów, siatkę, wartości oraz pionową linię kursora.</summary>
     Procedure Paint; Override;
-    Procedure MouseMove   (Shift : TShiftState; x, y : Integer); Override;
+    /// <summary>Aktualizuje pozycję kursora lub podgląd przeciągania podczas ruchu myszą.</summary>
+    Procedure MouseMove(Shift : TShiftState; x, y : Integer); Override;
    Public
+    /// <summary>Zdarzenie wywoływane po zmianie widocznego zakresu osi czasu.</summary>
     OnViewChange : TNotifyEvent;
-    OnCursor     : TCursorEvent;
+    /// <summary>Zdarzenie wywoływane po przestawieniu kursora próbki przez użytkownika.</summary>
+    OnCursor : TCursorEvent;
+    /// <summary>Początek widocznego zakresu czasu (w sekundach od początku lotu).</summary>
+    /// <value>Wartość czasu w sekundach.</value>
     Property ViewStart : Double Read fViewStart;
-    Property ViewEnd   : Double Read fViewEnd;
-    Procedure   SetView  (a, b : Double);
+    /// <summary>Koniec widocznego zakresu czasu (w sekundach od początku lotu).</summary>
+    /// <value>Wartość czasu w sekundach.</value>
+    Property ViewEnd : Double Read fViewEnd;
+    /// <summary>
+    /// Ustawia widoczny przedział czasu na osi poziomej i powiadamia przez <see cref="OnViewChange"/>.
+    /// </summary>
+    /// <param name="a">Początek przedziału w sekundach.</param>
+    /// <param name="b">Koniec przedziału w sekundach.</param>
+    Procedure   SetView(a, b : Double);
+    /// <summary>
+    /// Przywraca widok obejmujący pełny czas trwania bieżącego lotu.
+    /// </summary>
     Procedure   ResetView;
-    Procedure   Zoom     (Factor : Double);
-    Procedure   Pan      (Fraction : Double);
-    Constructor Create   (AOwner : TComponent); Override;
+    /// <summary>
+    /// Przybliża lub oddala bieżący zakres czasu względem jego środka.
+    /// </summary>
+    /// <param name="Factor">Współczynnik skalowania szerokości okna (&lt; 1 przybliża, &gt; 1 oddala).</param>
+    Procedure   Zoom(Factor : Double);
+    /// <summary>
+    /// Przesuwa okno czasowe o ułamek jego bieżącej szerokości.
+    /// </summary>
+    /// <param name="Fraction">Przesunięcie jako ułamek bieżącej szerokości (ujemne w lewo, dodatnie w prawo).</param>
+    Procedure   Pan(Fraction : Double);
+    /// <summary>
+    /// Tworzy kontrolkę wykresów i inicjalizuje listę wybranych parametrów.
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu VCL.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Zwalnia wewnętrzną listę wybranych indeksów parametrów.
+    /// </summary>
     Destructor  Destroy; Override;
-    Procedure   SetData  (Data : TTripPlot);
-    Procedure   Select   (Indices : TList<Integer>);
+    /// <summary>
+    /// Przypisuje nowy wykres lotu, zeruje kursor i resetuje widok osi czasu.
+    /// </summary>
+    /// <param name="Data">Obiekt <see cref="TTripPlot"/> do wyświetlenia (lub <c>nil</c>).</param>
+    Procedure   SetData(Data : TTripPlot);
+    /// <summary>
+    /// Ustawia listę indeksów parametrów do wykreślenia i dopasowuje wysokość kontrolki.
+    /// </summary>
+    /// <param name="Indices">Lista indeksów kolumn z <c>TTripPlot.Labels</c>.</param>
+    Procedure   Select(Indices : TList<Integer>);
+    /// <summary>
+    /// Ustawia bieżący indeks kursora próbki i odświeża kontrolkę przy zmianie.
+    /// </summary>
+    /// <param name="Index">Indeks punktu w <c>TTripPlot.Points</c>.</param>
     Procedure   SetCursor(Index : Integer);
   End;
 

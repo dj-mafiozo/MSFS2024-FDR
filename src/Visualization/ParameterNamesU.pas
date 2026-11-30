@@ -1,4 +1,8 @@
-﻿{$StackFrames On}
+{$StackFrames On}
+/// <summary>
+/// Zapewnia zlokalizowane nazwy parametrów telemetrycznych, konfigurację jednostek wyświetlania,
+/// przeliczanie wartości między jednostkami oraz formatowanie tekstowe (w tym GSX i klap).
+/// </summary>
 Unit ParameterNamesU;
 
 Interface
@@ -7,17 +11,76 @@ Interface
   System.IniFiles, System.Classes;
 
  Const
+  /// <summary>Liczba źródłowych jednostek wyświetlania obsługiwanych w ustawieniach przeliczania.</summary>
   DisplayUnitCount = 23;
 
+/// <summary>
+/// Zwraca symbol źródłowej jednostki wyświetlania o podanym indeksie (<c>0..DisplayUnitCount-1</c>).
+/// </summary>
+/// <param name="Index">Indeks jednostki w tabeli <c>Names</c>.</param>
+/// <returns>Symbol jednostki (np. <c>ft</c>, <c>kt</c>, <c>hPa</c>, <c>lb</c>).</returns>
+
  Function SourceDisplayUnit(Index : Integer) : String;
+ /// <summary>
+ /// Zwraca rozdzieloną przecinkami listę docelowych jednostek kompatybilnych z jednostką źródłową.
+ /// </summary>
+ /// <param name="Source">Symbol jednostki źródłowej.</param>
+ /// <returns>Lista dopuszczalnych jednostek docelowych (np. <c>ft,m,km</c>) albo samo <paramref name="Source"/>.</returns>
  Function DisplayUnitOptions(Const Source : String) : String;
+ /// <summary>
+ /// Wczytuje preferencje jednostek wyświetlania z pliku konfiguracyjnego INI.
+ /// </summary>
+ /// <param name="Config">Otwarty obiekt <c>TCustomIniFile</c> z ustawieniami aplikacji.</param>
  Procedure LoadDisplayUnits(Config : TCustomIniFile);
+ /// <summary>
+ /// Zapisuje wybraną jednostkę docelową dla danej jednostki źródłowej w pamięci oraz w pliku INI.
+ /// </summary>
+ /// <param name="Config">Obiekt <c>TCustomIniFile</c> ustawień aplikacji.</param>
+ /// <param name="Source">Symbol jednostki źródłowej.</param>
+ /// <param name="Target">Symbol wybranej jednostki docelowej.</param>
  Procedure SaveDisplayUnit(Config : TCustomIniFile; Const Source, Target : String);
+ /// <summary>
+ /// Formatuje wartość parametru telemetrycznego na czytelny tekst (z etykietą wyliczenia, klap lub jednostką).
+ /// </summary>
+ /// <param name="Identifier">Identyfikator zmiennej telemetrycznej.</param>
+ /// <param name="Value">Surowa wartość liczbowa parametru.</param>
+ /// <param name="AircraftICAO">Opcjonalny kod ICAO samolotu (dla profili klap).</param>
+ /// <param name="AircraftTitle">Opcjonalny tytuł samolotu.</param>
+ /// <param name="FlapPositionCount">Opcjonalna liczba zarejestrowanych pozycji dźwigni klap.</param>
+ /// <returns>Sformatowana reprezentacja tekstowa wartości.</returns>
  Function ParameterDisplayText(Const Identifier : String; Value : Double; Const AircraftICAO : String = ''; Const AircraftTitle : String = ''; FlapPositionCount : Integer = 0) : String;
+ /// <summary>
+ /// Formatuje opis stanu zmiennej GSX na podstawie pełnego wektora etykiet i wartości bieżącej próbki.
+ /// </summary>
+ /// <param name="Identifier">Identyfikator zmiennej GSX.</param>
+ /// <param name="Labels">Lista etykiet kolumn wykresu.</param>
+ /// <param name="Values">Tablica wartości dla bieżącego punktu.</param>
+ /// <returns>Czytelny opis stanu GSX lub pusty napis.</returns>
  Function GSXDisplayText(Const Identifier : String; Labels : TStrings; Const Values : TArray<Double>) : String;
+ /// <summary>
+ /// Przelicza surową wartość parametru z jego jednostki źródłowej na aktualnie wybraną jednostkę wyświetlania.
+ /// </summary>
+ /// <param name="Identifier">Identyfikator zmiennej telemetrycznej.</param>
+ /// <param name="Value">Surowa wartość w jednostce źródłowej.</param>
+ /// <returns>Przeliczona wartość liczbowa.</returns>
  Function ParameterDisplayValue(Const Identifier : String; Value : Double) : Double;
+ /// <summary>
+ /// Zwraca aktualnie aktywną jednostkę wyświetlania dla wskazanego parametru.
+ /// </summary>
+ /// <param name="Identifier">Identyfikator zmiennej telemetrycznej.</param>
+ /// <returns>Symbol jednostki wyświetlania lub pusty napis, jeśli parametr jest bezwymiarowy.</returns>
  Function ParameterDisplayUnit(Const Identifier : String) : String;
+ /// <summary>
+ /// Zwraca oryginalną (źródłową) jednostkę zapisaną dla wskazanego parametru w katalogu telemetrii.
+ /// </summary>
+ /// <param name="Identifier">Identyfikator zmiennej telemetrycznej.</param>
+ /// <returns>Symbol jednostki źródłowej lub pusty napis.</returns>
  Function ParameterSourceUnit(Const Identifier : String) : String;
+ /// <summary>
+ /// Zwraca zlokalizowaną, czytelną nazwę parametru telemetrycznego (z uwzględnieniem numeru silnika itp.).
+ /// </summary>
+ /// <param name="Identifier">Identyfikator zmiennej telemetrycznej.</param>
+ /// <returns>Czytelna etykieta parametru w bieżącym języku aplikacji.</returns>
  Function ParameterCaption(Const Identifier : String) : String;
 
 Implementation

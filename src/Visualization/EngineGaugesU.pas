@@ -1,4 +1,8 @@
-﻿{$StackFrames On}
+{$StackFrames On}
+/// <summary>
+/// Implementuje uniwersalną kontrolkę wskaźników silnikowych adaptującą się do typu napędu
+/// (tłokowy, turbowałowy/śmigłowy, odrzutowy oraz dedykowany EICAS dla Boeinga 737 MAX).
+/// </summary>
 Unit EngineGaugesU;
 
 Interface
@@ -8,14 +12,29 @@ Interface
   Vcl.Controls, Vcl.Graphics, FlightDatabaseU, InstrumentDataU;
 
  Type
+  /// <summary>
+  /// Pojedynczy odczyt parametru silnikowego wyświetlany jako karta/wskaźnik w <see cref="TEngineGauges"/>.
+  /// </summary>
   TEngineReading = Record
-   Engine    : Integer;
-   Caption   : String;
+   /// <summary>Numer silnika liczony od 1 (lub 0 dla parametrów wspólnych).</summary>
+   Engine : Integer;
+   /// <summary>Krótka etykieta wyświetlana na wskaźniku (np. <c>RPM</c>, <c>N1</c>, <c>EGT</c>).</summary>
+   Caption : String;
+   /// <summary>Pełna nazwa parametru telemetrycznego (z ewentualnym sufiksem <c>#N</c>).</summary>
    Parameter : String;
-   Value     : Double;
-   Scale     : Double;
-   Primary   : Boolean;
+   /// <summary>Surowa wartość odczytana z telemetrii.</summary>
+   Value : Double;
+   /// <summary>Maksymalna wartość skali wskaźnika.</summary>
+   Scale : Double;
+   /// <summary>Czy parametr należy do grupy podstawowej (renderowanej jako główny wskaźnik).</summary>
+   Primary : Boolean;
   End;
+
+/// <summary>
+/// Kontrolka VCL wyświetlająca wskaźniki silnikowe dla bieżącego punktu lotu:
+/// karty wskaźników dla ogólnych profili samolotów lub pełny EICAS dla Boeinga 737 MAX.
+/// </summary>
+/// <permission cref="Vcl.Controls.TCustomControl">Operacje rysowania i aktualizacji wymagają wątku głównego VCL.</permission>
 
   TEngineGauges = Class(TCustomControl)
    Private
@@ -31,22 +50,80 @@ Interface
     Procedure SetCompact(Value : Boolean);
     Procedure Add       (Plot : TTripPlot; Index, Engine : Integer; Const Caption, Parameter : String; Scale : Double; Primary, Optional : Boolean);
    Protected
+    /// <summary>
+    /// Przerysowuje kontrolkę, delegując do <see cref="TB38MEICAS"/> lub rysując siatkę wskaźników silnikowych.
+    /// </summary>
     Procedure Paint; Override;
    Public
-    Constructor Create  (AOwner : TComponent); Override;
+    /// <summary>
+    /// Tworzy kontrolkę wskaźników silnikowych, bufor bitmapowy, listę odczytów i renderer EICAS.
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu VCL.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Zwalnia bufor, renderer EICAS i listę odczytów.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Czyści wszystkie odczyty, profil samolotu i stan EICAS oraz odświeża widok.
+    /// </summary>
     Procedure   Clear;
+    /// <summary>
+    /// Wczytuje profil samolotu oraz parametry silników dla wskazanego punktu wykresu lotu.
+    /// </summary>
+    /// <param name="Plot">Wykres lotu z telemetrią.</param>
+    /// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer);
+    /// <summary>
+    /// Dopasowuje układ kolumn i wysokość kontrolki do zadanej szerokości obszaru roboczego.
+    /// </summary>
+    /// <param name="Value">Dostępna szerokość w pikselach.</param>
     Procedure   FitWidth(Value : Integer);
-    Property IsB38M  : Boolean Read fUseEicas;
-    Property Eicas   : TB38MEICAS Read fEicas;
-    Property Items   : TList < TEngineReading > Read fItems;
+    /// <summary>
+    /// Wskazuje, czy aktywny profil używa dedykowanego wyświetlacza EICAS Boeinga 737 MAX.
+    /// </summary>
+    /// <value><c>True</c> dla profilu <c>ikB38MPFD</c>; w przeciwnym razie <c>False</c>.</value>
+    Property IsB38M : Boolean Read fUseEicas;
+    /// <summary>
+    /// Zwraca wewnętrzny renderer EICAS B38M.
+    /// </summary>
+    /// <value>Instancja <see cref="TB38MEICAS"/>.</value>
+    Property Eicas : TB38MEICAS Read fEicas;
+    /// <summary>
+    /// Lista bieżących odczytów silnikowych zbudowana przez <see cref="SetPoint"/>.
+    /// </summary>
+    /// <value>Lista <c>TList&lt;TEngineReading&gt;</c>.</value>
+    Property Items : TList < TEngineReading > Read fItems;
+    /// <summary>
+    /// Rozpoznany profil przyrządów samolotu dla bieżącej próbki.
+    /// </summary>
+    /// <value>Rekord <see cref="TInstrumentProfile"/>.</value>
     Property Profile : TInstrumentProfile Read fProfile;
+    /// <summary>
+    /// Określa, czy wskaźniki są wyświetlane w trybie kompaktowym.
+    /// </summary>
+    /// <value><c>True</c> dla układu kompaktowego; zmiana powoduje przerysowanie.</value>
     Property Compact : Boolean Read fCompact Write SetCompact;
-    Property Time    : String Read fTime;
+    /// <summary>
+    /// Znacznik czasu bieżącej próbki lotu.
+    /// </summary>
+    /// <value>Tekstowy znacznik czasu lub pusty napis.</value>
+    Property Time : String Read fTime;
   End;
 
+/// <summary>
+/// Zwraca jednostkę wyświetlania parametru silnikowego (przeliczając <c>psf</c> ciśnienia oleju na <c>psi</c>).
+/// </summary>
+/// <param name="Parameter">Nazwa parametru telemetrycznego.</param>
+/// <returns>Symbol jednostki wyświetlania.</returns>
+
  Function EngineGaugeUnit(Const Parameter : String) : String;
+ /// <summary>
+ /// Przelicza surową wartość parametru silnikowego na wartość w jednostce wyświetlania (w tym <c>psf</c> na <c>psi</c>).
+ /// </summary>
+ /// <param name="Parameter">Nazwa parametru telemetrycznego.</param>
+ /// <param name="Raw">Surowa wartość z telemetrii.</param>
+ /// <returns>Przeliczona wartość do wyświetlenia na wskaźniku.</returns>
  Function EngineGaugeValue(Const Parameter : String; Raw : Double) : Double;
 
 Implementation

@@ -1,10 +1,26 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Dołącza aktualny ekran MCDU odczytany przez IPC FlightPadFMC do pakietu JSON
+/// danych dodatku samolotu (Fenix A32X oraz FBW A32NX).
+/// </summary>
 Unit FlightPadScreensU;
 
 Interface
 
  Uses
   System.JSON;
+
+/// <summary>
+/// Uzupełnia obiekt JSON pakietu samolotu o sekcję <c>cdu.0</c> z bieżącym ekranem FlightPadFMC.
+/// </summary>
+/// <remarks>
+/// Działa wyłącznie dla dostawców <c>FenixA32X</c> (profil <c>FenixA320</c>) oraz
+/// <c>FBWA32NX</c> (profil <c>FBWA320</c>). Zastępuje ewentualną wcześniejszą parę <c>cdu</c>
+/// i dołącza status dostępności, metadane wyglądu, PID wydawcy, stabilny znacznik czasu
+/// <c>observed_filetime_utc</c> oraz tablicę 14 wierszy tekstu.
+/// </remarks>
+/// <param name="Root">Główny obiekt JSON pakietu danych samolotu (może być <c>nil</c>).</param>
+/// <param name="PublisherPID">Opcjonalny PID procesu wydawcy; <c>0</c> oznacza automatyczne wyszukanie.</param>
 
  Procedure AttachFlightPadScreen(Root : TJSONObject; PublisherPID : Cardinal = 0);
 

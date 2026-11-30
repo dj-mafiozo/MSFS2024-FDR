@@ -1,4 +1,8 @@
-﻿Unit Boeing737PFDU;
+/// <summary>
+/// Implementuje wyświetlacz PFD (Primary Flight Display) dla Boeinga 737 / 737 MAX
+/// wraz z opcjonalnym panelem informacji o locie, wskaźnikiem AoA, FMA iFlight Director.
+/// </summary>
+Unit Boeing737PFDU;
 
 Interface
 
@@ -6,15 +10,31 @@ Interface
   System.Classes, System.Types, Vcl.Controls, Vcl.Graphics, FlightDatabaseU, SixPackU, iFlyFMAU, FlightDirectorU, AirbusDataU, PFDReadoutsU;
 
  Type
+  /// <summary>
+  /// Zestaw metadanych lotu wyświetlany na panelu informacyjnym Boeinga 737 MAX.
+  /// </summary>
   TMAXFlightInfo = Record
+   /// <summary>Numer lotu lub znak wywoławczy.</summary>
    FlightNumber : String;
-   Transponder  : String;
-   Selcal       : String;
+   /// <summary>Kod transpondera (squawk) odczytany z iFly SDK lub <c>--</c>.</summary>
+   Transponder : String;
+   /// <summary>Kod SELCAL samolotu.</summary>
+   Selcal : String;
+   /// <summary>Znaki rejestracyjne samolotu.</summary>
    Registration : String;
-   UTC          : String;
-   Date         : String;
-   Elapsed      : String;
+   /// <summary>Czas UTC próbki w formacie <c>hh:nn:ss Z</c>.</summary>
+   UTC : String;
+   /// <summary>Data próbki w formacie <c>yyyy-mm-dd</c>.</summary>
+   Date : String;
+   /// <summary>Czas trwania lotu od początku nagrania w formacie <c>hh:mm:ss</c>.</summary>
+   Elapsed : String;
   End;
+
+/// <summary>
+/// Kontrolka VCL wyświetlacza PFD Boeinga 737 / 737 MAX z buforowanym renderowaniem,
+/// taśmami prędkości/wysokości/VSI, tablicą FMA i opcjonalnym paskiem informacji MAX.
+/// </summary>
+/// <permission cref="Vcl.Controls.TCustomControl">Wszystkie operacje UI należy wykonywać w wątku głównym VCL.</permission>
 
   TPFD737Display = Class(TCustomControl)
    Private
@@ -43,22 +63,64 @@ Interface
     Function  GetState : TSixPackState;
     Procedure Render;
    Protected
+    /// <summary>
+    /// Przerysowuje kontrolkę PFD 737 w buforze i skaluje obraz do wymiarów klienta.
+    /// </summary>
     Procedure Paint; Override;
    Public
-    Constructor Create  (AOwner : TComponent); Override;
+    /// <summary>
+    /// Tworzy kontrolkę PFD 737 oraz wewnętrzne bufory i próbniki danych lotu.
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu VCL.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Zwalnia bufory bitmapowe i obiekty pomocnicze.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Aktualizuje wszystkie wskazania PFD dla podanego punktu wykresu lotu i odświeża kontrolkę.
+    /// </summary>
+    /// <param name="Plot">Wykres lotu z telemetrią.</param>
+    /// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer);
+    /// <summary>
+    /// Czyści stan wyświetlacza i przywraca wartości domyślne.
+    /// </summary>
     Procedure   Clear;
+    /// <summary>
+    /// Zwraca bieżące metadane lotu dla panelu informacyjnego 737 MAX.
+    /// </summary>
+    /// <value>Rekord <see cref="TMAXFlightInfo"/>.</value>
     Property FlightInfo : TMAXFlightInfo Read fInfo;
-    Property State      : TSixPackState Read GetState;
+    /// <summary>
+    /// Zwraca bieżący stan podstawowych przyrządów pilotażowych.
+    /// </summary>
+    /// <value>Rekord <see cref="TSixPackState"/> z wewnętrznego próbnika.</value>
+    Property State : TSixPackState Read GetState;
   End;
 
  Var
-  B38MAoAEnabled  : Boolean = False;
+  /// <summary>Określa, czy na PFD 737 MAX wyświetlany jest wskaźnik kąta natarcia (AoA).</summary>
+  B38MAoAEnabled : Boolean = False;
+/// <summary>Określa, czy wyświetlany jest boczny panel informacji o locie 737 MAX.</summary>
   B38MInfoEnabled : Boolean = True;
-  B38MInfoOnLeft  : Boolean = True;
+/// <summary>Określa stronę wyświetlacza, po której umieszczony jest panel informacji o locie (<c>True</c> = lewa).</summary>
+  B38MInfoOnLeft : Boolean = True;
+
+/// <summary>
+/// Przelicza kąt natarcia z radianów na stopnie z uwzględnieniem maskowania na ziemi przy małej prędkości.
+/// </summary>
+/// <param name="Radians">Kąt natarcia w radianach.</param>
+/// <param name="OnGround">Flaga pobytu na ziemi (niezerowa oznacza ziemię).</param>
+/// <param name="GroundSpeed">Prędkość względem ziemi w węzłach.</param>
+/// <returns>Kąt natarcia w stopniach albo <c>NaN</c>, gdy dane są nieprawidłowe lub samolot porusza się wolno po ziemi.</returns>
 
  Function PFD737AoADegrees(Radians, OnGround, GroundSpeed : Double) : Double;
+ /// <summary>
+ /// Oblicza nieliniowe wychylenie wskazówki wariometru (VSI) PFD Boeinga 737.
+ /// </summary>
+ /// <param name="FeetPerMinute">Prędkość pionowa w stopach na minutę (fpm).</param>
+ /// <returns>Znormalizowane wychylenie skali VSI albo <c>NaN</c> dla nieprawidłowej wartości wejściowej.</returns>
  Function PFD737VSIDeflection(FeetPerMinute : Double) : Double;
 
 Implementation

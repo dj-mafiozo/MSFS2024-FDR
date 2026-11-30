@@ -1,4 +1,12 @@
 {$StackFrames On}
+/// <summary>
+///  Indeks nagrań lotów (<c>.mfzr</c>) zarządzający katalogiem plików, metadanymi, migracją i odzyskiwaniem.
+/// </summary>
+/// <remarks>
+///  Jednostka udostępnia klasę <see cref="TRecordingIndex"/> przechowującą centralny spis nagrań
+///  w bazie SQLite oraz funkcje pomocnicze normalizujące kody statków powietrznych, bezpieczne nazwy
+///  katalogów i znaczniki czasu ISO 8601.
+/// </remarks>
 Unit RecordingIndexU;
 
 Interface
@@ -8,6 +16,9 @@ Interface
   FireDAC.Comp.Client, FireDAC.Phys.SQLite;
 
  Type
+  /// <summary>
+  ///  Centralny indeks plików nagrań lotów (<c>.mfzr</c>) powiązany z katalogiem głównym nagrań.
+  /// </summary>
   TRecordingIndex = Class
    Private
     fDB     : TFDConnection;
@@ -15,26 +26,130 @@ Interface
     fRoot   : String;
     fDLL    : String;
    Public
-    Constructor Create       (Const Path, SQLiteDLL : String);
+    /// <summary>
+    ///  Otwiera lub tworzy bazę indeksu nagrań SQLite pod wskazaną ścieżką.
+    /// </summary>
+    /// <param name="Path">Ścieżka do pliku bazy indeksu.</param>
+    /// <param name="SQLiteDLL">Ścieżka do biblioteki <c>sqlite3.dll</c>.</param>
+    Constructor Create(Const Path, SQLiteDLL : String);
+
+    /// <summary>Zamyka połączenie z bazą indeksu i zwalnia zasoby FireDAC.</summary>
     Destructor  Destroy; Override;
-    Function    Reserve      (Const StartedUTC : String)        : Integer;
-    Procedure   Sync         (ID, LocalID : Integer; Source : TFDConnection; Const Status : String);
-    Function    Resolve      (Const RelativePath : String)      : String;
-    Function    RecordingPath(ID : Integer)                     : String;
-    Function    PathFor      (ID : Integer)                     : String;
-    Procedure   SetPath      (ID : Integer; Const RelativePath : String);
-    Procedure   SetStatus    (ID : Integer; Const Status : String);
-    Function    Recover      (ID : Integer; Out Error : String) : Boolean;
-    Procedure   Migrate      (Const LegacyPath : String);
-    Procedure   Discover     (Const Directory : String; Recursive : Boolean = True);
+
+    /// <summary>
+    ///  Rezerwuje nowy wpis nagrania w indeksie dla podanego czasu rozpoczęcia UTC.
+    /// </summary>
+    /// <param name="StartedUTC">Znacznik czasu rozpoczęcia nagrania w formacie ISO 8601 (UTC).</param>
+    /// <returns>Identyfikator nowo utworzonego wpisu w indeksie.</returns>
+    Function    Reserve(Const StartedUTC : String) : Integer;
+
+    /// <summary>
+    ///  Synchronizuje metadane i status nagrania w indeksie na podstawie otwartej bazy pliku nagrania.
+    /// </summary>
+    /// <param name="ID">Identyfikator wpisu w indeksie.</param>
+    /// <param name="LocalID">Identyfikator lotu (<c>trips.id</c>) wewnątrz bazy źródłowej.</param>
+    /// <param name="Source">Otwarte połączenie do bazy pliku nagrania.</param>
+    /// <param name="Status">Nowy status nagrania (np. <c>recording</c>, <c>complete</c>, <c>error</c>).</param>
+    Procedure   Sync(ID, LocalID : Integer; Source : TFDConnection; Const Status : String);
+
+    /// <summary>
+    ///  Zamienia ścieżkę względną względem <see cref="Root"/> na pełną ścieżkę bezwzględną.
+    /// </summary>
+    /// <param name="RelativePath">Ścieżka względna zapisana w indeksie.</param>
+    /// <returns>Pełna ścieżka do pliku nagrania.</returns>
+    Function    Resolve(Const RelativePath : String) : String;
+
+    /// <summary>
+    ///  Zwraca pełną ścieżkę pliku nagrania przypisaną w indeksie do podanego identyfikatora.
+    /// </summary>
+    /// <param name="ID">Identyfikator wpisu w indeksie.</param>
+    /// <returns>Pełna ścieżka pliku lub pusty łańcuch, gdy wpis nie istnieje.</returns>
+    Function    RecordingPath(ID : Integer) : String;
+
+    /// <summary>
+    ///  Wyznacza docelową ścieżkę pliku nagrania na podstawie jego metadanych w indeksie.
+    /// </summary>
+    /// <param name="ID">Identyfikator wpisu w indeksie.</param>
+    /// <returns>Pełna ścieżka docelowa pliku nagrania.</returns>
+    Function    PathFor(ID : Integer) : String;
+
+    /// <summary>
+    ///  Aktualizuje względną ścieżkę pliku nagrania we wpisie indeksu.
+    /// </summary>
+    /// <param name="ID">Identyfikator wpisu w indeksie.</param>
+    /// <param name="RelativePath">Nowa ścieżka względna wobec <see cref="Root"/>.</param>
+    Procedure   SetPath(ID : Integer; Const RelativePath : String);
+
+    /// <summary>
+    ///  Aktualizuje status nagrania we wpisie indeksu.
+    /// </summary>
+    /// <param name="ID">Identyfikator wpisu w indeksie.</param>
+    /// <param name="Status">Nowa wartość statusu.</param>
+    Procedure   SetStatus(ID : Integer; Const Status : String);
+
+    /// <summary>
+    ///  Próbuje odzyskać przerwane lub uszkodzone nagranie wskazane identyfikatorem w indeksie.
+    /// </summary>
+    /// <param name="ID">Identyfikator wpisu w indeksie.</param>
+    /// <param name="Error">Komunikat błędu w przypadku niepowodzenia odzyskiwania.</param>
+    /// <returns><c>True</c>, jeśli odzyskiwanie powiodło się; w przeciwnym razie <c>False</c>.</returns>
+    Function    Recover(ID : Integer; Out Error : String) : Boolean;
+
+    /// <summary>
+    ///  Migruje loty ze starszej zbiorczej bazy danych do struktury osobnych plików nagrań indeksowanych przez <see cref="TRecordingIndex"/>.
+    /// </summary>
+    /// <param name="LegacyPath">Ścieżka do starszego pliku bazy danych <c>flight_data.db</c>.</param>
+    Procedure   Migrate(Const LegacyPath : String);
+
+    /// <summary>
+    ///  Skanuje wskazany katalog w poszukiwaniu plików nagrań i rejestruje brakujące wpisy w indeksie.
+    /// </summary>
+    /// <param name="Directory">Katalog źródłowy do przeskanowania.</param>
+    /// <param name="Recursive"><c>True</c>, aby przeszukiwać również podkatalogi.</param>
+    Procedure   Discover(Const Directory : String; Recursive : Boolean = True);
+
+    /// <summary>Uzupełnia brakujące metadane lotnisk i tras w indeksie na podstawie zapisanych planów lotu.</summary>
     Procedure   RepairPlanMetadata;
+
+    /// <summary>Przelicza flagi obecności fazy lotu w powietrzu dla wpisów w indeksie.</summary>
     Procedure   RepairFlightFlags;
+
+    /// <summary>Aktywne połączenie FireDAC z bazą danych indeksu.</summary>
     Property Connection : TFDConnection Read fDB;
-    Property Root       : String Read fRoot;
+
+    /// <summary>Katalog główny przechowywania plików nagrań, względem którego rozwiązywane są ścieżki.</summary>
+    Property Root : String Read fRoot;
   End;
 
+/// <summary>
+///  Wyznacza znormalizowany kod ICAO statku powietrznego na podstawie pola modelu ATC lub tytułu maszyny.
+/// </summary>
+/// <param name="Model">Kod modelu z symulatora (np. <c>atc_model</c>).</param>
+/// <param name="Title">Pełny tytuł statku powietrznego używany jako źródło zapasowe.</param>
+/// <returns>Kod typu (np. <c>B38M</c>, <c>A20N</c>, <c>B77W</c>) lub <c>UNKNOWN</c>.</returns>
+
  Function RecordingAircraftCode(Const Model, Title : String) : String;
+
+ /// <summary>
+ ///  Oczyszcza łańcuch do postaci bezpiecznego, wielkoliterowego identyfikatora katalogu/pliku Windows.
+ /// </summary>
+ /// <remarks>
+ ///  Pozostawia wyłącznie znaki alfanumeryczne (maksymalnie 16 znaków), zastępuje pusty wynik wartością
+ ///  <c>UNKNOWN</c> oraz poprzedza podkreśleniem zarezerwowane nazwy urządzeń Windows (<c>CON</c>, <c>PRN</c>,
+ ///  <c>AUX</c>, <c>NUL</c>, <c>COM0..9</c>, <c>LPT0..9</c>).
+ /// </remarks>
+ /// <param name="Value">Wejściowa wartość tekstowa (np. kod lotniska lub znak rejestracyjny).</param>
+ /// <returns>Bezpieczny identyfikator do użycia w ścieżce systemu plików.</returns>
  Function RecordingCode(Const Value : String) : String;
+
+ /// <summary>
+ ///  Parsuje znacznik czasu rozpoczęcia nagrania w formacie ISO 8601 (UTC) do typu <see cref="System.TDateTime"/>.
+ /// </summary>
+ /// <param name="ISO">Znacznik czasu ISO 8601.</param>
+ /// <returns>Wartość <see cref="System.TDateTime"/> w czasie UTC.</returns>
+ /// <exception cref="System.SysUtils.EConvertError">
+ ///  Zgłaszany, gdy <paramref name="ISO"/> nie jest poprawnym znacznikiem czasu ISO 8601.
+ /// </exception>
  Function RecordingTime(Const ISO : String) : TDateTime;
 
 Implementation

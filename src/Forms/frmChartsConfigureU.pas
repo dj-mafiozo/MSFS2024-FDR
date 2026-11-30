@@ -1,4 +1,7 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Jednostka okna konfiguracji widoczności i kolejności wykresów telemetrycznych.
+/// </summary>
 Unit frmChartsConfigureU;
 
 Interface
@@ -10,6 +13,18 @@ Interface
   LocalizationU, i18nLocalizer, i18nCore, Vcl.Buttons, Vcl.Graphics, System.Math;
 
  Type
+  /// <summary>
+  /// Okno dialogowe umożliwiające wybór wyświetlanych parametrów wykresów oraz ustalenie ich kolejności.
+  /// </summary>
+  /// <remarks>
+  /// Formularz udostępnia filtrowaną listę wszystkich dostępnych parametrów (<c>ParameterList</c>),
+  /// listę aktywnych wykresów w zadanej kolejności (<c>ChartOrderList</c>), przyciski zmiany kolejności
+  /// oraz obsługę przeciągania i upuszczania (drag &amp; drop, w tym zmianę kolejności z przytrzymanym klawiszem Ctrl).
+  /// Przed wyświetleniem okna należy wywołać <see cref="Configure"/>, a po zatwierdzeniu (<c>mrOk</c>)
+  /// odczytać wynik przez <see cref="CopySelectionTo"/>.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TForm">Wymaga wywołania z głównego wątku VCL.</permission>
   TfrmChartsConfigure = Class(TLocalizedForm)
     aAccept          : TAction;
     aCancel          : TAction;
@@ -44,29 +59,144 @@ Interface
     Separator        : TPanel;
     Splitter1        : TSplitter;
     VisiblePanel     : TPanel;
-    Procedure AcceptExecute    (Sender : TObject);
-    Procedure ActionsUpdate    (Action : TBasicAction; Var Handled : Boolean);
+    /// <summary>
+    /// Zatwierdza konfigurację wykresów i zamyka okno z wynikiem <c>mrOk</c>.
+    /// </summary>
+    /// <param name="Sender">Akcja lub kontrolka wywołująca zdarzenie.</param>
+    Procedure AcceptExecute(Sender : TObject);
+    /// <summary>
+    /// Aktualizuje stan dostępności akcji zarządzających listą wykresów.
+    /// </summary>
+    /// <param name="Action">Aktualizowana akcja z <c>ActionList</c>.</param>
+    /// <param name="Handled">Ustawiane na <c>True</c>, jeśli akcja została obsłużona przez formularz.</param>
+    Procedure ActionsUpdate(Action : TBasicAction; Var Handled : Boolean);
+    /// <summary>
+    /// Przesuwa zaznaczony wykres na początek listy kolejności.
+    /// </summary>
+    /// <param name="Sender">Akcja <c>aMoveFirst</c> lub powiązany przycisk.</param>
     Procedure aMoveFirstExecute(Sender : TObject);
-    Procedure aMoveLastExecute (Sender : TObject);
-    Procedure aShowExecute     (Sender : TObject);
-    Procedure ButtonsResize    (Sender : TObject);
-    Procedure CancelExecute    (Sender : TObject);
-    Procedure DragScrollTick   (Sender : TObject);
-    Procedure DrawChartItem    (Control : TWinControl; Index : Integer; Rect : TRect; State : TOwnerDrawState);
-    Procedure FormResize       (Sender : TObject);
-    Procedure HideChart        (Sender : TObject);
-    Procedure ListDragDrop     (Sender, Source : TObject; x, y : Integer);
-    Procedure ListDragOver     (Sender, Source : TObject; x, y : Integer; State : TDragState; Var Accept : Boolean);
-    Procedure ListEndDrag      (Sender, Target : TObject; x, y : Integer);
-    Procedure ListMouseDown    (Sender : TObject; Button : TMouseButton; Shift : TShiftState; x, y : Integer);
-    Procedure ListStartDrag    (Sender : TObject; Var DragObject : TDragObject);
-    Procedure MoveChart        (Sender : TObject);
-    Procedure NamesChanged     (Sender : TObject);
-    Procedure OrderClick       (Sender : TObject);
-    Procedure ParameterCheck   (Sender : TObject);
-    Procedure ParameterHint    (Sender : TObject; Shift : TShiftState; x, y : Integer);
-    Procedure SearchChange     (Sender : TObject);
-    Procedure ShowChart        (Sender : TObject);
+    /// <summary>
+    /// Przesuwa zaznaczony wykres na koniec listy kolejności.
+    /// </summary>
+    /// <param name="Sender">Akcja <c>aMoveLast</c> lub powiązany przycisk.</param>
+    Procedure aMoveLastExecute(Sender : TObject);
+    /// <summary>
+    /// Dodaje zaznaczony parametr z listy dostępnych parametrów do listy widocznych wykresów.
+    /// </summary>
+    /// <param name="Sender">Akcja <c>aShow</c> lub powiązany przycisk.</param>
+    Procedure aShowExecute(Sender : TObject);
+    /// <summary>
+    /// Wyśrodkowuje przyciski <c>btnOk</c> i <c>btnCancel</c> w dolnym panelu po zmianie jego rozmiaru.
+    /// </summary>
+    /// <param name="Sender">Panel przycisków wywołujący zdarzenie.</param>
+    Procedure ButtonsResize(Sender : TObject);
+    /// <summary>
+    /// Anuluje zmiany i zamyka okno z wynikiem <c>mrCancel</c>.
+    /// </summary>
+    /// <param name="Sender">Akcja lub kontrolka wywołująca zdarzenie.</param>
+    Procedure CancelExecute(Sender : TObject);
+    /// <summary>
+    /// Automatycznie przewija docelową listę podczas przeciągania elementu w pobliżu jej górnej lub dolnej krawędzi.
+    /// </summary>
+    /// <param name="Sender">Timer <c>DragScrollTimer</c>.</param>
+    Procedure DragScrollTick(Sender : TObject);
+    /// <summary>
+    /// Rysuje element listy <c>ChartOrderList</c> wraz ze wskaźnikiem miejsca upuszczenia podczas operacji drag &amp; drop.
+    /// </summary>
+    /// <param name="Control">Kontrolka listy podlegająca rysowaniu.</param>
+    /// <param name="Index">Indeks rysowanego elementu.</param>
+    /// <param name="Rect">Prostokąt obszaru rysowania elementu.</param>
+    /// <param name="State">Stan rysowania elementu (np. zaznaczenie).</param>
+    Procedure DrawChartItem(Control : TWinControl; Index : Integer; Rect : TRect; State : TOwnerDrawState);
+    /// <summary>
+    /// Utrzymuje proporcje podziału między listą parametrów a listą kolejności wykresów przy zmianie rozmiaru okna.
+    /// </summary>
+    /// <param name="Sender">Formularz wywołujący zdarzenie.</param>
+    Procedure FormResize(Sender : TObject);
+    /// <summary>
+    /// Usuwa zaznaczony wykres z listy widocznych wykresów i odświeża obie listy.
+    /// </summary>
+    /// <param name="Sender">Akcja <c>aHide</c> lub powiązany przycisk.</param>
+    Procedure HideChart(Sender : TObject);
+    /// <summary>
+    /// Finalizuje operację upuszczenia parametru: dodaje go do widocznych wykresów, ukrywa lub zmienia jego pozycję.
+    /// </summary>
+    /// <param name="Sender">Docelowa lista, na której upuszczono element.</param>
+    /// <param name="Source">Źródłowa lista, z której rozpoczęto przeciąganie.</param>
+    /// <param name="x">Współrzędna pozioma kursora względem <paramref name="Sender"/>.</param>
+    /// <param name="y">Współrzędna pionowa kursora względem <paramref name="Sender"/>.</param>
+    Procedure ListDragDrop(Sender, Source : TObject; x, y : Integer);
+    /// <summary>
+    /// Weryfikuje dopuszczalność upuszczenia przeciąganego parametru i aktualizuje wskaźnik pozycji docelowej.
+    /// </summary>
+    /// <param name="Sender">Lista nad którą znajduje się kursor.</param>
+    /// <param name="Source">Źródłowa kontrolka przeciągania.</param>
+    /// <param name="x">Współrzędna pozioma kursora względem <paramref name="Sender"/>.</param>
+    /// <param name="y">Współrzędna pionowa kursora względem <paramref name="Sender"/>.</param>
+    /// <param name="State">Bieżący etap przeciągania.</param>
+    /// <param name="Accept">Zwraca <c>True</c>, jeśli upuszczenie w tym miejscu jest dozwolone.</param>
+    Procedure ListDragOver(Sender, Source : TObject; x, y : Integer; State : TDragState; Var Accept : Boolean);
+    /// <summary>
+    /// Czyści stan operacji przeciągania po jej zakończeniu lub anulowaniu.
+    /// </summary>
+    /// <param name="Sender">Źródłowa lista przeciągania.</param>
+    /// <param name="Target">Docelowy obiekt upuszczenia lub <c>nil</c>.</param>
+    /// <param name="x">Współrzędna pozioma zakończenia przeciągania.</param>
+    /// <param name="y">Współrzędna pionowa zakończenia przeciągania.</param>
+    Procedure ListEndDrag(Sender, Target : TObject; x, y : Integer);
+    /// <summary>
+    /// Inicjuje przeciąganie elementu listy po wciśnięciu lewego przycisku myszy poza polem wyboru.
+    /// </summary>
+    /// <param name="Sender">Lista, w której kliknięto.</param>
+    /// <param name="Button">Wciśnięty przycisk myszy.</param>
+    /// <param name="Shift">Stan klawiszy modyfikujących.</param>
+    /// <param name="x">Współrzędna pozioma kliknięcia.</param>
+    /// <param name="y">Współrzędna pionowa kliknięcia.</param>
+    Procedure ListMouseDown(Sender : TObject; Button : TMouseButton; Shift : TShiftState; x, y : Integer);
+    /// <summary>
+    /// Zapamiętuje źródłową listę i surową nazwę przeciąganego parametru w chwili rozpoczęcia przeciągania.
+    /// </summary>
+    /// <param name="Sender">Lista rozpoczynająca przeciąganie.</param>
+    /// <param name="DragObject">Obiekt przeciągania VCL.</param>
+    Procedure ListStartDrag(Sender : TObject; Var DragObject : TDragObject);
+    /// <summary>
+    /// Przesuwa zaznaczony wykres w górę, w dół, na początek lub na koniec listy kolejności.
+    /// </summary>
+    /// <param name="Sender">Przycisk lub akcja określająca kierunek przesunięcia.</param>
+    Procedure MoveChart(Sender : TObject);
+    /// <summary>
+    /// Odświeża tłumaczone nazwy parametrów i ikony przycisków po zmianie języka interfejsu.
+    /// </summary>
+    /// <param name="Sender">Komponent wywołujący zdarzenie zmiany tłumaczenia.</param>
+    Procedure NamesChanged(Sender : TObject);
+    /// <summary>
+    /// Aktualizuje stan przycisków po zmianie zaznaczenia na liście kolejności wykresów.
+    /// </summary>
+    /// <param name="Sender">Lista <c>ChartOrderList</c>.</param>
+    Procedure OrderClick(Sender : TObject);
+    /// <summary>
+    /// Synchronizuje listę wybranych wykresów po zmianie stanu pola wyboru w <c>ParameterList</c>.
+    /// </summary>
+    /// <param name="Sender">Lista <c>ParameterList</c>.</param>
+    Procedure ParameterCheck(Sender : TObject);
+    /// <summary>
+    /// Ustawia podpowiedź (hint) zawierającą przetłumaczoną i surową nazwę parametru wskazywanego kursorem.
+    /// </summary>
+    /// <param name="Sender">Lista parametrów lub lista kolejności wykresów.</param>
+    /// <param name="Shift">Stan klawiszy modyfikujących.</param>
+    /// <param name="x">Współrzędna pozioma kursora.</param>
+    /// <param name="y">Współrzędna pionowa kursora.</param>
+    Procedure ParameterHint(Sender : TObject; Shift : TShiftState; x, y : Integer);
+    /// <summary>
+    /// Filtruje listę dostępnych parametrów na podstawie tekstu wpisanego w <c>eSearch</c>.
+    /// </summary>
+    /// <param name="Sender">Pole wyszukiwania <c>eSearch</c>.</param>
+    Procedure SearchChange(Sender : TObject);
+    /// <summary>
+    /// Zaznacza aktualnie wybrany parametr i dodaje go do listy widocznych wykresów.
+    /// </summary>
+    /// <param name="Sender">Przycisk lub akcja wywołująca zdarzenie.</param>
+    Procedure ShowChart(Sender : TObject);
    Private
     fAvailable  : TStringList;
     fDragName   : String;
@@ -86,9 +216,28 @@ Interface
     Procedure SplitterMoved(Sender : TObject);
     Procedure UpdateButtons;
    Public
-    Constructor Create         (AOwner : TComponent); Override;
+    /// <summary>
+    /// Tworzy okno konfiguracji wykresów i inicjalizuje wewnętrzne listy parametrów oraz ikony przycisków.
+    /// </summary>
+    /// <param name="AOwner">Komponent będący właścicielem formularza; może być <c>nil</c>.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Czyści stan przeciągania i zwalnia wewnętrzne listy parametrów.
+    /// </summary>
     Destructor  Destroy; Override;
-    Procedure   Configure      (Available, Selected : TStrings);
+    /// <summary>
+    /// Wypełnia okno listą wszystkich dostępnych parametrów oraz aktualnie wybranych wykresów.
+    /// </summary>
+    /// <param name="Available">Lista surowych nazw wszystkich dostępnych parametrów telemetrycznych.</param>
+    /// <param name="Selected">Lista surowych nazw aktualnie wyświetlanych wykresów w bieżącej kolejności.</param>
+    /// <remarks>
+    /// Duplikaty w <paramref name="Selected"/> są pomijane, a pole wyszukiwania zostaje wyczyszczone.
+    /// </remarks>
+    Procedure   Configure(Available, Selected : TStrings);
+    /// <summary>
+    /// Kopiuje aktualnie wybraną i uporządkowaną listę nazw parametrów do docelowej listy napisów.
+    /// </summary>
+    /// <param name="Destination">Docelowa lista <c>TStrings</c>, do której zostanie przypisana wybrana kolejność.</param>
     Procedure   CopySelectionTo(Destination : TStrings);
   End;
 

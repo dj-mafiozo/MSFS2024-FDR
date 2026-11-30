@@ -1,4 +1,8 @@
-﻿Unit GhostReplayU;
+/// <summary>
+/// Realizuje odtwarzanie nagranego lotu jako obiektu AI („Ghost”) w symulatorze MSFS przez SimConnect,
+/// z interpolacją pozycji, orientacji i animacji powierzchni sterowych oraz dopasowaniem modelu AI.
+/// </summary>
+Unit GhostReplayU;
 
 Interface
 
@@ -7,29 +11,59 @@ Interface
   System.Generics.Collections, FlightDatabaseU, FireDAC.Comp.Client, FSLTLU;
 
  Const
+  /// <summary>Liczba kanałów wizualnych (klapy, podwozie, światła, silniki, powierzchnie sterowe) w próbce Ghost Replay.</summary>
   GhostVisualCount = 56;
 
  Type
+  /// <summary>
+  /// Pojedyncza próbka trajektorii i stanu wizualnego samolotu dla odtwarzania Ghost Replay.
+  /// </summary>
   TGhostSample = Packed Record
-   Seconds     : Double;
-   Pose        : Array [0..5] Of Double; // lat, lon, feet, pitch, bank, true heading
-   Visual      : Array [0..GhostVisualCount - 1] Of Double;
+   /// <summary>Czas próbki w sekundach od początku lotu.</summary>
+   Seconds : Double;
+   /// <summary>Pozycja i orientacja: szerokość, długość, wysokość (ft), pochylenie, przechylenie, kurs rzeczywisty.</summary>
+   Pose : Array [0..5] Of Double; // lat, lon, feet, pitch, bank, true heading
+   /// <summary>Tablica wartości kanałów animacji i świateł o rozmiarze <see cref="GhostVisualCount"/>.</summary>
+   Visual : Array [0..GhostVisualCount - 1] Of Double;
+   /// <summary>Flaga oznaczająca przerwę w nagraniu przed tą próbką (blokuje interpolację przez lukę).</summary>
    BreakBefore : Boolean;
   End;
 
+/// <summary>
+/// Para identyfikująca wybrany model AI do utworzenia obiektu Ghost w symulatorze.
+/// </summary>
+
   TGhostModel = Record
-   Title  : String;
+   /// <summary>Tytuł kontenera/wariantu samolotu w MSFS.</summary>
+   Title : String;
+   /// <summary>Nazwa malowania (livery) przekazywana do SimConnect.</summary>
    Livery : String;
   End;
 
+/// <summary>
+/// Migawka bieżącego stanu wątku odtwarzania Ghost Replay zwracana do interfejsu użytkownika.
+/// </summary>
+
   TGhostState = Record
-   Playing  : Boolean;
+   /// <summary>Czy odtwarzanie jest aktualnie w toku (niezapauzowane).</summary>
+   Playing : Boolean;
+   /// <summary>Czy odtwarzanie dotarło do końca nagrania lub zostało zakończone.</summary>
    Finished : Boolean;
-   Failed   : Boolean;
+   /// <summary>Czy wystąpił błąd połączenia lub tworzenia obiektu AI.</summary>
+   Failed : Boolean;
+   /// <summary>Bieżąca pozycja odtwarzania w sekundach od początku lotu.</summary>
    Position : Double;
-   Model    : String;
-   Error    : String;
+   /// <summary>Tytuł aktualnie używanego modelu AI.</summary>
+   Model : String;
+   /// <summary>Treść ostatniego błędu lub pusty napis.</summary>
+   Error : String;
   End;
+
+/// <summary>
+/// Wątek roboczy odtwarzania Ghost Replay zarządzający połączeniem SimConnect,
+/// tworzeniem obiektu AI i cyklicznym wysyłaniem interpolowanych próbek.
+/// </summary>
+/// <threadsafety static="true" instance="true"/>
 
   TGhostReplayThread = Class(TThread)
    Private
@@ -49,16 +83,55 @@ Interface
     fAircraftTitle : String;
     fHz            : Integer;
    Protected
+    /// <summary>Główna pętla wątku obsługująca SimConnect, wybór modelu i wysyłanie ramek Ghost.</summary>
     Procedure Execute; Override;
    Public
+    /// <summary>
+    /// Tworzy i uruchamia wątek odtwarzania Ghost Replay dla podanego wykresu lotu.
+    /// </summary>
+    /// <param name="Plot">Wykres lotu z punktami telemetrycznymi.</param>
+    /// <param name="DLL">Ścieżka do biblioteki <c>SimConnect.dll</c>.</param>
+    /// <param name="VMR">Opcjonalna ścieżka do pliku reguł model matching VMR.</param>
+    /// <param name="Hz">Docelowa częstotliwość odświeżania w hercach.</param>
+    /// <param name="StartSeconds">Początkowa pozycja odtwarzania w sekundach.</param>
+    /// <param name="Inventory">Opcjonalny inwentarz modeli AI (<see cref="TAIModelInventory"/>).</param>
     Constructor Create(Plot : TTripPlot; Const DLL, VMR : String; Hz : Integer; StartSeconds : Double; Inventory : TAIModelInventory = Nil);
+    /// <summary>
+    /// Przerywa odtwarzanie, oczekuje na zakończenie wątku i zwalnia obiekty synchronizacji.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Przełącza stan odtwarzania między odtwarzaniem a pauzą.
+    /// </summary>
     Procedure   Toggle;
-    Procedure   Skip  (Seconds : Double);
+    /// <summary>
+    /// Przesuwa pozycję odtwarzania o zadaną liczbę sekund (dodatnią lub ujemną).
+    /// </summary>
+    /// <param name="Seconds">Przesunięcie w sekundach.</param>
+    Procedure   Skip(Seconds : Double);
+    /// <summary>
+    /// Zwraca bezpieczną wątkowo migawkę bieżącego stanu odtwarzania.
+    /// </summary>
+    /// <returns>Rekord <see cref="TGhostState"/>.</returns>
     Function    Snapshot : TGhostState;
   End;
 
+/// <summary>
+/// Interpoluje liniowo (z uwzględnieniem zawijania kątów) dwie sąsiednie próbki Ghost Replay dla zadanego czasu.
+/// </summary>
+/// <param name="a">Próbka początkowa.</param>
+/// <param name="b">Próbka końcowa.</param>
+/// <param name="Seconds">Docelowy czas w sekundach pomiędzy <paramref name="a"/> i <paramref name="b"/>.</param>
+/// <returns>Zinterpolowana próbka <see cref="TGhostSample"/>.</returns>
+
  Function GhostInterpolate(Const a, b : TGhostSample; Seconds : Double) : TGhostSample;
+ /// <summary>
+ /// Ocenia dopasowanie reguły model matching (VMR) do kodu ICAO i tytułu samolotu.
+ /// </summary>
+ /// <param name="ICAO">Kod ICAO samolotu.</param>
+ /// <param name="Title">Tytuł nagranego samolotu.</param>
+ /// <param name="RuleTitles">Lista tytułów z reguły VMR.</param>
+ /// <returns>Punktacja dopasowania (wyższa wartość oznacza lepsze dopasowanie).</returns>
  Function GhostModelScore(Const ICAO, Title, RuleTitles : String) : Integer;
 
 Implementation

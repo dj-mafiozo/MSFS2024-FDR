@@ -1,4 +1,5 @@
-﻿Unit SimWeatherU;
+﻿/// <summary>Obsługa pobierania raportów pogodowych METAR/TAF bezpośrednio z symulatora MSFS oraz zapisu pogody rzeczywistej do bazy lotów.</summary>
+Unit SimWeatherU;
 
 Interface
 
@@ -6,6 +7,7 @@ Interface
   System.SysUtils, System.Classes, FlightDatabaseU, RouteBridgeU, FireDAC.Comp.Client;
 
  Type
+  /// <summary>Usługa kolejkująca i odbierająca zapytania o pogodę z symulatora za pośrednictwem mostka <see cref="TRouteBridge"/>.</summary>
   TSimWeatherService = Class
    Private
     fDatabase : TFlightDatabase;
@@ -13,10 +15,27 @@ Interface
     fNext     : UInt64;
     Procedure Receive(Const Text : String);
    Public
+    /// <summary>Tworzy usługę pogody symulatora powiązaną z bazą lotów i mostkiem komunikacyjnym.</summary>
+    /// <param name="Database">Instancja bazy danych lotów, w której zapisywane są raporty.</param>
+    /// <param name="Bridge">Mostek komunikacyjny służący do wysyłania i odbierania zapytań pogodowych.</param>
     Constructor Create(Database : TFlightDatabase; Bridge : TRouteBridge);
+    /// <summary>Anuluje wszystkie oczekujące zapytania pogodowe w mostku i oznacza je w bazie jako niedostępne.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Przetwarza odebrane odpowiedzi z mostka, oznacza przeterminowane zapytania oraz kolejkuje nowe dla zdarzeń startu i lądowania.</summary>
     Procedure   Tick;
   End;
+
+/// <summary>Zapisuje lub aktualizuje raport rzeczywistej pogody (<c>aviationweather.gov</c>) w tabeli <c>trip_weather_reports</c>.</summary>
+/// <param name="DB">Połączenie FireDAC do bazy danych lotów.</param>
+/// <param name="TableName">Nazwa tabeli zdarzenia kontaktowego (<c>trip_liftoffs</c> lub <c>trip_touchdowns</c>).</param>
+/// <param name="RowID">Identyfikator wiersza zdarzenia w tabeli <paramref name="TableName"/>.</param>
+/// <param name="Station">Kod ICAO stacji raportującej.</param>
+/// <param name="ReportText">Surowa treść depeszy METAR.</param>
+/// <param name="ObservedUTC">Czas obserwacji w formacie ISO 8601 UTC.</param>
+/// <param name="FetchedUTC">Czas pobrania raportu w formacie ISO 8601 UTC.</param>
+/// <param name="Status">Status pobrania (np. <c>ok</c> lub <c>unavailable</c>).</param>
+/// <param name="Error">Komunikat błędu, jeśli pobranie nie powiodło się.</param>
+/// <param name="JSON">Surowa odpowiedź JSON z serwisu pogodowego.</param>
 
  Procedure StoreRealWeather(DB : TFDConnection; Const TableName : String; RowID : Integer; Const Station, ReportText, ObservedUTC, FetchedUTC, Status, Error, JSON : String);
 

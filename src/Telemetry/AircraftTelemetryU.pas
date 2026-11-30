@@ -1,4 +1,9 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Definiuje hierarchię dostawców telemetrii specyficznej dla dodatków samolotów
+/// (iFly 737 MAX, Fenix A32X, FBW A32NX, PMDG NG3, PMDG 777 oraz profile L-var)
+/// oraz rejestr zarządzający aktywnym dostawcą podczas nagrywania lotu.
+/// </summary>
 Unit AircraftTelemetryU;
 
 Interface
@@ -9,28 +14,69 @@ Interface
   AppLogU, FBWReaderU, FBWCatalogU, PMDGNG3ReaderU, PMDGNG3CatalogU, PMDGNG3DecodeU, PMDG777ReaderU, PMDG777CatalogU, PMDG777DecodeU, AddonLVarCatalogU, AircraftLVarReaderU;
 
  Type
+  /// <summary>
+  /// Abstrakcyjna klasa bazowa dostawcy danych specyficznych dla konkretnego dodatku samolotu.
+  /// </summary>
   TAircraftProvider = Class
+   /// <summary>
+   /// Sprawdza, czy dostawca obsługuje samolot o podanym tytule z SimConnect.
+   /// </summary>
+   /// <param name="Title">Tytuł samolotu (<c>TITLE</c>) z symulatora.</param>
+   /// <returns><c>True</c>, jeśli dostawca powinien zostać aktywowany dla tego samolotu.</returns>
    Function Matches(Const Title : String) : Boolean; Virtual; Abstract;
 
+   /// <summary>
+   /// Pobiera bieżące dane z dodatku i dołącza je do próbki <paramref name="s"/> (wraz z ewentualnymi nadpisaniami).
+   /// </summary>
+   /// <param name="s">Bieżąca próbka telemetryczna <see cref="TFlightSample"/>.</param>
    Procedure Capture(s : TFlightSample); Virtual; Abstract;
 
+   /// <summary>
+   /// Dezaktywuje dostawcę i zwalnia zasoby połączenia przy zmianie samolotu lub zatrzymaniu rejestracji.
+   /// </summary>
    Procedure Deactivate; Virtual;
 
+   /// <summary>
+   /// Wykonuje cykliczną obsługę kanału pomocniczego dostawcy (np. odbiór pakietów SimConnect/ClientData).
+   /// </summary>
+   /// <param name="IntervalMS">Okres próbkowania w milisekundach.</param>
    Procedure Tick(IntervalMS : Integer); Virtual;
 
   End;
+
+/// <summary>
+/// Dostawca telemetrii SDK (pamięć współdzielona) dla samolotu iFly 737 MAX 8.
+/// </summary>
 
   TIFlyProvider = Class(TAircraftProvider)
    Private
     fReader : TIFlyReader;
    Public
+    /// <summary>Tworzy dostawcę i inicjalizuje czytnik pamięci współdzielonej iFly.</summary>
     Constructor Create;
+    /// <summary>Zwalnia czytnik pamięci współdzielonej iFly.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Dopasowuje tytuły samolotów iFly 737 MAX 8.</summary>
+    /// <param name="Title">Tytuł samolotu z SimConnect.</param>
+    /// <returns><c>True</c> dla iFly 737 MAX 8.</returns>
     Function    Matches(Const Title : String) : Boolean; Override;
+    /// <summary>Odczytuje strukturę SDK iFly i aplikuje ją do próbki <paramref name="s"/>.</summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
     Procedure   Capture(s : TFlightSample); Override;
+    /// <summary>Zamyka uchwyt pamięci współdzielonej czytnika iFly.</summary>
     Procedure   Deactivate; Override;
-    Procedure   Apply  (s : TFlightSample; Const Values : TReadings);
+    /// <summary>
+    /// Nakłada zestaw odczytów <paramref name="Values"/> na próbkę <paramref name="s"/>,
+    /// budując <c>AircraftData</c> i nadpisując wybrane standardowe SimVary.
+    /// </summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
+    /// <param name="Values">Tablica zdekodowanych odczytów z SDK iFly.</param>
+    Procedure   Apply(s : TFlightSample; Const Values : TReadings);
   End;
+
+/// <summary>
+/// Dostawca telemetrii L-var (oraz ekranu MCDU z FlightPadFMC) dla samolotów Fenix A32X.
+/// </summary>
 
   TFenixProvider = Class(TAircraftProvider)
    Private
@@ -38,14 +84,36 @@ Interface
     fMaxAge     : UInt64;
     fLastStatus : String;
    Public
-    Constructor Create (Const DLL : String = '');
+    /// <summary>Tworzy dostawcę Fenix A32X z opcjonalną ścieżką do biblioteki SimConnect DLL.</summary>
+    /// <param name="DLL">Opcjonalna ścieżka do <c>SimConnect.dll</c>.</param>
+    Constructor Create(Const DLL : String = '');
+    /// <summary>Zwalnia czytnik L-var Fenix.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Dopasowuje tytuły samolotów Fenix A319/A320/A321.</summary>
+    /// <param name="Title">Tytuł samolotu z SimConnect.</param>
+    /// <returns><c>True</c> dla samolotów Fenix A32X.</returns>
     Function    Matches(Const Title : String) : Boolean; Override;
+    /// <summary>Zamyka połączenie pomocnicze czytnika Fenix.</summary>
     Procedure   Deactivate; Override;
-    Procedure   Tick   (IntervalMS : Integer); Override;
+    /// <summary>Obsługuje cykliczny odbiór danych L-var Fenix.</summary>
+    /// <param name="IntervalMS">Okres próbkowania w milisekundach.</param>
+    Procedure   Tick(IntervalMS : Integer); Override;
+    /// <summary>Pobiera bieżącą migawkę L-var Fenix i aplikuje ją do próbki <paramref name="s"/>.</summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
     Procedure   Capture(s : TFlightSample); Override;
-    Procedure   Apply  (s : TFlightSample; Const Values : TArray<Double>; AgeMS : UInt64; Const Error : String);
+    /// <summary>
+    /// Zapisuje wektor wartości L-var Fenix w <c>s.AircraftData</c> oraz dołącza ekran FlightPadFMC.
+    /// </summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
+    /// <param name="Values">Tablica wartości L-var zgodna z katalogiem Fenix.</param>
+    /// <param name="AgeMS">Wiek ostatniej aktualizacji pakietu w milisekundach.</param>
+    /// <param name="Error">Opcjonalny komunikat błędu transportu.</param>
+    Procedure   Apply(s : TFlightSample; Const Values : TArray<Double>; AgeMS : UInt64; Const Error : String);
   End;
+
+/// <summary>
+/// Dostawca telemetrii L-var (oraz ekranu MCDU z FlightPadFMC) dla FlyByWire A32NX.
+/// </summary>
 
   TFBWProvider = Class(TAircraftProvider)
    Private
@@ -53,42 +121,109 @@ Interface
     fMaxAge     : UInt64;
     fLastStatus : String;
    Public
-    Constructor Create (Const DLL : String = '');
+    /// <summary>Tworzy dostawcę FBW A32NX z opcjonalną ścieżką do biblioteki SimConnect DLL.</summary>
+    /// <param name="DLL">Opcjonalna ścieżka do <c>SimConnect.dll</c>.</param>
+    Constructor Create(Const DLL : String = '');
+    /// <summary>Zwalnia czytnik L-var FBW.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Dopasowuje tytuły samolotów FlyByWire A32NX.</summary>
+    /// <param name="Title">Tytuł samolotu z SimConnect.</param>
+    /// <returns><c>True</c> dla FBW A32NX.</returns>
     Function    Matches(Const Title : String) : Boolean; Override;
+    /// <summary>Zamyka połączenie pomocnicze czytnika FBW.</summary>
     Procedure   Deactivate; Override;
-    Procedure   Tick   (IntervalMS : Integer); Override;
+    /// <summary>Obsługuje cykliczny odbiór danych L-var FBW.</summary>
+    /// <param name="IntervalMS">Okres próbkowania w milisekundach.</param>
+    Procedure   Tick(IntervalMS : Integer); Override;
+    /// <summary>Pobiera bieżącą migawkę L-var FBW i aplikuje ją do próbki <paramref name="s"/>.</summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
     Procedure   Capture(s : TFlightSample); Override;
-    Procedure   Apply  (s : TFlightSample; Const Values : TArray<Double>; AgeMS : UInt64; Const Error : String);
+    /// <summary>
+    /// Zapisuje wektor wartości L-var FBW w <c>s.AircraftData</c>, stosuje nadpisania (gdy <c>IS_READY=1</c>) i dołącza ekran FlightPadFMC.
+    /// </summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
+    /// <param name="Values">Tablica wartości L-var zgodna z katalogiem FBW.</param>
+    /// <param name="AgeMS">Wiek ostatniej aktualizacji pakietu w milisekundach.</param>
+    /// <param name="Error">Opcjonalny komunikat błędu transportu.</param>
+    Procedure   Apply(s : TFlightSample; Const Values : TArray<Double>; AgeMS : UInt64; Const Error : String);
   End;
+
+/// <summary>
+/// Dostawca telemetrii typowanego Client Data SDK oraz ekranów CDU dla PMDG 737 NG3.
+/// </summary>
 
   TPMDGNG3Provider = Class(TAircraftProvider)
    Private
     fReader     : TPMDGNG3Reader;
     fLastStatus : String;
    Public
-    Constructor Create (Const DLL : String = '');
+    /// <summary>Tworzy dostawcę PMDG NG3 z opcjonalną ścieżką do biblioteki SimConnect DLL.</summary>
+    /// <param name="DLL">Opcjonalna ścieżka do <c>SimConnect.dll</c>.</param>
+    Constructor Create(Const DLL : String = '');
+    /// <summary>Zwalnia czytnik Client Data PMDG NG3.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Dopasowuje tytuły samolotów PMDG 737 NG3.</summary>
+    /// <param name="Title">Tytuł samolotu z SimConnect.</param>
+    /// <returns><c>True</c> dla PMDG 737 NG3.</returns>
     Function    Matches(Const Title : String) : Boolean; Override;
+    /// <summary>Zamyka połączenie Client Data PMDG NG3.</summary>
     Procedure   Deactivate; Override;
-    Procedure   Tick   (IntervalMS : Integer); Override;
+    /// <summary>Obsługuje cykliczny odbiór pakietów Client Data PMDG NG3.</summary>
+    /// <param name="IntervalMS">Okres próbkowania w milisekundach.</param>
+    Procedure   Tick(IntervalMS : Integer); Override;
+    /// <summary>Pobiera bieżący bufor SDK i ekrany CDU PMDG NG3 oraz aplikuje je do próbki <paramref name="s"/>.</summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
     Procedure   Capture(s : TFlightSample); Override;
-    Procedure   Apply  (s : TFlightSample; Const Data : TBytes; AgeMS : UInt64; Const Error : String);
+    /// <summary>
+    /// Dekoduje surowy bufor binarny <paramref name="Data"/> SDK PMDG NG3 i nakłada wartości oraz nadpisania na próbkę <paramref name="s"/>.
+    /// </summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
+    /// <param name="Data">Surowe bajty struktury SDK PMDG NG3.</param>
+    /// <param name="AgeMS">Wiek danych od ostatniej aktualizacji w milisekundach.</param>
+    /// <param name="Error">Opcjonalny komunikat błędu transportu.</param>
+    Procedure   Apply(s : TFlightSample; Const Data : TBytes; AgeMS : UInt64; Const Error : String);
   End;
+
+/// <summary>
+/// Dostawca telemetrii typowanego Client Data SDK oraz ekranów CDU dla PMDG 777.
+/// </summary>
 
   TPMDG777Provider = Class(TAircraftProvider)
    Private
     fReader     : TPMDG777Reader;
     fLastStatus : String;
    Public
-    Constructor Create (Const DLL : String = '');
+    /// <summary>Tworzy dostawcę PMDG 777 z opcjonalną ścieżką do biblioteki SimConnect DLL.</summary>
+    /// <param name="DLL">Opcjonalna ścieżka do <c>SimConnect.dll</c>.</param>
+    Constructor Create(Const DLL : String = '');
+    /// <summary>Zwalnia czytnik Client Data PMDG 777.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Dopasowuje tytuły samolotów PMDG 777.</summary>
+    /// <param name="Title">Tytuł samolotu z SimConnect.</param>
+    /// <returns><c>True</c> dla PMDG 777.</returns>
     Function    Matches(Const Title : String) : Boolean; Override;
+    /// <summary>Zamyka połączenie Client Data PMDG 777.</summary>
     Procedure   Deactivate; Override;
-    Procedure   Tick   (IntervalMS : Integer); Override;
+    /// <summary>Obsługuje cykliczny odbiór pakietów Client Data PMDG 777.</summary>
+    /// <param name="IntervalMS">Okres próbkowania w milisekundach.</param>
+    Procedure   Tick(IntervalMS : Integer); Override;
+    /// <summary>Pobiera bieżący bufor SDK i ekrany CDU PMDG 777 oraz aplikuje je do próbki <paramref name="s"/>.</summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
     Procedure   Capture(s : TFlightSample); Override;
-    Procedure   Apply  (s : TFlightSample; Const Data : TBytes; AgeMS : UInt64; Const Error : String);
+    /// <summary>
+    /// Dekoduje surowy bufor binarny <paramref name="Data"/> SDK PMDG 777 i nakłada wartości na próbkę <paramref name="s"/>.
+    /// </summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
+    /// <param name="Data">Surowe bajty struktury SDK PMDG 777.</param>
+    /// <param name="AgeMS">Wiek danych od ostatniej aktualizacji w milisekundach.</param>
+    /// <param name="Error">Opcjonalny komunikat błędu transportu.</param>
+    Procedure   Apply(s : TFlightSample; Const Data : TBytes; AgeMS : UInt64; Const Error : String);
   End;
+
+/// <summary>
+/// Ogólny dostawca telemetrii L-var dla profili zdefiniowanych w <see cref="AddonLVarCatalogU"/>
+/// (np. PMDG DC-6, CSS 737, Maddog X, SkySim DC-9/MD-11, TFDi MD-11, Asobo Bell 407/EC135).
+/// </summary>
 
   TAddonLVarProvider = Class(TAircraftProvider)
    Private
@@ -96,14 +231,41 @@ Interface
     fReader  : TAircraftLVarReader;
     fMaxAge  : UInt64;
    Public
-    Constructor Create (Profile : Integer; Const DLL : String = '');
+    /// <summary>Tworzy dostawcę dla wskazanego indeksu profilu z katalogu dodatków L-var.</summary>
+    /// <param name="Profile">Indeks profilu w katalogu <see cref="AddonLVarCatalogU"/>.</param>
+    /// <param name="DLL">Opcjonalna ścieżka do <c>SimConnect.dll</c>.</param>
+    Constructor Create(Profile : Integer; Const DLL : String = '');
+    /// <summary>Zwalnia czytnik L-var profilu.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Sprawdza dopasowanie tytułu samolotu do reguł wybranego profilu L-var.</summary>
+    /// <param name="Title">Tytuł samolotu z SimConnect.</param>
+    /// <returns><c>True</c>, jeśli samolot pasuje do profilu.</returns>
     Function    Matches(Const Title : String) : Boolean; Override;
+    /// <summary>Zamyka połączenie pomocnicze czytnika L-var.</summary>
     Procedure   Deactivate; Override;
-    Procedure   Tick   (IntervalMS : Integer); Override;
+    /// <summary>Obsługuje cykliczny odbiór zmiennych L-var profilu.</summary>
+    /// <param name="IntervalMS">Okres próbkowania w milisekundach.</param>
+    Procedure   Tick(IntervalMS : Integer); Override;
+    /// <summary>Pobiera bieżącą migawkę L-var profilu i aplikuje ją do próbki <paramref name="s"/>.</summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
     Procedure   Capture(s : TFlightSample); Override;
-    Procedure   Apply  (s : TFlightSample; Const Values : TArray<Double>; Age : UInt64);
+    /// <summary>
+    /// Zapisuje wektor wartości L-var profilu w obiekcie <c>s.AircraftData</c>.
+    /// </summary>
+    /// <param name="s">Docelowa próbka telemetryczna.</param>
+    /// <param name="Values">Tablica odczytanych wartości liczbowych L-var.</param>
+    /// <param name="Age">Wiek ostatniej aktualizacji w milisekundach.</param>
+    Procedure   Apply(s : TFlightSample; Const Values : TArray<Double>; Age : UInt64);
   End;
+
+/// <summary>
+/// Rejestr i koordynator wszystkich dostawców telemetrii dodatków samolotów.
+/// </summary>
+/// <remarks>
+/// Automatycznie wykrywa zmianę tytułu samolotu, dezaktywuje niepasujących dostawców
+/// i kieruje wywołania <see cref="Tick"/> oraz <see cref="Capture"/> do pasującego dostawcy.
+/// </remarks>
+/// <threadsafety static="true" instance="false"/>
 
   TAircraftProviders = Class
    Private
@@ -111,11 +273,30 @@ Interface
     fLastTitle : String;
     Procedure CheckAircraft(Const Title : String);
    Public
-    Constructor Create          (Const FenixDLL : String = ''; Const FBWDLL : String = ''; Const PMDGDLL : String = '');
+    /// <summary>
+    /// Tworzy rejestr i rejestruje domyślny zestaw wszystkich wbudowanych dostawców samolotów.
+    /// </summary>
+    /// <param name="FenixDLL">Opcjonalna ścieżka do <c>SimConnect.dll</c> dla Fenix i profili L-var.</param>
+    /// <param name="FBWDLL">Opcjonalna ścieżka do <c>SimConnect.dll</c> dla FBW.</param>
+    /// <param name="PMDGDLL">Opcjonalna ścieżka do <c>SimConnect.dll</c> dla PMDG NG3 i 777.</param>
+    Constructor Create(Const FenixDLL : String = ''; Const FBWDLL : String = ''; Const PMDGDLL : String = '');
+    /// <summary>Dezaktywuje i zwalnia wszystkich zarejestrowanych dostawców.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Rejestruje dodatkowego dostawcę i przejmuje jego własność.</summary>
+    /// <param name="p">Instancja klasy pochodnej <see cref="TAircraftProvider"/>.</param>
     Procedure   RegisterProvider(p : TAircraftProvider);
-    Procedure   Tick            (s : TFlightSample; Active : Boolean; IntervalMS : Integer);
-    Procedure   Capture         (s : TFlightSample);
+    /// <summary>
+    /// Aktualizuje stan dostawców dla bieżącej próbki (dezaktywuje wszystkich, gdy <paramref name="Active"/> = <c>False</c>).
+    /// </summary>
+    /// <param name="s">Bieżąca próbka telemetryczna zawierająca tytuł samolotu.</param>
+    /// <param name="Active">Czy sesja symulatora jest aktywna (nie wstrzymana i połączona).</param>
+    /// <param name="IntervalMS">Okres próbkowania w milisekundach.</param>
+    Procedure   Tick(s : TFlightSample; Active : Boolean; IntervalMS : Integer);
+    /// <summary>
+    /// Wywołuje <see cref="TAircraftProvider.Capture"/> dla pierwszego dostawcy pasującego do tytułu samolotu w próbce <paramref name="s"/>.
+    /// </summary>
+    /// <param name="s">Bieżąca próbka telemetryczna.</param>
+    Procedure   Capture(s : TFlightSample);
   End;
 
 Implementation

@@ -1,4 +1,8 @@
-﻿Unit AirbusFMAU;
+/// <summary>
+/// Dekoduje tablicę trybów lotu FMA (Flight Mode Annunciator) samolotów Airbus
+/// na podstawie dyskretnych słów ARINC 429 z FMGC i FCU (zgodnie z protokołem FlyByWire).
+/// </summary>
+Unit AirbusFMAU;
 
 // Adapted from FlyByWire FMA.tsx / FgBusProvider.ts, GPL-3.0.
 // Copyright(c) FlyByWire Simulations. See support/fbw/display-protocol.md.
@@ -9,20 +13,47 @@ Interface
   AirbusDataU, Vcl.Graphics;
 
  Type
+  /// <summary>
+  /// Pojedyncza komórka tablicy FMA (kolumna i wiersz) wraz z formatowaniem wizualnym.
+  /// </summary>
   TFMAEntry = Record
-   Text  : String;
+   /// <summary>Tekst komunikatu trybu (np. <c>THR CLB</c>, <c>ALT*</c>, <c>NAV</c>).</summary>
+   Text : String;
+   /// <summary>Kolor wyświetlanego napisu.</summary>
    Color : TColor;
+   /// <summary>Czy wokół wpisu ma być narysowana ramka.</summary>
    Boxed : Boolean;
+   /// <summary>Czy wpis powinien migać.</summary>
    Flash : Boolean;
   End;
 
+/// <summary>
+/// Kompletny stan tablicy FMA złożony z 5 kolumn po 3 wiersze oraz opcjonalnego
+/// wspólnego komunikatu obejmującego kolumny 1 i 2 (np. <c>LAND</c>, <c>FLARE</c>, <c>ROLL OUT</c>).
+/// </summary>
+
   TAirbusFMA = Record
-   Cells     : Array [0..4, 0..2] Of TFMAEntry;
-   Common    : String;
+   /// <summary>Macierz komórek FMA indeksowana jako <c>[kolumna 0..4, wiersz 0..2]</c>.</summary>
+   Cells : Array [0..4, 0..2] Of TFMAEntry;
+   /// <summary>Wspólny komunikat trybu wspólnego dla osi pionowej i poziomej.</summary>
+   Common : String;
+   /// <summary>Czy w danych telemetrycznych dostępne były słowa dyskretne FMA.</summary>
    Available : Boolean;
   End;
 
+/// <summary>
+/// Sprawdza, czy wskazany bit (numerowany od 1 zgodnie z ARINC 429) jest ustawiony w słowie dyskretnym.
+/// </summary>
+/// <param name="Value">Zdekodowana wartość całkowita słowa dyskretnego (zakres 0..4294967295).</param>
+/// <param name="Bit">Numer bitu liczony od 1.</param>
+/// <returns><c>True</c>, jeśli wartość jest poprawna i dany bit ma stan 1; w przeciwnym razie <c>False</c>.</returns>
+
  Function AirbusBit(Value : Double; Bit : Integer) : Boolean;
+ /// <summary>
+ /// Odczytuje i dekoduje bieżący stan tablicy FMA z adaptera danych Airbus.
+ /// </summary>
+ /// <param name="Data">Adapter <see cref="TAirbusData"/> ustawiony na analizowany punkt lotu.</param>
+ /// <returns>Struktura <see cref="TAirbusFMA"/> z wypełnionymi komórkami; przy braku danych ustawia <c>Available = False</c> i etykietę <c>FMA --</c>.</returns>
  Function ReadAirbusFMA(Data : TAirbusData) : TAirbusFMA;
 
 Implementation

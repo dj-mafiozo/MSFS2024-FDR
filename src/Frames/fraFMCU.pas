@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Jednostka zawierająca ramkę <see cref="TfraFMC"/> do odtwarzania zarejestrowanych
+/// ekranów komputerów pokładowych FMC/MCDU (m.in. Boeing 737, 777 oraz Airbus A320).
+/// </summary>
 Unit fraFMCU;
 
 Interface
@@ -10,6 +14,17 @@ Interface
   Vcl.ToolWin, System.ImageList, Vcl.ImgList;
 
  Type
+  /// <summary>
+  /// Ramka VCL renderująca historyczne zrzuty ekranów FMC/MCDU zsynchronizowane
+  /// z czasem odtwarzania lotu oraz umożliwiająca przełączanie jednostek CDU (L/R/C).
+  /// </summary>
+  /// <remarks>
+  /// Ramka wczytuje historię ekranów przez <see cref="Load"/>, dobiera tło graficzne
+  /// odpowiednie dla rodziny płatowca (<c>B737-FMC.png</c>, <c>B777-FMC.png</c>, <c>A320-MCDU.png</c>)
+  /// i rysuje komórki tekstu oraz kontrolki sygnalizacyjne w <see cref="PaintDisplay"/>.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TApplication">Wymaga wywołania w głównym wątku interfejsu VCL.</permission>
   TfraFMC = Class(TFrame)
     Actions       : TActionList;
     AppTranslator : TTranslator;
@@ -20,7 +35,17 @@ Interface
     ImageList1    : TImageList;
     ToolBar1      : TToolBar;
     ToolButton2   : TToolButton;
-    Procedure PaintDisplay (Sender : TObject);
+    /// <summary>
+    /// Rysuje tło panelu FMC/MCDU, bieżącą siatkę znaków ekranu oraz lampki sygnalizacyjne
+    /// na powierzchni <see cref="Display"/>.
+    /// </summary>
+    /// <param name="Sender">Komponent <see cref="Display"/> zgłaszający zdarzenie <c>OnPaint</c>.</param>
+    Procedure PaintDisplay(Sender : TObject);
+    /// <summary>
+    /// Obsługuje zmianę aktywnej zakładki urządzenia CDU w <see cref="DeviceTabs"/>
+    /// i odświeża wyświetlany zrzut ekranu.
+    /// </summary>
+    /// <param name="Sender">Kontrolka zakładek zgłaszająca zdarzenie zmiany.</param>
     Procedure DeviceChanged(Sender : TObject);
    Private
     fAirframe   : String;
@@ -33,14 +58,44 @@ Interface
     fAsset      : String;
     Procedure RefreshScreen;
    Protected
+    /// <summary>
+    /// Przypisuje kontrolkę nadrzędną, jednorazowo lokalizuje ramkę oraz wymusza
+    /// kierunek <c>bdLeftToRight</c> dla zakładek urządzeń <see cref="DeviceTabs"/>.
+    /// </summary>
+    /// <param name="AParent">Docelowa kontrolka nadrzędna lub <c>nil</c>.</param>
     Procedure SetParent(AParent : TWinControl); Override;
    Public
-    Constructor Create (AOwner : TComponent); Override;
+    /// <summary>
+    /// Inicjalizuje ramkę oraz wewnętrzne obiekty historii <c>TFMCHistory</c> i tła <c>TPicture</c>.
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu zarządzający jego czasem życia.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Zwalnia wewnętrzne zasoby historii FMC i grafiki tła.
+    /// </summary>
     Destructor  Destroy; Override;
-    Procedure   Load   (Connection : TFDConnection; Trip : Integer);
+    /// <summary>
+    /// Wczytuje historię ekranów FMC/MCDU dla wskazanego lotu z bazy danych
+    /// i buduje zakładki dostępnych urządzeń CDU.
+    /// </summary>
+    /// <param name="Connection">Aktywne połączenie FireDAC z bazą lotów.</param>
+    /// <param name="Trip">Identyfikator lotu (<c>Trip</c>) w bazie danych.</param>
+    Procedure   Load(Connection : TFDConnection; Trip : Integer);
+    /// <summary>
+    /// Ustawia bieżący znacznik czasu odtwarzania i wyświetla odpowiadający mu zrzut ekranu FMC.
+    /// </summary>
+    /// <param name="Time">Tekstowy znacznik czasu zgodny z formatem <see cref="FMCReplayU.FMCTime"/>.</param>
     Procedure   SetTime(Const Time : String);
+    /// <summary>
+    /// Rozpoznana rodzina płatowca (np. <c>'A320'</c>, <c>'B777'</c>, <c>'B737'</c> lub pusty ciąg).
+    /// </summary>
+    /// <value>Identyfikator rodziny płatowca ustalony na podstawie tytułu lotu lub dostawcy danych FMC.</value>
     Property AirframeKind : String Read fAirframe;
-    Property Current      : TFMCSnapshot Read fCurrent;
+    /// <summary>
+    /// Aktualnie wyświetlany zrzut ekranu FMC/MCDU dla wybranego urządzenia i czasu.
+    /// </summary>
+    /// <value>Referencja do obiektu <see cref="FMCReplayU.TFMCSnapshot"/> należącego do historii lub <c>nil</c>.</value>
+    Property Current : TFMCSnapshot Read fCurrent;
   End;
 
 Implementation

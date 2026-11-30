@@ -1,4 +1,8 @@
-﻿Unit PFDMinimaU;
+/// <summary>
+/// Odczytuje i renderuje minima podejścia (BARO MDA/DA, RADIO DH, NO DH) na taśmie wysokości PFD
+/// zgodnie z protokołem ARINC 429 FlyByWire.
+/// </summary>
+Unit PFDMinimaU;
 
 // FBW channel meanings and NO DH bit follow the official FMA.tsx (GPL-3.0).
 // Copyright(c) FlyByWire Simulations. See support/fbw/minima.md.
@@ -9,16 +13,54 @@ Interface
   AirbusDataU, System.Types, Vcl.Graphics;
 
  Type
+  /// <summary>
+  /// Rodzaj aktywnego minimum podejścia na PFD.
+  /// </summary>
   TMinimumKind = (mkNone, mkBaro, mkRadio, mkNoDH);
 
+/// <summary>
+/// Stan minimum podejścia odczytany z awioniki.
+/// </summary>
+
   TPFDMinimum = Record
+   /// <summary>Rodzaj minimum (<see cref="TMinimumKind"/>).</summary>
    Kind : TMinimumKind;
+   /// <summary>Wartość minimum w stopach (MSL dla <c>mkBaro</c>, AGL/RA dla <c>mkRadio</c>) lub <c>NaN</c>.</summary>
    Feet : Double;
   End;
 
+/// <summary>
+/// Odczytuje minimum podejścia (BARO, RADIO lub NO DH) z kanałów FM1/FM2 FlyByWire.
+/// </summary>
+/// <param name="Data">Adapter danych <see cref="TAirbusData"/> dla bieżącego punktu.</param>
+/// <returns>Rekord <see cref="TPFDMinimum"/> z rodzajem i wartością minimum w stopach.</returns>
+
  Function ReadFBWMinimum(Data : TAirbusData) : TPFDMinimum;
+ /// <summary>
+ /// Oblicza pionową współrzędną Y znacznika minimum na taśmie wysokości PFD.
+ /// </summary>
+ /// <param name="m">Aktywne minimum podejścia.</param>
+ /// <param name="Altitude">Bieżąca wysokość barometryczna w stopach.</param>
+ /// <param name="RadioHeight">Bieżąca wysokość radiowa (RA) w stopach.</param>
+ /// <param name="Bounds">Prostokąt taśmy wysokości w pikselach.</param>
+ /// <param name="Span">Połowa zakresu wysokości widocznego na taśmie w stopach.</param>
+ /// <returns>Współrzędna Y znacznika w pikselach albo <c>-1</c>, jeśli znacznik znajduje się poza taśmą lub dane są nieprawidłowe.</returns>
  Function MinimumTapeY(Const m : TPFDMinimum; Altitude, RadioHeight : Double; Bounds : TRect; Span : Double) : Integer;
+ /// <summary>
+ /// Rysuje znacznik minimum na krawędzi taśmy wysokości PFD (cyjanowy powyżej minimum, bursztynowy na lub poniżej minimum).
+ /// </summary>
+ /// <param name="c">Docelowe płótno <c>TCanvas</c>.</param>
+ /// <param name="m">Aktywne minimum podejścia.</param>
+ /// <param name="Altitude">Bieżąca wysokość barometryczna w stopach.</param>
+ /// <param name="RadioHeight">Bieżąca wysokość radiowa w stopach.</param>
+ /// <param name="Bounds">Prostokąt taśmy wysokości.</param>
+ /// <param name="Span">Połowa zakresu wysokości widocznego na taśmie w stopach.</param>
  Procedure DrawMinimum(c : TCanvas; Const m : TPFDMinimum; Altitude, RadioHeight : Double; Bounds : TRect; Span : Double);
+ /// <summary>
+ /// Formatuje tekstową etykietę minimum podejścia (np. <c>BARO 250 ft</c>, <c>RADIO 200 ft</c>, <c>NO DH</c>).
+ /// </summary>
+ /// <param name="m">Aktywne minimum podejścia.</param>
+ /// <returns>Etykieta tekstowa lub pusty napis dla <c>mkNone</c>.</returns>
  Function MinimumCaption(Const m : TPFDMinimum) : String;
 
 Implementation

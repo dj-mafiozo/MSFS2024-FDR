@@ -1,4 +1,8 @@
-﻿Unit fraGSXU;
+﻿/// <summary>
+/// Jednostka zawierająca ramkę <see cref="TfraGSX"/> prezentującą stan i postęp
+/// usług naziemnych GSX (boarding, deboarding, tankowanie, catering, odladzanie, wypychanie).
+/// </summary>
+Unit fraGSXU;
 
 Interface
 
@@ -8,6 +12,17 @@ Interface
   Vcl.DBGrids, Vcl.CheckLst, LocalizationU;
 
  Type
+  /// <summary>
+  /// Ramka VCL wyświetlająca paski postępu poszczególnych usług naziemnych GSX
+  /// oraz szczegółową tabelę zmiennych w <see cref="GSXGrid"/>.
+  /// </summary>
+  /// <remarks>
+  /// Zawiera dedykowane panele postępu dla boardingu (pasażerowie i cargo),
+  /// deboardingu, tankowania, cateringu, wypychania (departure) oraz odladzania (deice).
+  /// Jednorazowo lokalizuje swoje kontrolki przy pierwszym osadzeniu w <see cref="SetParent"/>.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TApplication">Wymaga wywołania w głównym wątku interfejsu VCL.</permission>
   TfraGSX = Class(TFrame)
     WindowToolbar              : TToolBar;
     WindowButton               : TToolButton;
@@ -38,6 +53,14 @@ Interface
    Private
     fLocalized : Boolean;
    Protected
+    /// <summary>
+    /// Przypisuje kontrolkę nadrzędną i jednorazowo lokalizuje etykiety ramki.
+    /// </summary>
+    /// <param name="AParent">Docelowa kontrolka nadrzędna lub <c>nil</c> przy odpinaniu ramki.</param>
+    /// <remarks>
+    /// Wywołuje <see cref="LocalizationU.LocalizeRoot"/> tylko przy pierwszym
+    /// niezerowym przypisaniu <paramref name="AParent"/>.
+    /// </remarks>
     Procedure SetParent(AParent : TWinControl); Override;
   End;
 

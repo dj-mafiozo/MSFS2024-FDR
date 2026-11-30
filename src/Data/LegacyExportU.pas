@@ -1,9 +1,31 @@
-﻿Unit LegacyExportU;
+﻿/// <summary>
+///  Eksport pojedynczego lotu do starszego (zgodnego ze schematem Qt) formatu bazy SQLite.
+/// </summary>
+Unit LegacyExportU;
 
 Interface
 
  Uses
   FireDAC.Comp.Client;
+
+/// <summary>
+///  Eksportuje wskazany lot z bazy źródłowej do nowego pliku SQLite zgodnego ze starszym schematem.
+/// </summary>
+/// <remarks>
+///  <para>
+///   Eksport zapisuje dane najpierw do pliku tymczasowego, odtwarza starszy schemat tabel z
+///   <c>LegacyExportSchema.inc</c>, maskuje pola bitowe <c>bool_group_1..3</c>, czyści kolumnę
+///   <c>analysis_report</c>, przepisuje <c>PRAGMA user_version</c>, buduje indeksy i weryfikuje
+///   spójność przez <c>PRAGMA integrity_check</c> przed atomową podmianą pliku docelowego.
+///  </para>
+/// </remarks>
+/// <param name="Source">Otwarte połączenie FireDAC z bazą źródłową.</param>
+/// <param name="TripID">Dodatni identyfikator eksportowanego lotu (<c>trips.id</c>).</param>
+/// <param name="FileName">Docelowa ścieżka pliku eksportu (nie może być tożsama z plikiem bazy źródłowej).</param>
+/// <exception cref="System.SysUtils.Exception">
+///  Zgłaszany, gdy <paramref name="Source"/> jest niepołączone, <paramref name="TripID"/> nie istnieje,
+///  plik docelowy pokrywa się ze źródłowym lub test integralności SQLite zakończy się niepowodzeniem.
+/// </exception>
 
  Procedure ExportLegacyFlight(Source : TFDConnection; TripID : Integer; Const FileName : String);
 

@@ -1,4 +1,8 @@
 {$StackFrames On}
+/// <summary>
+/// Konfiguruje i wypełnia drzewo nagrań lotów (<c>TVirtualStringTree</c>) z grupowaniem,
+/// filtrowaniem tekstowym, zachowywaniem stanu rozwinięcia oraz obsługą ikon i etykiet węzłów.
+/// </summary>
 Unit RecordingTreeU;
 
 Interface
@@ -6,10 +10,41 @@ Interface
  Uses
   System.SysUtils, System.Classes, Data.DB, VirtualTrees, VirtualTrees.BaseTree, VirtualTrees.Types, RecordingIndexU;
 
+/// <summary>
+/// Podpina prezentera danych, rozmiar rekordu węzła i zdarzenia wyświetlania/zwalniania do drzewa nagrań.
+/// </summary>
+/// <param name="Tree">Docelowa kontrolka <c>TVirtualStringTree</c>.</param>
+
  Procedure ConfigureRecordingTree(Tree : TVirtualStringTree);
+ /// <summary>
+ /// Przebudowuje zawartość drzewa nagrań na podstawie zbioru danych, indeksu wyszukiwania i filtrów.
+ /// </summary>
+ /// <param name="Tree">Docelowa kontrolka <c>TVirtualStringTree</c>.</param>
+ /// <param name="Rows">Zbiór danych <c>TDataSet</c> z wierszami nagrań.</param>
+ /// <param name="Index">Indeks wyszukiwania pełnotekstowego nagrań (<see cref="TRecordingIndex"/>).</param>
+ /// <param name="GroupID">Identyfikator wybranej grupy nagrań (lub wartość oznaczająca wszystkie grupy).</param>
+ /// <param name="Search">Fraza filtrująca nagrania.</param>
+ /// <param name="Locale">Kod języka używany do formatowania dat i etykiet.</param>
+ /// <param name="FlightsOnly">Jeśli <c>True</c>, pomija nagrania bez lotu.</param>
  Procedure FillRecordingTree(Tree : TVirtualStringTree; Rows : TDataSet; Index : TRecordingIndex; GroupID : Integer; Const Search, Locale : String; FlightsOnly : Boolean = False);
+ /// <summary>
+ /// Zwraca identyfikator nagrania przypisany do węzła drzewa.
+ /// </summary>
+ /// <param name="Node">Węzeł drzewa lub <c>nil</c>.</param>
+ /// <returns>Identyfikator nagrania (&gt; 0 dla liścia lotu) albo <c>0</c> dla folderu lub <c>nil</c>.</returns>
  Function RecordingNodeID(Node : PVirtualNode) : Integer;
+ /// <summary>
+ /// Zwraca tekstową etykietę wyświetlaną dla wskazanego węzła drzewa.
+ /// </summary>
+ /// <param name="Node">Węzeł drzewa lub <c>nil</c>.</param>
+ /// <returns>Napis węzła lub pusty ciąg.</returns>
  Function RecordingNodeCaption(Node : PVirtualNode) : String;
+ /// <summary>
+ /// Wyznacza indeks ikony dla węzła drzewa w zależności od tego, czy jest nagraniem czy rozwiniętym/zwiniętym folderem.
+ /// </summary>
+ /// <param name="Tree">Kontrolka drzewa zawierająca węzeł.</param>
+ /// <param name="Node">Węzeł drzewa.</param>
+ /// <returns>Indeks ikony w liście obrazów drzewa (63 dla nagrania, 4 dla otwartego folderu, 29 dla zamkniętego).</returns>
  Function RecordingNodeImage(Tree : TVirtualStringTree; Node : PVirtualNode) : Integer;
 
 Implementation

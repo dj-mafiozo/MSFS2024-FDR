@@ -1,12 +1,32 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Katalog zmiennych L:Var samolotu FlyByWire A32NX oraz funkcja rozpoznawania tego dodatku.
+/// </summary>
+/// <remarks>
+/// Zawiera statyczną tablicę 348 pól (<c>FBWFields</c>) oraz sumę kontrolną źródła (<c>FBWSourceSHA256</c>)
+/// wykorzystywaną przez <see cref="FBWReaderU.TFBWReader"/>.
+/// </remarks>
+/// <seealso cref="FBWReaderU"/>
 Unit FBWCatalogU;
 
 Interface
 
  Type
+  /// <summary>
+  /// Opis pojedynczej zmiennej L:Var w katalogu FlyByWire A32NX.
+  /// </summary>
   TFBWField = Record
-   Name         : String;
-   Description  : String;
+   /// <summary>
+   /// Nazwa zmiennej L:Var w symulatorze MSFS (bez prefiksu <c>L:</c>).
+   /// </summary>
+   Name : String;
+   /// <summary>
+   /// Opis znaczenia, zakresu wartości i trybu dostępu zmiennej z dokumentacji FBW.
+   /// </summary>
+   Description : String;
+   /// <summary>
+   /// Mapa wyświetlania wartości dyskretnych w formacie <c>wartość=ETYKIETA</c> rozdzielonym <c>\r\n</c>.
+   /// </summary>
    DisplayValue : String;
   End;
 
@@ -369,12 +389,32 @@ Interface
    );
 { FLD- }
 
+/// <summary>
+/// Sprawdza, czy podany tytuł statku powietrznego odpowiada samolotowi FlyByWire A32NX.
+/// </summary>
+/// <remarks>
+/// Normalizuje tytuł przez zamianę na wielkie litery i usunięcie myślników, podkreśleń oraz spacji,
+/// a następnie szuka fraz <c>A32NX</c> lub kombinacji <c>FLYBYWIRE</c>/<c>FBW</c> z <c>A320</c>.
+/// </remarks>
+/// <param name="Title">Tytuł statku powietrznego zgłoszony przez symulator MSFS.</param>
+/// <returns><c>True</c>, jeżeli tytuł identyfikuje FlyByWire A32NX; w przeciwnym razie <c>False</c>.</returns>
+
  Function IsFBWAircraft(Const Title : String) : Boolean;
 
 Implementation
 
  Uses
   System.SysUtils;
+
+/// <summary>
+/// Sprawdza, czy podany tytuł statku powietrznego odpowiada samolotowi FlyByWire A32NX.
+/// </summary>
+/// <remarks>
+/// Normalizuje tytuł przez zamianę na wielkie litery i usunięcie myślników, podkreśleń oraz spacji,
+/// a następnie szuka fraz <c>A32NX</c> lub kombinacji <c>FLYBYWIRE</c>/<c>FBW</c> z <c>A320</c>.
+/// </remarks>
+/// <param name="Title">Tytuł statku powietrznego zgłoszony przez symulator MSFS.</param>
+/// <returns><c>True</c>, jeżeli tytuł identyfikuje FlyByWire A32NX; w przeciwnym razie <c>False</c>.</returns>
 
  Function IsFBWAircraft(Const Title : String) : Boolean;
   Var

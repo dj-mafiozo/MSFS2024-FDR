@@ -2,6 +2,11 @@
 
 [Polski](Testy.md) | [English](Testy.en.md) | [Deutsch](Testy.de.md) | [Español](Testy.es.md)
 
+## Dokumentacja XMLDoc (`///`) po polsku dla modułów `src/**/*.pas`
+
+- Walidacja XMLDoc (Python `xml.etree.ElementTree`) przed i po uruchomieniu `Format_MSFS24-FDR.exe /nogui` — PASS: wszystkie 135 plików `*.pas` w `src/` (poza submodułem `src/Common`) zawierają łącznie 1689 dobrze sformowanych bloków `///` (0 błędów parsowania XML) z użyciem pełnego zestawu adekwatnych tagów (`summary`, `remarks`, `param`, `returns`, `value`, `exception`, `see`, `seealso`, `paramref`, `c`, `para`, `threadsafety`, `permission`).
+- Wszystkie 10 walidatorów Python (`sync_test_projects.py`, `check_project_groups.py`, `check_project.py`, `check_project_units.py`, `check_version.py`, `check_translations.py`, `check_documentation.py`, `check_fonts.py`, `check_addon_catalog.py`, `check_airliner_catalog.py`), kompilacja Debug Win64, stuba Setup i Release Win64 (`0.1.1.80`) oraz `VerifyVersionLanguage`, `VerifyDataTabFrames`, `VerifyRecordingFiles`, `VerifyProcedureRoute` — PASS (0 błędów, 0 wycieków). Weryfikacja wyłącznie statyczna i na izolowanych atrapach/fixture'ach (zmiany dotyczyły wyłącznie komentarzy `///` bez modyfikacji logiki).
+
 ## Indeks `has_flight`, filtr lotów, menu `aWindow` i procedury navdata MSFS 2024
 
 - `VerifyProcedureRoute`, `VerifyFlightPlan` — PASS: eksport `SimConnect_RequestFacilityData_EX1` w `MockLifecycleSim.dll` odrzuca błędny typ `'A'` dla definicji lotniska (`Def=600`) i przyjmuje `#0`, a `TProcedureReader` wysyła poprawne żądanie lotniska z `#0`, rozwija procedury SID/STAR/podejścia oraz zapisuje snapshot offline w SQLite. Dodatkowo `node --check` zaliczony dla wszystkich 6 skryptów JS mostka (w tym nowego `route-bridge.js` obsługującego `GET_EFB_ROUTE` -> `/efb-route`) oraz `tools/build_bridge_addon.py` spakował 13 plików do `bin/Optional-Community/MSFS24-FDR-Bridge`. Testy syntetyczne i na atrapie `MockLifecycleSim.dll`; odbiór procedur navdata i trasy `GET_EFB_ROUTE` na żywo wymaga potwierdzenia w uruchomionym MSFS 2024 po skopiowaniu zaktualizowanego `MSFS24-FDR-Bridge` do `Community`.

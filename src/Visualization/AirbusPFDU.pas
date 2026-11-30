@@ -1,4 +1,8 @@
 {$StackFrames On}
+/// <summary>
+/// Implementuje wyświetlacz PFD (Primary Flight Display) samolotów Airbus
+/// ze sztucznym horyzontem, taśmami prędkości i wysokości, FMA, Flight Director oraz minimami.
+/// </summary>
 Unit AirbusPFDU;
 
 Interface
@@ -7,6 +11,14 @@ Interface
   System.Classes, FlightDatabaseU, AirbusDataU, AirbusDisplayU, SixPackU, AirbusFMAU, FlightDirectorU, PFDMinimaU, PFDReadoutsU;
 
  Type
+  /// <summary>
+  /// Kontrolka wyświetlacza Airbus PFD (640x640) dziedzicząca po <see cref="TAirbusDisplay"/>.
+  /// </summary>
+  /// <remarks>
+  /// Przy każdej zmianie próbki odtwarza również 10-sekundowe okno historii czasu lotu
+  /// w celu deterministycznego oznaczania świeżo zmienionych komórek FMA ramkami
+  /// (również przy przewijaniu wstecz).
+  /// </remarks>
   TAirbusPFD = Class(TAirbusDisplay)
    Private
     fMinimum  : TPFDMinimum;
@@ -16,12 +28,34 @@ Interface
     fFMA      : TAirbusFMA;
     fChanged  : Array [0..4, 0..2] Of Boolean;
    Protected
+    /// <summary>
+    /// Renderuje wszystkie elementy PFD Airbusa na buforze wyświetlacza.
+    /// </summary>
     Procedure Render; Override;
    Public
-    Constructor Create  (AOwner : TComponent); Override;
+    /// <summary>
+    /// Tworzy wyświetlacz Airbus PFD oraz pomocnicze obiekty próbkujące (SixPack, Flight Director, historia FMA).
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu VCL.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Zwalnia pomocnicze obiekty próbkujące i zasoby bazowe wyświetlacza.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Ustawia bieżący punkt lotu, odczytuje FMA, minima i Flight Director oraz wykrywa zmiany FMA z ostatnich 10 sekund lotu.
+    /// </summary>
+    /// <param name="Plot">Wykres lotu z telemetrią.</param>
+    /// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer); Override;
+    /// <summary>
+    /// Zeruje stan PFD, minimów, FMA, Flight Director oraz wewnętrznego próbnika podstawowych przyrządów.
+    /// </summary>
     Procedure   Clear; Override;
+    /// <summary>
+    /// Udostępnia wewnętrzny próbnik podstawowych parametrów lotu (prędkość, wysokość, pochylenie, przechylenie, kurs).
+    /// </summary>
+    /// <value>Instancja <see cref="TSixPackDisplay"/> używana do odczytu stanu lotu.</value>
     Property Sampler : TSixPackDisplay Read fSampler;
   End;
 

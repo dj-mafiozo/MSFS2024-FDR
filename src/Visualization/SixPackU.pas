@@ -1,4 +1,8 @@
-﻿{$StackFrames On}
+{$StackFrames On}
+/// <summary>
+/// Implementuje uniwersalną kontrolkę podstawowych przyrządów pilotażowych („Six-Pack” analogowy
+/// oraz glass cockpit) wraz z próbnikiem stanu lotu wykorzystywanym również przez wyświetlacze PFD.
+/// </summary>
 Unit SixPackU;
 
 Interface
@@ -8,35 +12,74 @@ Interface
   Vcl.Graphics, FlightDatabaseU, InstrumentDataU;
 
  Type
+  /// <summary>
+  /// Zestaw podstawowych parametrów pilotażowych dla pojedynczego punktu lotu.
+  /// </summary>
   TSixPackState = Record
-   Time            : String;
-   IAS             : Double;
-   Pitch           : Double;
-   Bank            : Double;
-   Altitude        : Double;
-   Heading         : Double;
-   VSI             : Double;
-   TurnRate        : Double;
-   Ball            : Double;
-   Localizer       : Double;
-   Glideslope      : Double;
-   Baro            : Double;
-   AP              : Double;
-   fD              : Double;
-   AT              : Double;
-   LocalizerValid  : Boolean;
+   /// <summary>Znacznik czasu próbki.</summary>
+   Time : String;
+   /// <summary>Prędkość przyrządowa IAS w węzłach.</summary>
+   IAS : Double;
+   /// <summary>Pochylenie samolotu w stopniach.</summary>
+   Pitch : Double;
+   /// <summary>Przechylenie samolotu w stopniach.</summary>
+   Bank : Double;
+   /// <summary>Wysokość barometryczna w stopach.</summary>
+   Altitude : Double;
+   /// <summary>Kurs ze wskaźnika kursu w stopniach.</summary>
+   Heading : Double;
+   /// <summary>Prędkość pionowa w stopach na minutę.</summary>
+   VSI : Double;
+   /// <summary>Prędkość zakrętu w stopniach na sekundę.</summary>
+   TurnRate : Double;
+   /// <summary>Wychylenie kulki chyłomierza (-127..127).</summary>
+   Ball : Double;
+   /// <summary>Odchylenie igły lokalizatora/CDI.</summary>
+   Localizer : Double;
+   /// <summary>Odchylenie igły ścieżki schodzenia (glideslope).</summary>
+   Glideslope : Double;
+   /// <summary>Nastawa ciśnienia barometrycznego (hPa).</summary>
+   Baro : Double;
+   /// <summary>Stan załączenia autopilota.</summary>
+   AP : Double;
+   /// <summary>Stan załączenia Flight Director.</summary>
+   fD : Double;
+   /// <summary>Stan załączenia automatu ciągu (Autothrottle).</summary>
+   AT : Double;
+   /// <summary>Czy sygnał lokalizatora/CDI jest ważny.</summary>
+   LocalizerValid : Boolean;
+   /// <summary>Czy sygnał ścieżki schodzenia (GS) jest ważny.</summary>
    GlideslopeValid : Boolean;
-   StandardBaro    : Boolean;
-   Kind            : TInstrumentKind;
+   /// <summary>Czy wybrano standardowe ciśnienie barometryczne (STD).</summary>
+   StandardBaro : Boolean;
+   /// <summary>Rozpoznany typ zestawu przyrządów (<see cref="TInstrumentKind"/>).</summary>
+   Kind : TInstrumentKind;
   End;
+
+/// <summary>
+/// Wyliczenie kanałów telemetrycznych buforowanych przez <see cref="TSixPackDisplay"/>.
+/// </summary>
 
   TSixPackParameter = (spIAS, spPitch, spBank, spAltitude, spHeading, spVSI, spTurnRate, spBall, spCDIValid, spLocalizer, spGPS, spCDI, spGSValid, spGS, spBaroMB, spBaroHG, spBaroSTD, spAP, spFD, spAT);
 
+/// <summary>
+/// Kąty obrotu (w stopniach, 0–360) trzech wskazówek klasycznego wysokościomierza bębnowo-wskazówkowego.
+/// </summary>
+
   TAltimeterAngles = Record
-   Thousands        : Double;
-   TenThousands     : Double;
+   /// <summary>Kąt wskazówki setek/tysięcy stóp (1 obrót = 1000 ft).</summary>
+   Thousands : Double;
+   /// <summary>Kąt wskazówki dziesiątek tysięcy stóp (1 obrót = 10 000 ft).</summary>
+   TenThousands : Double;
+   /// <summary>Kąt wskazówki setek tysięcy stóp (1 obrót = 100 000 ft).</summary>
    HundredThousands : Double;
   End;
+
+/// <summary>
+/// Kontrolka VCL wyświetlająca klasyczny zestaw 6 przyrządów pilotażowych lub uproszczony glass PFD,
+/// z buforowaniem indeksów kolumn i automatycznym doborem skal IAS/VSI dla danego lotu.
+/// </summary>
+/// <permission cref="Vcl.Controls.TCustomControl">Operacje rysowania wymagają wątku głównego VCL.</permission>
 
   TSixPackDisplay = Class(TCustomControl)
    Private
@@ -57,16 +100,44 @@ Interface
     Procedure DrawILS (c : TCanvas; CX, CY, r : Integer);
     Procedure DrawDial(c : TCanvas; CX, CY, r, Kind : Integer);
    Protected
+    /// <summary>Przerysowuje kontrolkę przyrządów w buforze z supersamplingiem.</summary>
     Procedure Paint; Override;
    Public
-    Constructor Create  (AOwner : TComponent); Override;
+    /// <summary>
+    /// Tworzy kontrolkę przyrządów pilotażowych i alokuje bufor renderowania.
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu VCL.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Zwalnia bufor renderowania i zasoby kontrolki.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Czyści powiązanie z wykresem, resetuje stan przyrządów i odświeża widok.
+    /// </summary>
     Procedure   Clear;
+    /// <summary>
+    /// Aktualizuje stan przyrządów dla podanego punktu wykresu lotu i zleca przerysowanie.
+    /// </summary>
+    /// <param name="Plot">Wykres lotu z telemetrią.</param>
+    /// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer);
-    Property State        : TSixPackState Read fState;
+    /// <summary>Bieżący odczytany stan podstawowych przyrządów pilotażowych.</summary>
+    /// <value>Rekord <see cref="TSixPackState"/>.</value>
+    Property State : TSixPackState Read fState;
+    /// <summary>Automatycznie dobrany maksymalny zakres skali wariometru (fpm) dla bieżącego lotu.</summary>
+    /// <value>Wartość pełnej skali VSI w stopach na minutę.</value>
     Property VSIFullScale : Double Read fVSIFullScale;
+    /// <summary>Automatycznie dobrany maksymalny zakres skali prędkościomierza (kt) dla bieżącego lotu.</summary>
+    /// <value>Wartość pełnej skali IAS w węzłach.</value>
     Property IASFullScale : Double Read fIASFullScale;
   End;
+
+/// <summary>
+/// Oblicza kąty obrotu wskazówek klasycznego wysokościomierza dla zadanej wysokości w stopach.
+/// </summary>
+/// <param name="AltitudeFeet">Wysokość w stopach.</param>
+/// <returns>Rekord <see cref="TAltimeterAngles"/> z kątami w stopniach (0–360) lub <c>NaN</c> przy nieprawidłowej wysokości.</returns>
 
  Function AltimeterNeedleAngles(AltitudeFeet : Double) : TAltimeterAngles;
 

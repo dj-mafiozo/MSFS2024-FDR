@@ -1,15 +1,45 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Katalog pól binarnej struktury SDK PMDG 737 NG3, identyfikatory obszarów Client Data oraz funkcja rozpoznawania samolotu.
+/// </summary>
+/// <remarks>
+/// Definiuje układ pamięci obszaru <c>PMDG_NG3_Data</c> (916 bajtów, 494 pola) oraz rozmiary
+/// i identyfikatory obszarów ekranów CDU (<c>PMDG_NG3_CDU_0..1</c>, po 1009 bajtów).
+/// </remarks>
+/// <seealso cref="PMDGNG3DecodeU"/>
+/// <seealso cref="PMDGNG3ReaderU"/>
 Unit PMDGNG3CatalogU;
 
 Interface
 
  Type
+  /// <summary>
+  /// Opis pojedynczego pola w binarnej strukturze telemetrycznej SDK PMDG 737 NG3.
+  /// </summary>
   TPMDGField = Record
-   Name         : String;
-   Kind         : String;
-   Offset       : Integer;
-   Size         : Integer;
-   Description  : String;
+   /// <summary>
+   /// Nazwa pola odpowiadająca definicji w nagłówku SDK PMDG NG3.
+   /// </summary>
+   Name : String;
+   /// <summary>
+   /// Typ binarny pola (<c>bool</c>, <c>u8</c>, <c>i16</c>, <c>u16</c>, <c>i32</c>, <c>u32</c>, <c>f32</c>, <c>text</c>).
+   /// </summary>
+   Kind : String;
+   /// <summary>
+   /// Przesunięcie bajtowe pola od początku struktury <c>PMDG_NG3_Data</c>.
+   /// </summary>
+   Offset : Integer;
+   /// <summary>
+   /// Rozmiar pola w bajtach.
+   /// </summary>
+   Size : Integer;
+   /// <summary>
+   /// Opis znaczenia lub kodowania wartości pola z nagłówka SDK.
+   /// </summary>
+   Description : String;
+   /// <summary>
+   /// Mapa wyświetlania wartości dyskretnych w formacie <c>wartość=ETYKIETA</c> rozdzielonym <c>\r\n</c>.
+   /// </summary>
    DisplayValue : String;
   End;
 
@@ -525,6 +555,16 @@ Interface
     (Name: 'GroundConnAvailable';             Kind: 'bool'; Offset: 658; Size: 1;  Description: 'can connect/disconnect ground air/electrics';                                                                   DisplayValue: '0=OFF\r\n1=ON')
    );
 { FLD- }
+
+/// <summary>
+/// Sprawdza, czy podany tytuł statku powietrznego odpowiada rodzinie PMDG 737 NG3 (-600/-700/-800/-900).
+/// </summary>
+/// <remarks>
+/// Normalizuje tytuł przez zamianę na wielkie litery i usunięcie myślników, podkreśleń oraz spacji,
+/// wymagając obecności <c>PMDG</c> oraz oznaczenia 737/B736..B739 przy jednoczesnym braku <c>MAX</c>.
+/// </remarks>
+/// <param name="Title">Tytuł statku powietrznego zgłoszony przez symulator MSFS.</param>
+/// <returns><c>True</c>, jeżeli tytuł identyfikuje PMDG 737 NG3; w przeciwnym razie <c>False</c>.</returns>
 
  Function IsPMDGNG3Aircraft(Const Title : String) : Boolean;
 

@@ -1,4 +1,8 @@
-﻿Unit PFDReadoutsU;
+/// <summary>
+/// Formatuje odczyty pomocnicze wyświetlaczy PFD: nastawę prędkości/Mach, ciśnienie barometryczne (QNH/QFE/STD),
+/// radionawigację VOR/ADF/DME oraz względny kąt wektora wiatru.
+/// </summary>
+Unit PFDReadoutsU;
 
 Interface
 
@@ -6,15 +10,48 @@ Interface
   System.Types, AirbusDataU, FlightDatabaseU;
 
  Type
+  /// <summary>
+  /// Sformatowany odczyt pojedynczego odbiornika radionawigacyjnego (VOR/ADF/DME) na wyświetlaczu PFD/ND.
+  /// </summary>
   TRadioReadout = Record
+   /// <summary>Etykieta trybu i numeru odbiornika (np. <c>VOR 1</c>, <c>ADF 2</c>).</summary>
    LabelText : String;
+   /// <summary>Sformatowana częstotliwość odbiornika lub <c>--</c>.</summary>
    Frequency : String;
-   Distance  : String;
+   /// <summary>Sformatowana odległość DME lub pusty napis.</summary>
+   Distance : String;
   End;
 
+/// <summary>
+/// Zwraca sformatowaną nastawę prędkości IAS lub liczby Mach z MCP/FCU dla PFD Boeinga lub Airbusa.
+/// </summary>
+/// <param name="Data">Adapter danych <see cref="TAirbusData"/> dla bieżącego punktu.</param>
+/// <param name="Plot">Wykres lotu (używany do odczytu okienka MCP iFly).</param>
+/// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
+/// <param name="Boeing"><c>True</c> dla logiki Boeing/iFly, <c>False</c> dla Airbus/FBW.</param>
+/// <returns>Sformatowany napis prędkości (np. <c>250</c>, <c>M 0.780</c>) albo <c>--</c>/<c>---</c>.</returns>
+
  Function PFDSpeedCaption(Data : TAirbusData; Plot : TTripPlot; Index : Integer; Boeing : Boolean) : String;
+ /// <summary>
+ /// Zwraca sformatowaną etykietę nastawy barometrycznej (<c>STD</c>, <c>QNH ...</c>, <c>QFE ...</c> lub <c>BARO --</c>).
+ /// </summary>
+ /// <param name="Data">Adapter danych <see cref="TAirbusData"/> dla bieżącego punktu.</param>
+ /// <param name="Airbus"><c>True</c> dla źródeł EIS FlyByWire i prefiksu <c>QNH</c>/<c>QFE</c>, <c>False</c> dla stylu Boeing.</param>
+ /// <returns>Sformatowana etykieta nastawy wysokościomierza.</returns>
  Function PFDBaroCaption(Data : TAirbusData; Airbus : Boolean) : String;
+ /// <summary>
+ /// Odczytuje i formatuje dane odbiornika radionawigacyjnego (strona 1 lub 2) dla PFD.
+ /// </summary>
+ /// <param name="Data">Adapter danych <see cref="TAirbusData"/> dla bieżącego punktu.</param>
+ /// <param name="Side">Numer strony/odbiornika (<c>1</c> lub <c>2</c>).</param>
+ /// <returns>Rekord <see cref="TRadioReadout"/> z etykietą, częstotliwością i odległością DME.</returns>
  Function PFDRadio(Data : TAirbusData; Side : Integer) : TRadioReadout;
+ /// <summary>
+ /// Oblicza względny kierunek strzałki wiatru na PFD na podstawie kierunku wiatru i kursu rzeczywistego samolotu.
+ /// </summary>
+ /// <param name="FromTrue">Kierunek rzeczywisty, z którego wieje wiatr (w stopniach).</param>
+ /// <param name="HeadingTrue">Kurs rzeczywisty samolotu (w stopniach).</param>
+ /// <returns>Względny kąt kierunku wektora wiatru w stopniach albo <c>NaN</c> dla nieprawidłowych danych.</returns>
  Function PFDWindDirection(FromTrue, HeadingTrue : Double) : Double;
 
 Implementation

@@ -1,15 +1,46 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Statyczny katalog 2411 pól binarnej struktury pamięci współdzielonej SDK samolotu iFly 737 MAX.
+/// </summary>
+/// <remarks>
+/// Definiuje rozmiar bufora (<c>SDKSize = 3240</c> bajtów), sumę kontrolną nagłówka źródłowego
+/// (<c>SDKHeaderSHA256</c>) oraz tablicę opisów pól <c>SDKFields</c> wykorzystywaną przez
+/// <see cref="iFlyReaderU.TiFlyReader"/>.
+/// </remarks>
+/// <seealso cref="iFlyReaderU"/>
+/// <seealso cref="iFlyDisplaysU"/>
 Unit iFlySDKCatalogU;
 
 Interface
 
  Type
+  /// <summary>
+  /// Opis pojedynczego pola w binarnej strukturze pamięci współdzielonej SDK iFly 737 MAX.
+  /// </summary>
   TSDKField = Record
-   Name         : String;
-   Kind         : String;
-   Offset       : Integer;
-   Size         : Integer;
-   Description  : String;
+   /// <summary>
+   /// Nazwa pola odpowiadająca definicji w nagłówku SDK iFly 737 MAX.
+   /// </summary>
+   Name : String;
+   /// <summary>
+   /// Typ binarny pola (np. <c>byte</c>, <c>int32</c>, <c>float</c>, <c>double</c>, <c>char</c>).
+   /// </summary>
+   Kind : String;
+   /// <summary>
+   /// Przesunięcie bajtowe pola od początku bloku pamięci współdzielonej.
+   /// </summary>
+   Offset : Integer;
+   /// <summary>
+   /// Rozmiar pola w bajtach.
+   /// </summary>
+   Size : Integer;
+   /// <summary>
+   /// Opis znaczenia lub kodowania wartości pola z nagłówka SDK.
+   /// </summary>
+   Description : String;
+   /// <summary>
+   /// Mapa wyświetlania wartości dyskretnych w formacie <c>wartość=ETYKIETA</c> rozdzielonym <c>\r\n</c>.
+   /// </summary>
    DisplayValue : String;
   End;
 

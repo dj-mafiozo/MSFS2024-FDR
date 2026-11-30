@@ -1,4 +1,13 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Implementuje międzyprocesowy kanał pamięci współdzielonej (IPC) do publikowania
+/// i odczytu ekranów MCDU z aplikacji FlightPadFMC (Win32) do rejestratora FDR (Win64).
+/// </summary>
+/// <remarks>
+/// Struktury pakietów mają stały, spakowany układ binarny identyczny pomiędzy architekturami
+/// 32- i 64-bitowymi. Dostęp do pamięci współdzielonej synchronizowany jest nazwanym muteksem
+/// w przestrzeni <c>Local\</c>.
+/// </remarks>
 Unit FlightPadScreenIPCU;
 
 Interface
@@ -7,39 +16,90 @@ Interface
   Winapi.Windows, System.SysUtils;
 
  Const
-  FlightPadTextLength       = 14 * 26; // 24 UTF-16 cells + CRLF per row
-  FlightPadHeartbeatMS      = 5000;
+  /// <summary>
+  /// Stała długość tekstu ekranu w znakach UTF-16: 14 wierszy po 24 znaki oraz separator CRLF.
+  /// </summary>
+  FlightPadTextLength = 14 * 26; // 24 UTF-16 cells + CRLF per row
+/// <summary>
+/// Maksymalny dopuszczalny wiek sygnału heartbeat (w milisekundach), po którym pakiet uznaje się za nieaktualny.
+/// </summary>
+  FlightPadHeartbeatMS = 5000;
+/// <summary>
+/// Maksymalna długość bufora metadanych wyglądu (JSON) w znakach UTF-16 w pakiecie v2.
+/// </summary>
   FlightPadAppearanceLength = 32768;
 
  Type
   // Fixed layout, shared unchanged between Win32 FlightPad and Win64 FDR.
+  /// <summary>
+  /// Spakowany pakiet pamięci współdzielonej w wersji 1 przenoszący tekst ekranu MCDU.
+  /// </summary>
+  /// <remarks>
+  /// Układ binarny musi pozostać niezmieniony dla zachowania zgodności pomiędzy Win32 FlightPad a Win64 FDR.
+  /// </remarks>
   TFlightPadScreenPacket = Packed Record
-   Magic         : Cardinal;
-   Version       : Cardinal;
-   PacketSize    : Cardinal;
-   ProcessID     : Cardinal;
+   /// <summary>Sygnatura magiczna pakietu (<c>$46504D43</c>).</summary>
+   Magic : Cardinal;
+   /// <summary>Wersja formatu pakietu (<c>1</c> dla podstawowego, <c>2</c> dla rozszerzonego).</summary>
+   Version : Cardinal;
+   /// <summary>Rozmiar struktury pakietu w bajtach służący do weryfikacji zgodności.</summary>
+   PacketSize : Cardinal;
+   /// <summary>Identyfikator procesu (PID) publikującego ekran.</summary>
+   ProcessID : Cardinal;
+   /// <summary>Znacznik czasu <c>GetTickCount64</c> ostatniego odświeżenia heartbeat.</summary>
    HeartbeatTick : UInt64;
-   ScreenTick    : UInt64;
-   ScreenUTC     : TFileTime;
-   Available     : Cardinal;
-   TextLength    : Cardinal;
-   Text          : Array [0..FlightPadTextLength - 1] Of WideChar;
+   /// <summary>Znacznik czasu <c>GetTickCount64</c> ostatniej zmiany treści ekranu.</summary>
+   ScreenTick : UInt64;
+   /// <summary>Czas systemowy UTC (<see cref="TFileTime"/>) ostatniej zmiany treści ekranu.</summary>
+   ScreenUTC : TFileTime;
+   /// <summary>Flaga dostępności ekranu (<c>1</c> = dostępny, <c>0</c> = niedostępny).</summary>
+   Available : Cardinal;
+   /// <summary>Długość tekstu zapisanego w polu <see cref="Text"/> (oczekiwane <see cref="FlightPadTextLength"/>).</summary>
+   TextLength : Cardinal;
+   /// <summary>Bufor znaków UTF-16 z 14 wierszami ekranu zakończonymi CRLF.</summary>
+   Text : Array [0..FlightPadTextLength - 1] Of WideChar;
   End;
+
+/// <summary>
+/// Spakowany pakiet pamięci współdzielonej w wersji 2 rozszerzony o metadane wyglądu JSON.
+/// </summary>
 
   TFlightPadAppearancePacket = Packed Record
-   Header           : TFlightPadScreenPacket;
+   /// <summary>Nagłówek bazowy z tekstem ekranu i znacznikami czasu.</summary>
+   Header : TFlightPadScreenPacket;
+   /// <summary>Długość napisu JSON w polu <see cref="Appearance"/>.</summary>
    AppearanceLength : Cardinal;
-   Appearance       : Array [0..FlightPadAppearanceLength - 1] Of WideChar;
+   /// <summary>Bufor UTF-16 z dodatkowymi metadanymi stylu i sygnalizatorów w formacie JSON.</summary>
+   Appearance : Array [0..FlightPadAppearanceLength - 1] Of WideChar;
   End;
 
+/// <summary>
+/// Zdekodowana migawka stanu ekranu odczytana z kanału IPC FlightPadFMC.
+/// </summary>
+
   TFlightPadScreenSnapshot = Record
-   Available      : Boolean;
+   /// <summary>Czy ekran jest aktualnie dostępny i zawiera poprawny tekst.</summary>
+   Available : Boolean;
+   /// <summary>Opcjonalny JSON z metadanymi stylu, sygnalizatorów i strony CDU.</summary>
    AppearanceJSON : String;
-   Text           : String;
-   ProcessID      : Cardinal;
-   ScreenTick     : UInt64;
-   ScreenUTC      : TFileTime;
+   /// <summary>Treść ekranu (14 wierszy po 24 znaki z CRLF).</summary>
+   Text : String;
+   /// <summary>PID procesu publikującego migawkę.</summary>
+   ProcessID : Cardinal;
+   /// <summary>Znacznik <c>GetTickCount64</c> ostatniej zmiany ekranu.</summary>
+   ScreenTick : UInt64;
+   /// <summary>Znacznik czasu UTC (<see cref="TFileTime"/>) ostatniej zmiany ekranu.</summary>
+   ScreenUTC : TFileTime;
   End;
+
+/// <summary>
+/// Wydawca ekranu MCDU zapisujący bieżący stan i metadane do pamięci współdzielonej Windows.
+/// </summary>
+/// <remarks>
+/// Obsługuje profile <c>FenixA320</c> oraz <c>FBWA320</c>. Tworzy mapowania v1 (sam tekst)
+/// oraz v2 (tekst + metadane wyglądu) chronione wspólnym muteksem.
+/// </remarks>
+/// <threadsafety static="true" instance="false"/>
 
   TFlightPadScreenPublisher = Class
    Private
@@ -54,15 +114,67 @@ Interface
     fScreenTick     : UInt64;
     fScreenUTC      : TFileTime;
    Public
-    Constructor Create     (Const Profile : String);
+    /// <summary>
+    /// Tworzy obiekty pamięci współdzielonej i muteks dla wskazanego profilu samolotu.
+    /// </summary>
+    /// <param name="Profile">Nazwa profilu: <c>FenixA320</c> lub <c>FBWA320</c>.</param>
+    Constructor Create(Const Profile : String);
+    /// <summary>
+    /// Oznacza ekran jako niedostępny i zwalnia wszystkie uchwyty mapowania oraz muteks.
+    /// </summary>
     Destructor  Destroy; Override;
-    Procedure   Publish    (Const Text : String; Available : Boolean);
+    /// <summary>
+    /// Publikuje sam tekst ekranu bez metadanych wyglądu.
+    /// </summary>
+    /// <param name="Text">Tekst ekranu o długości <see cref="FlightPadTextLength"/>.</param>
+    /// <param name="Available">Czy ekran jest dostępny.</param>
+    Procedure   Publish(Const Text : String; Available : Boolean);
+    /// <summary>
+    /// Publikuje tekst ekranu oraz metadane wyglądu JSON do mapowań v1 i v2.
+    /// </summary>
+    /// <remarks>
+    /// Aktualizuje <c>ScreenTick</c> i <c>ScreenUTC</c> wyłącznie przy zmianie tekstu,
+    /// dostępności lub metadanych; przy braku zmian odświeża sam <c>HeartbeatTick</c>.
+    /// </remarks>
+    /// <param name="Text">Tekst ekranu o długości <see cref="FlightPadTextLength"/>.</param>
+    /// <param name="AppearanceJSON">JSON z metadanymi stylu (maks. <see cref="FlightPadAppearanceLength"/> znaków).</param>
+    /// <param name="Available">Czy ekran jest dostępny.</param>
     Procedure   PublishFull(Const Text, AppearanceJSON : String; Available : Boolean);
   End;
 
+/// <summary>
+/// Odczytuje pełny stan ekranu (w tym metadane v2) od konkretnego procesu wydawcy.
+/// </summary>
+/// <param name="Profile">Nazwa profilu (<c>FenixA320</c> lub <c>FBWA320</c>).</param>
+/// <param name="PID">Identyfikator procesu wydawcy.</param>
+/// <param name="Snapshot">Wyjściowa struktura z odczytaną migawką ekranu.</param>
+/// <returns><c>True</c>, jeśli odczytano świeży, poprawny pakiet od wskazanego procesu; inaczej <c>False</c>.</returns>
+
  Function ReadFlightPadScreenStatePID(Const Profile : String; PID : Cardinal; Out Snapshot : TFlightPadScreenSnapshot) : Boolean;
+
+ /// <summary>
+ /// Wyszukuje aktywny proces wydawcy dla profilu i odczytuje pełny stan ekranu (z metadanymi v2).
+ /// </summary>
+ /// <param name="Profile">Nazwa profilu (<c>FenixA320</c> lub <c>FBWA320</c>).</param>
+ /// <param name="Snapshot">Wyjściowa struktura z odczytaną migawką ekranu.</param>
+ /// <returns><c>True</c>, jeśli znaleziono aktywnego wydawcę i odczytano poprawny stan; inaczej <c>False</c>.</returns>
  Function ReadFlightPadScreenState(Const Profile : String; Out Snapshot : TFlightPadScreenSnapshot) : Boolean;
+
+ /// <summary>
+ /// Wyszukuje aktywny proces wydawcy i odczytuje dostępny tekst ekranu z pakietu v1.
+ /// </summary>
+ /// <param name="Profile">Nazwa profilu (<c>FenixA320</c> lub <c>FBWA320</c>).</param>
+ /// <param name="Snapshot">Wyjściowa struktura z odczytanym tekstem ekranu.</param>
+ /// <returns><c>True</c>, jeśli ekran jest dostępny i przeszedł walidację formatu; inaczej <c>False</c>.</returns>
  Function ReadFlightPadScreen(Const Profile : String; Out Snapshot : TFlightPadScreenSnapshot) : Boolean;
+
+ /// <summary>
+ /// Odczytuje dostępny tekst ekranu z pakietu v1 dla wskazanego PID procesu.
+ /// </summary>
+ /// <param name="Profile">Nazwa profilu (<c>FenixA320</c> lub <c>FBWA320</c>).</param>
+ /// <param name="PID">Identyfikator procesu wydawcy.</param>
+ /// <param name="Snapshot">Wyjściowa struktura z odczytanym tekstem ekranu.</param>
+ /// <returns><c>True</c>, jeśli pakiet v1 jest świeży, dostępny i ma poprawny układ 14x24+CRLF; inaczej <c>False</c>.</returns>
  Function ReadFlightPadScreenPID(Const Profile : String; PID : Cardinal; Out Snapshot : TFlightPadScreenSnapshot) : Boolean;
 
 Implementation

@@ -1,4 +1,5 @@
 {$StackFrames On}
+/// <summary>Odczyt procedur SID, STAR i podejść (Approach) przez SimConnect Facilities API oraz rozwijanie i serializacja zarejestrowanych planów lotu.</summary>
 Unit ProcedureRouteU;
 
 Interface
@@ -8,47 +9,87 @@ Interface
   System.Generics.Collections, FlightPlanU, SimConnectClientU;
 
  Type
+  /// <summary>Spakowana struktura pojedynczego odcinka (leg) procedury lotniczej zgodna układem binarnym z kolejnością pól w definicji SimConnect.</summary>
   // Packed in exactly the order of LegFields below. No pointer-sized members.
   TProcedureLeg = Packed Record
-   Kind           : Integer;
-   Fix            : Array [0..7] Of AnsiChar;
-   Region         : Array [0..7] Of AnsiChar;
-   FixType        : Integer;
-   Lat            : Double;
-   Lon            : Double;
-   Course         : Single;
-   TrueDegree     : Integer;
-   Turn           : Integer;
-   Distance       : Single;
+   /// <summary>Kod typu odcinka ARINC 424 / SimConnect.</summary>
+   Kind : Integer;
+   /// <summary>Identyfikator punktu nawigacyjnego (fix) zakończony zerem lub dopełniony.</summary>
+   Fix : Array [0..7] Of AnsiChar;
+   /// <summary>Kod regionu ICAO punktu nawigacyjnego.</summary>
+   Region : Array [0..7] Of AnsiChar;
+   /// <summary>Typ punktu nawigacyjnego (np. Waypoint, VOR, NDB, Runway).</summary>
+   FixType : Integer;
+   /// <summary>Szerokość geograficzna punktu końcowego odcinka (stopnie).</summary>
+   Lat : Double;
+   /// <summary>Długość geograficzna punktu końcowego odcinka (stopnie).</summary>
+   Lon : Double;
+   /// <summary>Kurs odcinka w stopniach.</summary>
+   Course : Single;
+   /// <summary>Flaga określająca, czy <see cref="Course"/> jest kursem rzeczywistym (niezerowa) czy magnetycznym.</summary>
+   TrueDegree : Integer;
+   /// <summary>Kierunek zakrętu (lewo/prawo/dowolny).</summary>
+   Turn : Integer;
+   /// <summary>Długość odcinka (w metrach lub minutach zależnie od <see cref="DistanceMinute"/>).</summary>
+   Distance : Single;
+   /// <summary>Flaga określająca, czy <see cref="Distance"/> jest wyrażona w minutach lotu.</summary>
    DistanceMinute : Integer;
-   AltDesc        : Integer;
-   Alt1           : Single;
-   Alt2           : Single;
-   Speed          : Single;
-   ArcLat         : Double;
-   ArcLon         : Double;
-   OriginLat      : Double;
-   OriginLon      : Double;
-   Rho            : Single;
-   Theta          : Single;
-   FlyOver        : Integer;
+   /// <summary>Kod ograniczenia wysokościowego (<c>APPROACH_ALT_DESC</c>).</summary>
+   AltDesc : Integer;
+   /// <summary>Pierwsza wartość ograniczenia wysokościowego.</summary>
+   Alt1 : Single;
+   /// <summary>Druga wartość ograniczenia wysokościowego (dla ograniczeń przedziałowych).</summary>
+   Alt2 : Single;
+   /// <summary>Ograniczenie prędkości (węzły).</summary>
+   Speed : Single;
+   /// <summary>Szerokość geograficzna środka łuku DME/RF (stopnie).</summary>
+   ArcLat : Double;
+   /// <summary>Długość geograficzna środka łuku DME/RF (stopnie).</summary>
+   ArcLon : Double;
+   /// <summary>Szerokość geograficzna pomocy nawigacyjnej odniesienia (stopnie).</summary>
+   OriginLat : Double;
+   /// <summary>Długość geograficzna pomocy nawigacyjnej odniesienia (stopnie).</summary>
+   OriginLon : Double;
+   /// <summary>Odległość od pomocy odniesienia (Rho).</summary>
+   Rho : Single;
+   /// <summary>Azymut od pomocy odniesienia (Theta).</summary>
+   Theta : Single;
+   /// <summary>Flaga punktu typu fly-over (niezerowa oznacza przelot dokładnie nad punktem).</summary>
+   FlyOver : Integer;
   End;
 
+/// <summary>Węzeł drzewa danych obiektu lotniska zwrócony z SimConnect (lotnisko, procedura, tranzycja lub odcinek).</summary>
+
   TProcedureNode = Class
-   ID           : Cardinal;
-   Parent       : Cardinal;
-   Kind         : Cardinal;
-   Index        : Cardinal;
-   Count        : Cardinal;
-   Name         : String;
-   Airport      : String;
-   Runway       : Integer;
-   Designator   : Integer;
+   /// <summary>Unikalny identyfikator węzła w odpowiedzi SimConnect.</summary>
+   ID : Cardinal;
+   /// <summary>Identyfikator węzła nadrzędnego.</summary>
+   Parent : Cardinal;
+   /// <summary>Typ struktury SimConnect (<c>SIMCONNECT_FACILITY_DATA_TYPE</c>).</summary>
+   Kind : Cardinal;
+   /// <summary>Indeks elementu w grupie.</summary>
+   Index : Cardinal;
+   /// <summary>Łączna liczba elementów w grupie.</summary>
+   Count : Cardinal;
+   /// <summary>Nazwa procedury lub tranzycji.</summary>
+   Name : String;
+   /// <summary>Kod ICAO lotniska, do którego należy węzeł.</summary>
+   Airport : String;
+   /// <summary>Numer pasa startowego powiązanego z procedurą lub tranzycją.</summary>
+   Runway : Integer;
+   /// <summary>Oznacznik pasa startowego (L/R/C).</summary>
+   Designator : Integer;
+   /// <summary>Typ podejścia (np. ILS, RNAV, VOR).</summary>
    ApproachType : Integer;
-   Suffix       : Integer;
-   MagVar       : Single;
-   Leg          : TProcedureLeg;
+   /// <summary>Kod sufiksu podejścia.</summary>
+   Suffix : Integer;
+   /// <summary>Deklinacja magnetyczna lotniska w stopniach.</summary>
+   MagVar : Single;
+   /// <summary>Szczegółowe dane odcinka, jeśli węzeł reprezentuje odcinek procedury.</summary>
+   Leg : TProcedureLeg;
   End;
+
+/// <summary>Asynchroniczny czytnik procedur lotniskowych z SimConnect uzupełniający plan lotu o geometrię SID, STAR i podejść.</summary>
 
   TProcedureReader = Class
    Private
@@ -69,19 +110,48 @@ Interface
     Procedure NextAirport;
     Procedure Publish;
    Public
+    /// <summary>Zdarzenie wywoływane po zaktualizowaniu planu lotu o pobrane dane procedur.</summary>
     OnUpdated : TNotifyEvent;
-    Constructor Create (Sim : TSimConnectClient);
+    /// <summary>Tworzy czytnik procedur powiązany z klientem SimConnect.</summary>
+    /// <param name="Sim">Klient SimConnect używany do zapytań o definicje procedur lotniskowych.</param>
+    Constructor Create(Sim : TSimConnectClient);
+    /// <summary>Zwalnia wewnętrzne bufory węzłów i słownik kluczy procedur.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Ustawia aktywny plan lotu, dla którego mają zostać pobrane procedury lotniska wylotu i docelowego.</summary>
+    /// <param name="Plan">Instancja planu lotu do wzbogacenia o procedury.</param>
     Procedure   SetPlan(Plan : TFlightPlan);
+    /// <summary>Zarządza etapami zapytań do SimConnect, ponowieniami oraz limitami czasu.</summary>
     Procedure   Tick;
-    Procedure   Feed   (p : Pointer; Size : DWORD);
+    /// <summary>Przetwarza surowy pakiet SimConnect zawierający dane definicji procedur lotniskowych.</summary>
+    /// <param name="p">Wskaźnik do bufora pakietu SimConnect.</param>
+    /// <param name="Size">Rozmiar pakietu w bajtach.</param>
+    Procedure   Feed(p : Pointer; Size : DWORD);
+    /// <summary>Identyfikator bieżącego żądania SimConnect.</summary>
     Property RequestID : Cardinal Read fRequest;
   End;
 
+/// <summary>Rozpakowuje zapisany w bazie plan lotu z koperty procedur (<c>FDR_PLAN_V1</c>) do formatu bazowego i surowej treści.</summary>
+/// <param name="Format">Format zapisany w bazie danych.</param>
+/// <param name="Raw">Surowy ładunek planu lotu z bazy danych.</param>
+/// <param name="BaseFormat">Zwracany bazowy format planu (np. <c>PLN</c> lub <c>EFB_JSON</c>).</param>
+/// <param name="BaseRaw">Zwracana surowa treść planu bazowego.</param>
+
  Procedure UnwrapRecordedPlan(Const Format, Raw : String; Out BaseFormat, BaseRaw : String);
+ /// <summary>Koduje plan lotu wraz z pobranymi danymi procedur do pojedynczego ładunku JSON gotowego do zapisu w bazie.</summary>
+ /// <param name="Plan">Plan lotu do zakodowania.</param>
+ /// <returns>Zserializowana reprezentacja planu lotu.</returns>
  Function EncodeRecordedPlan(Plan : TFlightPlan) : String;
+ /// <summary>Dekoduje zapisany plan lotu z bazy (w tym kopertę z danymi procedur) i rozwija punkty procedur.</summary>
+ /// <param name="Format">Format zapisany w bazie danych.</param>
+ /// <param name="Raw">Surowa treść planu lotu.</param>
+ /// <param name="Path">Oryginalna ścieżka pliku planu lotu.</param>
+ /// <returns>Nowo utworzony obiekt <see cref="TFlightPlan"/>.</returns>
  Function DecodeRecordedPlan(Const Format, Raw, Path : String) : TFlightPlan;
+ /// <summary>Rozwija listę punktów planu lotu o odcinki SID, STAR i podejścia na podstawie <see cref="TFlightPlan.ProcedureData"/>.</summary>
+ /// <param name="Plan">Plan lotu do rozwinięcia w miejscu.</param>
  Procedure ExpandProcedureRoute(Plan : TFlightPlan);
+ /// <summary>Zwraca listę nazw pól definicji SimConnect używanych do pobrania procedur lotniska.</summary>
+ /// <returns>Tablica nazw pól i znaczników <c>OPEN</c>/<c>CLOSE</c> dla <c>SimConnect_AddToFacilityDefinition</c>.</returns>
  Function ProcedureDefinition : TArray<AnsiString>;
 
 Implementation

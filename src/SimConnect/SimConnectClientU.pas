@@ -1,4 +1,5 @@
 {$StackFrames On}
+/// <summary>Główny klient SimConnect odpowiedzialny za połączenie z MSFS 2024, subskrypcję telemetrii, zdarzeń kokpitu oraz wykrywanie stanu lotu i kamery.</summary>
 Unit SimConnectClientU;
 
 Interface
@@ -8,13 +9,28 @@ Interface
   LocalizationU, AppLogU, TelemetryCatalogU, FlightTelemetryU, AirlinerVarsU, GSXVarsU, SimVarSelectionU, System.Math;
 
  Type
+  /// <summary>Wyjątek zgłaszany, gdy biblioteka <c>SimConnect.dll</c> jest niedostępna lub niekompletna.</summary>
    ESimConnectUnavailable = Class(Exception);
+
+ /// <summary>Typ zdarzenia wywoływanego po dostarczeniu nowej próbki telemetrii lotu.</summary>
+ /// <param name="Sender">Instancja klienta <see cref="TSimConnectClient"/>.</param>
+ /// <param name="Sample">Wypełniona próbka telemetrii <see cref="TFlightSample"/>.</param>
 
    TSampleEvent = Procedure(Sender : TObject; Sample : TFlightSample) Of Object;
 
+ /// <summary>Typ zdarzenia przekazującego surowy pakiet SimConnect do zewnętrznych modułów pomocniczych.</summary>
+ /// <param name="p">Wskaźnik do bufora pakietu SimConnect.</param>
+ /// <param name="Size">Rozmiar pakietu w bajtach.</param>
+
    TPacketEvent = Procedure(p : Pointer; Size : DWORD) Of Object;
 
+ /// <summary>Typ zdarzenia wywoływanego przy zarejestrowaniu zdarzenia kokpitu lub systemu symulatora.</summary>
+ /// <param name="Sender">Instancja klienta <see cref="TSimConnectClient"/>.</param>
+ /// <param name="Name">Nazwa wykrytego zdarzenia.</param>
+
    TCockpitEvent = Procedure(Sender : TObject; Const Name : String) Of Object;
+
+ /// <summary>Klient komunikacji z symulatorem MSFS przez dynamicznie ładowaną bibliotekę <c>SimConnect.dll</c>.</summary>
 
    TSimConnectClient = Class
     Private
@@ -82,41 +98,88 @@ Interface
      Procedure Check                  (HR : HRESULT);
      Procedure Receive                (p : Pointer; Size : DWORD);
     Public
-     SimulatorSupported   : Boolean;
-     SimulatorVersion     : String;
+     /// <summary>Określa, czy wykryta wersja symulatora jest wspierana (MSFS 2024).</summary>
+     SimulatorSupported : Boolean;
+     /// <summary>Odczytany opis wersji podłączonego symulatora.</summary>
+     SimulatorVersion : String;
+     /// <summary>Komunikat diagnostyczny w przypadku połączenia z niewspieranym symulatorem.</summary>
      UnsupportedSimulator : String;
-     AircraftPath         : String;
-     TelemetryActive      : Boolean;
-     Sample               : TFlightSample;
-     Connected            : Boolean;
-     Running              : Boolean;
-     Paused               : Boolean;
-     Quit                 : Boolean;
-     Opened               : Boolean;
-     Error                : String;
-     FlightPlanPath       : String;
-     FlightEnded          : Boolean;
-     FlightLoading        : Boolean;
-     fLoadedFlight        : String;
-     MenuEndDebounceMS    : DWORD;
-     OnSample             : TSampleEvent;
-     OnCockpit            : TCockpitEvent;
-     OnPacket             : TPacketEvent;
-     Procedure ApplyFlow       (Event : DWORD; Const Path : String);
+     /// <summary>Ścieżka do pliku konfiguracji aktualnie załadowanego samolotu (<c>AircraftLoaded</c>).</summary>
+     AircraftPath : String;
+     /// <summary>Określa, czy pełna subskrypcja telemetrii lotu jest aktualnie aktywna.</summary>
+     TelemetryActive : Boolean;
+     /// <summary>Bieżąca próbka telemetrii aktualizowana na podstawie pakietów SimConnect.</summary>
+     Sample : TFlightSample;
+     /// <summary>Określa, czy nawiązano aktywne połączenie SimConnect.</summary>
+     Connected : Boolean;
+     /// <summary>Określa, czy symulacja jest w stanie uruchomionym (<c>Sim</c>).</summary>
+     Running : Boolean;
+     /// <summary>Określa, czy symulator jest zapauzowany.</summary>
+     Paused : Boolean;
+     /// <summary>Określa, czy odebrano sygnał zakończenia pracy symulatora (<c>RECV_ID_QUIT</c>).</summary>
+     Quit : Boolean;
+     /// <summary>Określa, czy odebrano pakiet potwierdzenia otwarcia sesji (<c>RECV_ID_OPEN</c>).</summary>
+     Opened : Boolean;
+     /// <summary>Ostatni komunikat błędu z warstwy SimConnect.</summary>
+     Error : String;
+     /// <summary>Ścieżka ostatnio załadowanego pliku planu lotu (<c>FlightPlanActivated</c>).</summary>
+     FlightPlanPath : String;
+     /// <summary>Flaga oznaczająca wykrycie zakończenia lotu (powrót do menu lub zdarzenie zakończenia).</summary>
+     FlightEnded : Boolean;
+     /// <summary>Flaga oznaczająca trwające ładowanie lotu.</summary>
+     FlightLoading : Boolean;
+     /// <summary>Ścieżka ostatnio załadowanego pliku lotu (<c>FlightLoaded</c>).</summary>
+     fLoadedFlight : String;
+     /// <summary>Czas stabilizacji (debounce) w milisekundach przed uznaniem pobytu w menu za koniec lotu.</summary>
+     MenuEndDebounceMS : DWORD;
+     /// <summary>Zdarzenie wywoływane przy dostarczeniu gotowej próbki telemetrii.</summary>
+     OnSample : TSampleEvent;
+     /// <summary>Zdarzenie wywoływane dla zarejestrowanych zdarzeń kokpitu.</summary>
+     OnCockpit : TCockpitEvent;
+     /// <summary>Zdarzenie przekazujące surowe pakiety SimConnect do czytników pomocniczych.</summary>
+     OnPacket : TPacketEvent;
+     /// <summary>Aktualizuje wewnętrzny stan przepływu lotu na podstawie zdarzenia systemowego SimConnect.</summary>
+     /// <param name="Event">Identyfikator zdarzenia przepływu lotu.</param>
+     /// <param name="Path">Opcjonalna ścieżka pliku powiązana ze zdarzeniem.</param>
+     Procedure ApplyFlow(Event : DWORD; Const Path : String);
+     /// <summary>Aktualizuje stan kamery symulatora i wykrywa przejścia między lotem a menu.</summary>
+     /// <param name="State">Wartość zmiennej <c>CAMERA STATE</c> z MSFS.</param>
      Procedure ApplyCameraState(State : Integer);
+     /// <summary>Sprawdza, czy bieżący stan kamery (menu, ładowanie lub menu Esc) blokuje rozpoczęcie rejestracji lotu.</summary>
+     /// <returns><c>True</c>, jeśli kamera znajduje się w stanie blokującym start rejestracji.</returns>
      Function  CameraBlocksStart : Boolean;
-     Procedure TrackAuxiliary  (Const Context : String);
-     Property CameraState   : Integer Read fCameraState;
+     /// <summary>Rejestruje identyfikator ostatnio wysłanego pakietu SimConnect z opisem kontekstu dla diagnostyki wyjątków.</summary>
+     /// <param name="Context">Opis operacji pomocniczej skojarzonej z wysłanym pakietem.</param>
+     Procedure TrackAuxiliary(Const Context : String);
+     /// <summary>Bieżąca wartość stanu kamery symulatora (<c>-1</c>, jeśli nieznana).</summary>
+     Property CameraState : Integer Read fCameraState;
+     /// <summary>Określa, czy rozpoczęto aktywny lot w bieżącej sesji.</summary>
      Property FlightStarted : Boolean Read fFlightStarted;
-     Property Handle        : THandle Read fHandle;
+     /// <summary>Natywny uchwyt otwartego połączenia SimConnect (<c>0</c>, gdy rozłączono).</summary>
+     Property Handle : THandle Read fHandle;
+     /// <summary>Pobiera adres eksportowanej funkcji z załadowanej biblioteki <c>SimConnect.dll</c>.</summary>
+     /// <param name="Name">Nazwa eksportowanej funkcji API SimConnect.</param>
+     /// <returns>Wskaźnik do funkcji lub <c>Nil</c>, jeśli nie znaleziono.</returns>
      Function    FunctionAddress(Const Name : AnsiString) : Pointer;
+     /// <summary>Tworzy instancję klienta SimConnect i inicjalizuje struktury buforowania telemetrii.</summary>
      Constructor Create;
+     /// <summary>Rozłącza klienta i zwalnia zasoby pomocnicze oraz próbkę telemetrii.</summary>
      Destructor  Destroy; Override;
-     Procedure   Connect        (Const DLL : String);
+     /// <summary>Ładuje wskazaną bibliotekę <c>SimConnect.dll</c> i otwiera sesję z symulatorem.</summary>
+     /// <param name="DLL">Ścieżka do pliku <c>SimConnect.dll</c>.</param>
+     /// <exception cref="ESimConnectUnavailable">Zgłaszany, gdy nie można załadować DLL lub brakuje wymaganych funkcji.</exception>
+     Procedure   Connect(Const DLL : String);
+     /// <summary>Zamyka połączenie SimConnect, zwalnia bibliotekę DLL i resetuje stan sesji.</summary>
      Procedure   Disconnect;
+     /// <summary>Odbiera oczekujące komunikaty z kolejki SimConnect, dostarcza zbuforowane próbki i sprawdza stan menu.</summary>
      Procedure   Poll;
      {$IFDEF PORT_TEST}
-     Procedure Feed     (p : Pointer; Size : DWORD);
+     /// <summary>Wstrzykuje pojedynczy surowy pakiet SimConnect bezpośrednio do odbiornika w testach jednostkowych.</summary>
+     /// <param name="p">Wskaźnik do bufora pakietu.</param>
+     /// <param name="Size">Rozmiar pakietu w bajtach.</param>
+     Procedure Feed(p : Pointer; Size : DWORD);
+     /// <summary>Wstrzykuje serię surowych pakietów SimConnect w testach jednostkowych.</summary>
+     /// <param name="Packets">Tablica buforów pakietów.</param>
      Procedure FeedBatch(Const Packets : TArray<TBytes>);
      {$ENDIF}
    End;

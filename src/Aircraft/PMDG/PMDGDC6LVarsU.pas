@@ -1,4 +1,13 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Statyczny katalog 904 zmiennych L:Var profilu samolotu PMDG DC-6 (DC-6A / DC-6B).
+/// </summary>
+/// <remarks>
+/// Tablica <c>PMDGDC6Fields</c> jest kopiowana do zbiorczego katalogu <see cref="AddonLVarCatalogU.AddonFields"/>
+/// podczas inicjalizacji aplikacji (profil <c>PMDGDC6</c>).
+/// </remarks>
+/// <seealso cref="AddonLVarTypesU.TAddonLVarField"/>
+/// <seealso cref="AddonLVarCatalogU"/>
 Unit PMDGDC6LVarsU;
 
 Interface

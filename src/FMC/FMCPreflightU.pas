@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Buforuje obserwacje ekranów FMC/MCDU sprzed rozpoczęcia nagrywania lotu (preflight)
+/// i utrwala je zbiorczo w bazie danych po utworzeniu rekordu lotu.
+/// </summary>
 Unit FMCPreflightU;
 
 Interface
@@ -7,14 +11,37 @@ Interface
   System.Classes, System.SysUtils, System.JSON, System.Generics.Collections, FireDAC.Comp.Client;
 
  Type
+  /// <summary>
+  /// Pojedyncza kanoniczna obserwacja stanu ekranów FMC/MCDU w pamięci podręcznej preflight.
+  /// </summary>
   TFMCObservation = Class
-   Seq         : Int64;
-   SimUTC      : String;
+   /// <summary>Monotoniczny numer sekwencyjny obserwacji zapewniający porządek zapisu.</summary>
+   Seq : Int64;
+   /// <summary>Czas symulatora UTC w chwili obserwacji ekranu.</summary>
+   SimUTC : String;
+   /// <summary>Rzeczywisty czas zegarowy UTC (ISO 8601) zarejestrowania obserwacji.</summary>
    CapturedUTC : String;
-   Root        : TJSONObject;
+   /// <summary>Kanoniczny obiekt JSON z danymi ekranów CDU (zwalniany w destruktorze).</summary>
+   Root : TJSONObject;
+   /// <summary>Zwalnia powiązany obiekt <see cref="Root"/>.</summary>
    Destructor Destroy; Override;
+   /// <summary>
+   /// Tworzy głęboką kopię obserwacji wraz z niezależną kopią obiektu <see cref="Root"/>.
+   /// </summary>
+   /// <returns>Nowa instancja <see cref="TFMCObservation"/> będąca własnością wywołującego.</returns>
    Function   Clone : TFMCObservation;
   End;
+
+/// <summary>
+/// Pamięć podręczna przechowująca historię zmian ekranów FMC oraz ostatni stan każdej
+/// odwiedzonej strony przed startem rejestracji lotu.
+/// </summary>
+/// <remarks>
+/// Deduplikuje identyczne kolejne migawki oraz ogranicza rozmiar bufora historii do
+/// <c>Limit</c>, jednocześnie zachowując ostatnią obserwację każdej unikalnej strony
+/// (<c>Provider/Device/PageKey</c>).
+/// </remarks>
+/// <threadsafety static="true" instance="false"/>
 
   TFMCPreflightCache = Class
    Private
@@ -24,11 +51,32 @@ Interface
     fSeq     : Int64;
     fLimit   : Integer;
    Public
-    Constructor Create (Limit : Integer = 4096);
+    /// <summary>
+    /// Tworzy pamięć podręczną preflight o zadanym limicie wpisów historii.
+    /// </summary>
+    /// <param name="Limit">Maksymalna liczba wpisów w buforze historii (minimum 1, domyślnie 4096).</param>
+    Constructor Create(Limit : Integer = 4096);
+    /// <summary>Zwalnia bufor historii i słownik ostatnich stron.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Czyści wszystkie zbuforowane obserwacje i zeruje licznik sekwencji.</summary>
     Procedure   Clear;
+    /// <summary>
+    /// Rejestruje nową obserwację ekranów FMC, jeśli ich kanoniczny stan uległ zmianie.
+    /// </summary>
+    /// <param name="Root">Źródłowy obiekt JSON pakietu danych samolotu.</param>
+    /// <param name="SimUTC">Czas symulatora UTC przypisany do próbki.</param>
     Procedure   Observe(Root : TJSONObject; Const SimUTC : String);
-    Procedure   Flush  (DB : TFDConnection; Trip : Integer);
+    /// <summary>
+    /// Zapisuje wszystkie zbuforowane obserwacje w transakcji bazy danych i czyści pamięć podręczną.
+    /// </summary>
+    /// <remarks>
+    /// Łączy wpisy z historii i słownika stron bez duplikatów (według <see cref="TFMCObservation.Seq"/>),
+    /// sortuje je chronologicznie i zapisuje przez <see cref="FMCScreensU.SaveFMCScreens"/>.
+    /// W przypadku błędu wycofuje transakcję i propaguje wyjątek.
+    /// </remarks>
+    /// <param name="DB">Połączenie FireDAC z bazą danych lotów.</param>
+    /// <param name="Trip">Identyfikator utworzonego lotu (<c>trip</c>).</param>
+    Procedure   Flush(DB : TFDConnection; Trip : Integer);
   End;
 
 Implementation

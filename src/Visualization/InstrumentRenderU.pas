@@ -1,13 +1,49 @@
-﻿Unit InstrumentRenderU;
+/// <summary>
+/// Zapewnia pomocnicze procedury supersamplingu GDI, skalowania bitmap z wygładzaniem <c>HALFTONE</c>
+/// oraz przekształcania regionów przycinania dla wyświetlaczy przyrządów pokładowych.
+/// </summary>
+Unit InstrumentRenderU;
 
 Interface
 
  Uses
   Winapi.Windows, System.Types, Vcl.Graphics;
 
+/// <summary>
+/// Przygotowuje bufor bitmapowy do renderowania z supersamplingiem i mapowaniem <c>MM_ANISOTROPIC</c>
+/// w logicznym układzie współrzędnych <paramref name="LogicalWidth"/> x <paramref name="LogicalHeight"/>.
+/// </summary>
+/// <param name="Bitmap">Docelowy bufor bitmapowy (zostanie przeskalowany i zablokowany).</param>
+/// <param name="LogicalWidth">Szerokość logicznego układu współrzędnych.</param>
+/// <param name="LogicalHeight">Wysokość logicznego układu współrzędnych.</param>
+/// <param name="TargetWidth">Docelowa szerokość na ekranie w pikselach.</param>
+/// <param name="TargetHeight">Docelowa wysokość na ekranie w pikselach.</param>
+/// <returns>Identyfikator zapisanego stanu DC (<c>SaveDC</c>), który należy przekazać do <see cref="EndInstrumentRender"/>.</returns>
+/// <remarks>
+/// Każde wywołanie musi zostać sparowane z <see cref="EndInstrumentRender"/> w bloku <c>try..finally</c>.
+/// </remarks>
+
  Function BeginInstrumentRender(Bitmap : TBitmap; LogicalWidth, LogicalHeight, TargetWidth, TargetHeight : Integer) : Integer;
+ /// <summary>
+ /// Przywraca stan DC bufora i odblokowuje płótno bitmapy po zakończeniu renderowania.
+ /// </summary>
+ /// <param name="Bitmap">Bufor bitmapowy przekazany wcześniej do <see cref="BeginInstrumentRender"/>.</param>
+ /// <param name="SavedDC">Identyfikator zapisanego stanu DC zwrócony przez <see cref="BeginInstrumentRender"/>.</param>
  Procedure EndInstrumentRender(Bitmap : TBitmap; SavedDC : Integer);
+ /// <summary>
+ /// Kopiuje wyrenderowaną bitmapę przyrządu na docelowe płótno ze skalowaniem <c>HALFTONE</c>.
+ /// </summary>
+ /// <param name="Canvas">Docelowe płótno ekranowe lub bufora.</param>
+ /// <param name="Target">Docelowy prostokąt rysowania.</param>
+ /// <param name="Bitmap">Źródłowa bitmapa z wyrenderowanym przyrządem.</param>
  Procedure DrawInstrumentBitmap(Canvas : TCanvas; Const Target : TRect; Bitmap : TBitmap);
+ /// <summary>
+ /// Ustawia region przycinania na płótnie z automatycznym przeliczeniem współrzędnych logicznych na piksele urządzenia.
+ /// </summary>
+ /// <param name="Canvas">Docelowe płótno z aktywnym mapowaniem logicznym.</param>
+ /// <param name="Region">Uchwyt regionu <c>HRGN</c> określonego we współrzędnych logicznych.</param>
+ /// <param name="Mode">Tryb łączenia regionu przekazywany do <c>ExtSelectClipRgn</c> (domyślnie <c>RGN_COPY</c>).</param>
+ /// <exception cref="System.SysUtils.EOSError">Zgłaszany, gdy <c>ExtCreateRegion</c> nie zdoła utworzyć przeskalowanego regionu.</exception>
  Procedure SelectInstrumentClip(Canvas : TCanvas; Region : HRGN; Mode : Integer = RGN_COPY);
 
 Implementation

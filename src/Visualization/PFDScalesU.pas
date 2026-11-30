@@ -1,12 +1,39 @@
-﻿Unit PFDScalesU;
+/// <summary>
+/// Udostępnia wspólne procedury rysowania taśm prędkości i wysokości oraz wskaźnika prędkości
+/// pionowej (VSI) z nieliniową skalą dla wyświetlaczy PFD.
+/// </summary>
+Unit PFDScalesU;
 
 Interface
 
  Uses
   System.Types, System.UITypes, Vcl.Graphics;
 
+/// <summary>
+/// Oblicza znormalizowane, nieliniowe wychylenie wskazówki wariometru PFD w zakresie <c>-1..1</c>
+/// (0–1000 fpm: 50% skali, 1000–2000 fpm: 25%, 2000–6000 fpm: 25%).
+/// </summary>
+/// <param name="FeetPerMinute">Prędkość pionowa w stopach na minutę.</param>
+/// <returns>Wychylenie w zakresie <c>-1..1</c> albo <c>NaN</c>, jeśli wartość wejściowa jest nieprawidłowa.</returns>
+
  Function PFDVSIDeflection(FeetPerMinute : Double) : Double;
+ /// <summary>
+ /// Rysuje pionową taśmę skali PFD (np. prędkości IAS lub wysokości) wraz z podziałką i centralnym okienkiem odczytu.
+ /// </summary>
+ /// <param name="c">Docelowe płótno <c>TCanvas</c>.</param>
+ /// <param name="Bounds">Obszar rysowania taśmy w pikselach.</param>
+ /// <param name="Raw">Surowa wartość bieżąca parametru (lub <c>NaN</c>).</param>
+ /// <param name="Parameter">Nazwa parametru telemetrycznego używana do konwersji jednostek wyświetlania.</param>
+ /// <param name="Step">Bazowy krok podziałki w jednostkach surowych.</param>
+ /// <param name="Span">Połowa zakresu widocznego na taśmie w jednostkach surowych.</param>
  Procedure DrawPFDTape(c : TCanvas; Bounds : TRect; Raw : Double; Const Parameter : String; Step, Span : Double);
+ /// <summary>
+ /// Rysuje pionowy wskaźnik prędkości pionowej (VSI) z podziałką, wskazówką oraz opcjonalnym odczytem cyfrowym Airbusa.
+ /// </summary>
+ /// <param name="c">Docelowe płótno <c>TCanvas</c>.</param>
+ /// <param name="Bounds">Obszar rysowania skali VSI.</param>
+ /// <param name="Raw">Prędkość pionowa w stopach na minutę.</param>
+ /// <param name="Airbus">Jeśli <c>True</c>, rysuje dodatkowo cyfrowy odczyt w setkach ft/min przy grocie wskazówki.</param>
  Procedure DrawPFDVSI(c : TCanvas; Bounds : TRect; Raw : Double; Airbus : Boolean = False);
 
 Implementation

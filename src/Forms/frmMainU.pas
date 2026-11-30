@@ -1,4 +1,13 @@
 {$StackFrames On}
+/// <summary>
+/// Jednostka głównego okna aplikacji MSFS2024-FDR (rejestrator i przeglądarka danych lotu).
+/// </summary>
+/// <remarks>
+/// Integruje rejestrację telemetrii z MSFS przez SimConnect, przeglądanie bazy nagrań, mapę trasy,
+/// wykresy parametrów, odtwarzanie w czasie rzeczywistym i tryb Ghost, przyrządy pokładowe (SixPack,
+/// B737/B38M PFD/EICAS, A320 PFD/ECAM, silniki), podgląd FMC/MCDU, plan lotu, SimBrief, GSX,
+/// FSHud/ATC, listy kontrolne, analizę AI oraz system dokowania okien.
+/// </remarks>
 Unit frmMainU;
 
 Interface
@@ -18,6 +27,16 @@ Interface
   VirtualTrees, VirtualTrees.BaseTree, VirtualTrees.Types;
 
  Type
+  /// <summary>
+  /// Główne okno aplikacji MSFS2024-FDR zarządzające sesją rejestracji, odtwarzaniem lotu,
+  /// panelami analitycznymi, dokowaniem widoków oraz konfiguracją użytkownika.
+  /// </summary>
+  /// <remarks>
+  /// Dziedziczy po <see cref="TLocalizedForm"/>. Udostępnia dostęp do osadzonych ramek widoków,
+  /// pływających okien <see cref="TfrmViewWindow"/> oraz bieżących danych nagrania.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TForm">Wymaga wywołania z głównego wątku VCL.</permission>
   TfrmMain = Class(TLocalizedForm)
     fFlightPlanTab       : TfraFlightPlan;
     fChecklistsTab       : TfraChecklists;
@@ -317,18 +336,38 @@ Interface
     ViewPan                : TTrackBar;
     ViewsPanel             : TPanel;
     vstRecordings          : TVirtualStringTree;
-    Function  AppHelp                  (Command : Word; Data : THelpEventData; Var CallHelp : Boolean) : Boolean;
-    Procedure DataTabWindowClick       (Sender : TObject);
-    Procedure ChecklistSelectorChange  (Sender : TObject);
-    Procedure aAboutExecute            (Sender : TObject);
-    Procedure aAnalysisExecute         (Sender : TObject);
-    Procedure aAssignExecute           (Sender : TObject);
-    Procedure aAutoExecute             (Sender : TObject);
-    Procedure aBackExecute             (Sender : TObject);
-    Procedure aBeginningExecute        (Sender : TObject);
-    Procedure aChangeLogExecute        (Sender : TObject);
-    Procedure aChartsConfigureExecute  (Sender : TObject);
-    Procedure aCloseExecute            (Sender : TObject);
+    /// <summary>
+    /// Przechwytuje wywołania pomocy kontekstowej F1 i kieruje je do systemu pomocy CHM aplikacji.
+    /// </summary>
+    /// <param name="Command">Kod polecenia pomocy Windows.</param>
+    /// <param name="Data">Identyfikator kontekstu pomocy.</param>
+    /// <param name="CallHelp">Ustawiane na <c>False</c> po obsłużeniu wywołania przez <c>AppHelpU</c>.</param>
+    /// <returns><c>True</c>, jeśli żądanie pomocy zostało obsłużone.</returns>
+    Function  AppHelp                (Command : Word; Data : THelpEventData; Var CallHelp : Boolean) : Boolean;
+    Procedure DataTabWindowClick     (Sender : TObject);
+    Procedure ChecklistSelectorChange(Sender : TObject);
+    Procedure aAboutExecute          (Sender : TObject);
+    /// <summary>
+    /// Uruchamia analizę AI startu lub lądowania dla bieżącego nagrania.
+    /// </summary>
+    /// <param name="Sender">Akcja <c>aAnalysisLiftoff</c> lub <c>aAnalysisLanding</c>.</param>
+    Procedure aAnalysisExecute (Sender : TObject);
+    Procedure aAssignExecute   (Sender : TObject);
+    Procedure aAutoExecute     (Sender : TObject);
+    Procedure aBackExecute     (Sender : TObject);
+    Procedure aBeginningExecute(Sender : TObject);
+    Procedure aChangeLogExecute(Sender : TObject);
+    /// <summary>
+    /// Otwiera okno konfiguracji widocznych wykresów (<see cref="TfrmChartsConfigure"/>) i stosuje wybrany zestaw.
+    /// </summary>
+    /// <param name="Sender">Akcja konfiguracji wykresów.</param>
+    Procedure aChartsConfigureExecute(Sender : TObject);
+    Procedure aCloseExecute          (Sender : TObject);
+    /// <summary>
+    /// Aktualizuje dostępność i stan zaznaczenia wszystkich akcji menu i pasków narzędzi względem bieżącego stanu aplikacji.
+    /// </summary>
+    /// <param name="Action">Aktualizowana akcja.</param>
+    /// <param name="Handled">Ustawiane na <c>True</c>, jeśli akcja została obsłużona.</param>
     Procedure ActionsUpdate            (Action : TBasicAction; Var Handled : Boolean);
     Procedure aDeleteExecute           (Sender : TObject);
     Procedure aDeleteGroupExecute      (Sender : TObject);
@@ -351,50 +390,102 @@ Interface
     Procedure aOpenExecute             (Sender : TObject);
     Procedure aOverviewExecute         (Sender : TObject);
     Procedure aPlayPauseExecute        (Sender : TObject);
+    /// <summary>
+    /// Zastosowuje aktualnie wybraną listę parametrów wykresów (<c>fSelected</c>) w kontrolce <c>TFlightCharts</c> i zapisuje ją w konfiguracji.
+    /// </summary>
     Procedure ApplyChartSelection;
-    Procedure aRefreshExecute          (Sender : TObject);
-    Procedure aRenameGroupExecute      (Sender : TObject);
-    Procedure aSavePNGMapExecute       (Sender : TObject);
-    Procedure aSettingsExecute         (Sender : TObject);
-    Procedure aSkipExecute             (Sender : TObject);
-    Procedure aStartExecute            (Sender : TObject);
-    Procedure aStopExecute             (Sender : TObject);
-    Procedure aStopPlaybackExecute     (Sender : TObject);
-    Procedure aTilesExecute            (Sender : TObject);
-    Procedure aTripInfoExecute         (Sender : TObject);
-    Procedure ChangeLanguage           (Sender : TObject);
-    Procedure ChartsWheel              (Sender : TObject; Shift : TShiftState; WheelDelta : Integer; MousePos : TPoint; Var Handled : Boolean);
-    Procedure ChartViewChanged         (Sender : TObject);
-    Procedure DockPageChanged          (Sender : TObject);
-    Procedure DockTabsMouseDown        (Sender : TObject; Button : TMouseButton; Shift : TShiftState; x, y : Integer);
-    Procedure DockTabsMouseMove        (Sender : TObject; Shift : TShiftState; x, y : Integer);
-    Procedure FetchWeather             (Sender : TObject);
+    Procedure aRefreshExecute    (Sender : TObject);
+    Procedure aRenameGroupExecute(Sender : TObject);
+    Procedure aSavePNGMapExecute (Sender : TObject);
+    /// <summary>
+    /// Otwiera modalne okno ustawień (<see cref="TfrmSettings"/>) i stosuje zmienioną konfigurację.
+    /// </summary>
+    /// <param name="Sender">Akcja <c>aSettings</c>.</param>
+    Procedure aSettingsExecute(Sender : TObject);
+    Procedure aSkipExecute    (Sender : TObject);
+    /// <summary>
+    /// Rozpoczyna rejestrację danych lotu w wątku <c>TRecorderWorker</c>.
+    /// </summary>
+    /// <param name="Sender">Akcja <c>aStart</c>.</param>
+    Procedure aStartExecute(Sender : TObject);
+    /// <summary>
+    /// Zatrzymuje aktywną rejestrację danych lotu i odświeża listę nagrań.
+    /// </summary>
+    /// <param name="Sender">Akcja <c>aStop</c>.</param>
+    Procedure aStopExecute        (Sender : TObject);
+    Procedure aStopPlaybackExecute(Sender : TObject);
+    Procedure aTilesExecute       (Sender : TObject);
+    Procedure aTripInfoExecute    (Sender : TObject);
+    /// <summary>
+    /// Zmienia język interfejsu na podstawie wybranej akcji językowej i zapisuje wybór w pliku INI.
+    /// </summary>
+    /// <param name="Sender">Akcja reprezentująca docelowy język lub tryb automatyczny.</param>
+    Procedure ChangeLanguage   (Sender : TObject);
+    Procedure ChartsWheel      (Sender : TObject; Shift : TShiftState; WheelDelta : Integer; MousePos : TPoint; Var Handled : Boolean);
+    Procedure ChartViewChanged (Sender : TObject);
+    Procedure DockPageChanged  (Sender : TObject);
+    Procedure DockTabsMouseDown(Sender : TObject; Button : TMouseButton; Shift : TShiftState; x, y : Integer);
+    Procedure DockTabsMouseMove(Sender : TObject; Shift : TShiftState; x, y : Integer);
+    /// <summary>
+    /// Zleca ponowne pobranie danych pogodowych METAR dla aktualnie otwartego nagrania.
+    /// </summary>
+    /// <param name="Sender">Obiekt wywołujący zdarzenie.</param>
+    Procedure FetchWeather(Sender : TObject);
+    /// <summary>
+    /// Odbiera wynik zakończonego wątku analizy AI, otwiera okno raportu (<see cref="TfrmReport"/>) i zwalnia zasoby wątku.
+    /// </summary>
     Procedure FinishAnalysis;
-    Procedure FormCreate               (Sender : TObject);
-    Procedure FormDestroy              (Sender : TObject);
-    Procedure FormResize               (Sender : TObject);
-    Procedure FrameMenuOpen            (Sender : TObject);
-    Procedure FrameWindowMenuClick     (Sender : TObject);
-    Procedure GroupChanged             (Sender : TObject);
-    Procedure InstrumentSplitMoved     (Sender : TObject);
-    Procedure LanguageChanged          (Sender : TObject);
-    Procedure LanguageMenuDraw         (Sender : TObject; ACanvas : TCanvas; ARect : TRect; Selected : Boolean);
-    Procedure LanguageMenuMeasure      (Sender : TObject; ACanvas : TCanvas; Var Width, Height : Integer);
-    Procedure NativeDockDrop           (Sender : TObject; Source : TDragDockObject; x, y : Integer);
-    Procedure NativeDockOver           (Sender : TObject; Source : TDragDockObject; x, y : Integer; State : TDragState; Var Accept : Boolean);
-    Procedure NativeUnDock             (Sender : TObject; Client : TControl; NewTarget : TWinControl; Var Allow : Boolean);
-    Procedure PanChart                 (Sender : TObject);
-    Procedure PanelSplitMoved          (Sender : TObject);
-    Procedure PlayBackRateChangingEx   (Sender : TObject; Var AllowChange : Boolean; NewValue : Integer; Direction : TUpDownDirection);
-    Procedure PlaybackTimerTimer       (Sender : TObject);
-    Procedure SelectTrip               (Sender : TObject);
-    Procedure Tick                     (Sender : TObject);
-    Procedure TimelineChange           (Sender : TObject);
+    /// <summary>
+    /// Inicjalizuje konfigurację, bazy danych, ramki widoków, system dokowania, lokalizację oraz stan początkowy głównego okna.
+    /// </summary>
+    /// <param name="Sender">Tworzony formularz główny.</param>
+    Procedure FormCreate(Sender : TObject);
+    /// <summary>
+    /// Zatrzymuje aktywne wątki (rejestrator, analizę AI, Ghost), zapisuje układ dokowania i konfigurację oraz zwalnia zasoby.
+    /// </summary>
+    /// <param name="Sender">Niszczony formularz główny.</param>
+    Procedure FormDestroy         (Sender : TObject);
+    Procedure FormResize          (Sender : TObject);
+    Procedure FrameMenuOpen       (Sender : TObject);
+    Procedure FrameWindowMenuClick(Sender : TObject);
+    Procedure GroupChanged        (Sender : TObject);
+    Procedure InstrumentSplitMoved(Sender : TObject);
+    /// <summary>
+    /// Odświeża tłumaczenia dynamicznych etykiet, tytułu okna, listy nagrań i osadzonych ramek po zmianie języka.
+    /// </summary>
+    /// <param name="Sender">Komponent tłumaczący wywołujący zdarzenie.</param>
+    Procedure LanguageChanged       (Sender : TObject);
+    Procedure LanguageMenuDraw      (Sender : TObject; ACanvas : TCanvas; ARect : TRect; Selected : Boolean);
+    Procedure LanguageMenuMeasure   (Sender : TObject; ACanvas : TCanvas; Var Width, Height : Integer);
+    Procedure NativeDockDrop        (Sender : TObject; Source : TDragDockObject; x, y : Integer);
+    Procedure NativeDockOver        (Sender : TObject; Source : TDragDockObject; x, y : Integer; State : TDragState; Var Accept : Boolean);
+    Procedure NativeUnDock          (Sender : TObject; Client : TControl; NewTarget : TWinControl; Var Allow : Boolean);
+    Procedure PanChart              (Sender : TObject);
+    Procedure PanelSplitMoved       (Sender : TObject);
+    Procedure PlayBackRateChangingEx(Sender : TObject; Var AllowChange : Boolean; NewValue : Integer; Direction : TUpDownDirection);
+    Procedure PlaybackTimerTimer    (Sender : TObject);
+    Procedure SelectTrip            (Sender : TObject);
+    /// <summary>
+    /// Cyklicznie aktualizuje stan rejestracji, pasek statusu, postęp analizy AI, odtwarzanie Ghost i świeże próbki telemetrii.
+    /// </summary>
+    /// <param name="Sender">Główny timer <c>Timer</c>.</param>
+    Procedure Tick(Sender : TObject);
+    /// <summary>
+    /// Synchronizuje mapę, wykresy, przyrządy i zakładki danych z bieżącą pozycją suwaka osi czasu (<c>Timeline</c>).
+    /// </summary>
+    /// <param name="Sender">Suwak <c>Timeline</c>.</param>
+    Procedure TimelineChange(Sender : TObject);
+    /// <summary>
+    /// Aktualizuje dostępność i ikony kontrolek sterowania odtwarzaniem Ghost.
+    /// </summary>
     Procedure UpdateGhostControls;
+    /// <summary>
+    /// Synchronizuje stan zaznaczenia akcji językowych w menu z aktualnie aktywnym językiem aplikacji.
+    /// </summary>
     Procedure UpdateLanguageActions;
-    Procedure ValueParameterHint       (Sender : TObject; Shift : TShiftState; x, y : Integer);
-    Procedure ValueSearchChange        (Sender : TObject);
-    Procedure ZoomChart                (Sender : TObject);
+    Procedure ValueParameterHint(Sender : TObject; Shift : TShiftState; x, y : Integer);
+    Procedure ValueSearchChange (Sender : TObject);
+    Procedure ZoomChart         (Sender : TObject);
    Private
     fAIModels          : TAIModelInventory;
     fAnalysis          : TAnalysisThread;
@@ -524,71 +615,147 @@ Interface
     Function  GetfSHudMemo                                  : TMemo;
     Function  GetContactGrid                                : TDBGrid;
    Public
-    Property mPlan                      : TMemo Read GetmPlan;
-    Property ToolBar5                   : TToolBar Read GetToolBar5;
-    Property ToolButton7                : TToolButton Read GetToolButton7;
-    Property ChecklistSelector          : TComboBox Read GetChecklistSelector;
-    Property ChecklistEmpty             : TLabel Read GetChecklistEmpty;
-    Property ChecklistItems             : TCheckListBox Read GetChecklistItems;
-    Property GSXProgressPanel           : TPanel Read GetGSXProgressPanel;
-    Property GSXBoardingProgressPanel   : TPanel Read GetGSXBoardingProgressPanel;
-    Property GSXBoardingProgressLabel   : TLabel Read GetGSXBoardingProgressLabel;
-    Property GSXBoardingProgress        : TProgressBar Read GetGSXBoardingProgress;
-    Property GSXBoardingCargoProgress   : TProgressBar Read GetGSXBoardingCargoProgress;
+    /// <summary>Pole tekstowe planu lotu osadzone w ramce <c>fFlightPlanTab</c>.</summary>
+    Property mPlan : TMemo Read GetmPlan;
+    /// <summary>Pasek narzędzi planu lotu z ramki <c>fFlightPlanTab</c>.</summary>
+    Property ToolBar5 : TToolBar Read GetToolBar5;
+    /// <summary>Przycisk importu planu lotu z ramki <c>fFlightPlanTab</c>.</summary>
+    Property ToolButton7 : TToolButton Read GetToolButton7;
+    /// <summary>Lista wyboru aktywnej listy kontrolnej z ramki <c>fChecklistsTab</c>.</summary>
+    Property ChecklistSelector : TComboBox Read GetChecklistSelector;
+    /// <summary>Etykieta komunikatu o braku list kontrolnych w ramce <c>fChecklistsTab</c>.</summary>
+    Property ChecklistEmpty : TLabel Read GetChecklistEmpty;
+    /// <summary>Lista pozycji wybranej listy kontrolnej z ramki <c>fChecklistsTab</c>.</summary>
+    Property ChecklistItems : TCheckListBox Read GetChecklistItems;
+    /// <summary>Panel pasków postępu usług naziemnych GSX z ramki <c>fGSXTab</c>.</summary>
+    Property GSXProgressPanel : TPanel Read GetGSXProgressPanel;
+    /// <summary>Panel postępu boardingu GSX.</summary>
+    Property GSXBoardingProgressPanel : TPanel Read GetGSXBoardingProgressPanel;
+    /// <summary>Etykieta postępu boardingu GSX.</summary>
+    Property GSXBoardingProgressLabel : TLabel Read GetGSXBoardingProgressLabel;
+    /// <summary>Pasek postępu boardingu pasażerów GSX.</summary>
+    Property GSXBoardingProgress : TProgressBar Read GetGSXBoardingProgress;
+    /// <summary>Pasek postępu załadunku bagażu/cargo GSX.</summary>
+    Property GSXBoardingCargoProgress : TProgressBar Read GetGSXBoardingCargoProgress;
+    /// <summary>Panel postępu deboardingu GSX.</summary>
     Property GSXDeboardingProgressPanel : TPanel Read GetGSXDeboardingProgressPanel;
+    /// <summary>Etykieta postępu deboardingu GSX.</summary>
     Property GSXDeboardingProgressLabel : TLabel Read GetGSXDeboardingProgressLabel;
-    Property GSXDeboardingProgress      : TProgressBar Read GetGSXDeboardingProgress;
+    /// <summary>Pasek postępu deboardingu pasażerów GSX.</summary>
+    Property GSXDeboardingProgress : TProgressBar Read GetGSXDeboardingProgress;
+    /// <summary>Pasek postępu rozładunku bagażu/cargo GSX.</summary>
     Property GSXDeboardingCargoProgress : TProgressBar Read GetGSXDeboardingCargoProgress;
-    Property GSXRefuelingProgressPanel  : TPanel Read GetGSXRefuelingProgressPanel;
-    Property GSXRefuelingProgressLabel  : TLabel Read GetGSXRefuelingProgressLabel;
-    Property GSXRefuelingProgress       : TProgressBar Read GetGSXRefuelingProgress;
-    Property GSXCateringProgressPanel   : TPanel Read GetGSXCateringProgressPanel;
-    Property GSXCateringProgressLabel   : TLabel Read GetGSXCateringProgressLabel;
-    Property GSXCateringProgress        : TProgressBar Read GetGSXCateringProgress;
-    Property GSXDepartureProgressPanel  : TPanel Read GetGSXDepartureProgressPanel;
-    Property GSXDepartureProgressLabel  : TLabel Read GetGSXDepartureProgressLabel;
-    Property GSXDepartureProgress       : TProgressBar Read GetGSXDepartureProgress;
-    Property GSXDeiceProgressPanel      : TPanel Read GetGSXDeiceProgressPanel;
-    Property GSXDeiceProgressLabel      : TLabel Read GetGSXDeiceProgressLabel;
-    Property GSXDeiceProgress           : TProgressBar Read GetGSXDeiceProgress;
-    Property GSXGrid                    : TStringGrid Read GetGSXGrid;
-    Property DataGrid                   : TStringGrid Read GetDataGrid;
-    Property eValueSearch               : TEdit Read GeteValueSearch;
-    Property EventGrid                  : TDBGrid Read GetEventGrid;
-    Property fSHudMemo                  : TMemo Read GetfSHudMemo;
-    Property ContactGrid                : TDBGrid Read GetContactGrid;
-    Procedure SelectRecording  (ID : Integer);
+    /// <summary>Panel postępu tankowania GSX.</summary>
+    Property GSXRefuelingProgressPanel : TPanel Read GetGSXRefuelingProgressPanel;
+    /// <summary>Etykieta postępu tankowania GSX.</summary>
+    Property GSXRefuelingProgressLabel : TLabel Read GetGSXRefuelingProgressLabel;
+    /// <summary>Pasek postępu tankowania GSX.</summary>
+    Property GSXRefuelingProgress : TProgressBar Read GetGSXRefuelingProgress;
+    /// <summary>Panel postępu cateringu GSX.</summary>
+    Property GSXCateringProgressPanel : TPanel Read GetGSXCateringProgressPanel;
+    /// <summary>Etykieta postępu cateringu GSX.</summary>
+    Property GSXCateringProgressLabel : TLabel Read GetGSXCateringProgressLabel;
+    /// <summary>Pasek postępu cateringu GSX.</summary>
+    Property GSXCateringProgress : TProgressBar Read GetGSXCateringProgress;
+    /// <summary>Panel postępu wypychania/odlotu GSX.</summary>
+    Property GSXDepartureProgressPanel : TPanel Read GetGSXDepartureProgressPanel;
+    /// <summary>Etykieta postępu wypychania/odlotu GSX.</summary>
+    Property GSXDepartureProgressLabel : TLabel Read GetGSXDepartureProgressLabel;
+    /// <summary>Pasek postępu wypychania/odlotu GSX.</summary>
+    Property GSXDepartureProgress : TProgressBar Read GetGSXDepartureProgress;
+    /// <summary>Panel postępu odladzania GSX.</summary>
+    Property GSXDeiceProgressPanel : TPanel Read GetGSXDeiceProgressPanel;
+    /// <summary>Etykieta postępu odladzania GSX.</summary>
+    Property GSXDeiceProgressLabel : TLabel Read GetGSXDeiceProgressLabel;
+    /// <summary>Pasek postępu odladzania GSX.</summary>
+    Property GSXDeiceProgress : TProgressBar Read GetGSXDeiceProgress;
+    /// <summary>Tabela wartości usług GSX z ramki <c>fGSXTab</c>.</summary>
+    Property GSXGrid : TStringGrid Read GetGSXGrid;
+    /// <summary>Tabela bieżących wartości parametrów telemetrycznych z ramki <c>fValuesTab</c>.</summary>
+    Property DataGrid : TStringGrid Read GetDataGrid;
+    /// <summary>Pole wyszukiwania parametrów w ramce <c>fValuesTab</c>.</summary>
+    Property eValueSearch : TEdit Read GeteValueSearch;
+    /// <summary>Tabela zdarzeń lotu z ramki <c>fEventsTab</c>.</summary>
+    Property EventGrid : TDBGrid Read GetEventGrid;
+    /// <summary>Pole tekstowe komunikatów FSHud/ATC z ramki <c>fATCTab</c>.</summary>
+    Property fSHudMemo : TMemo Read GetfSHudMemo;
+    /// <summary>Tabela kontaktów z pasem (startów i lądowań) z ramki <c>fContactsTab</c>.</summary>
+    Property ContactGrid : TDBGrid Read GetContactGrid;
+    /// <summary>
+    /// Zaznacza na drzewie nagrań i otwiera do podglądu nagranie o wskazanym identyfikatorze indeksu.
+    /// </summary>
+    /// <param name="ID">Identyfikator nagrania w bazie indeksu (<c>trips.id</c>).</param>
+    Procedure SelectRecording(ID : Integer);
+    /// <summary>
+    /// Zwraca akcję odłączania/dokowania okna powiązaną ze wskazaną pozycją menu widoków.
+    /// </summary>
+    /// <param name="Item">Pozycja menu z sekcji odłączania okien.</param>
+    /// <returns>Powiązana akcja <c>TAction</c> lub <c>nil</c>, jeśli pozycja nie ma przypisanej akcji.</returns>
     Function  FrameWindowAction(Item : TMenuItem) : TAction;
+    /// <summary>Akcja otwierająca konfigurację wykresów w ramce <c>fGraphFrame</c>.</summary>
     Property aChartsConfigure : TAction Read GetChartsConfigure;
-    Property aFullView        : TAction Read GetFullView;
-    Property aGraphWindow     : TAction Read GetGraphWindow;
-    Property aMapWindow       : TAction Read GetMapWindow;
+    /// <summary>Akcja resetująca powiększenie wykresów do pełnego zakresu lotu.</summary>
+    Property aFullView : TAction Read GetFullView;
+    /// <summary>Akcja odłączania/dokowania okna wykresów.</summary>
+    Property aGraphWindow : TAction Read GetGraphWindow;
+    /// <summary>Akcja odłączania/dokowania okna mapy.</summary>
+    Property aMapWindow : TAction Read GetMapWindow;
+    /// <summary>
+    /// Aktualizuje paski i etykiety postępu usług GSX na podstawie etykiet i wartości telemetrycznych bieżącej próbki.
+    /// </summary>
+    /// <param name="Labels">Lista nazw parametrów odpowiadająca tablicy <paramref name="Values"/>.</param>
+    /// <param name="Values">Tablica bieżących wartości numerycznych parametrów.</param>
     Procedure UpdateGSXProgress(Labels : TStrings; Const Values : TArray<Double>);
-    Property aZoomIn        : TAction Read GetZoomIn;
-    Property aZoomOut       : TAction Read GetZoomOut;
-    Property ChartsHost     : TScrollBox Read GetChartsHost;
-    Property EnginesFrame   : TfraEngines Read fEnginesFrame;
-    Property PFD737Frame    : TfraPFD737 Read fPFD737Frame;
-    Property A320PFDFrame   : TfraA320PFD Read fA320PFDFrame;
-    Property A320ECAMFrame  : TfraA320ECAM Read fA320ECAMFrame;
+    /// <summary>Akcja przybliżania wykresów.</summary>
+    Property aZoomIn : TAction Read GetZoomIn;
+    /// <summary>Akcja oddalania wykresów.</summary>
+    Property aZoomOut : TAction Read GetZoomOut;
+    /// <summary>Kontener przewijany hostujący wykresy telemetryczne.</summary>
+    Property ChartsHost : TScrollBox Read GetChartsHost;
+    /// <summary>Osadzona ramka wskaźników silników (<c>TfraEngines</c>).</summary>
+    Property EnginesFrame : TfraEngines Read fEnginesFrame;
+    /// <summary>Osadzona ramka PFD Boeing 737 (<c>TfraPFD737</c>).</summary>
+    Property PFD737Frame : TfraPFD737 Read fPFD737Frame;
+    /// <summary>Osadzona ramka PFD Airbus A320 (<c>TfraA320PFD</c>).</summary>
+    Property A320PFDFrame : TfraA320PFD Read fA320PFDFrame;
+    /// <summary>Osadzona ramka ECAM Airbus A320 (<c>TfraA320ECAM</c>).</summary>
+    Property A320ECAMFrame : TfraA320ECAM Read fA320ECAMFrame;
+    /// <summary>Aktywny wariant zestawu przyrządów pokładowych dobrany dla bieżącego samolotu lub nadpisania diagnostycznego.</summary>
     Property InstrumentKind : TInstrumentKind Read fInstrumentKind;
+    /// <summary>Osadzona ramka EICAS Boeing 737 MAX (<c>TfraB38MEICAS</c>).</summary>
     Property B38MEICASFrame : TfraB38MEICAS Read fB38MEICASFrame;
-    Property EnginesWindow  : TfrmViewWindow Read fEnginesWindow;
-    Property FMCFrame       : TfraFMC Read fFMCFrame;
-    Property FMCWindow      : TfrmViewWindow Read fFMCWindow;
-    Property GraphFrame     : TfraGraph Read fGraphFrame;
-    Property GraphWindow    : TfrmViewWindow Read fGraphWindow;
-    Property MapFrame       : TfraMap Read fMapFrame;
-    Property MapHost        : TPanel Read GetMapHost;
-    Property MapWindow      : TfrmViewWindow Read fMapWindow;
-    Property RecordingRows  : TFDQuery Read fHistory;
-    Property SimBriefFrame  : TfraSimBrief Read fSimBrief;
+    /// <summary>Pływające okno ramki silników lub <c>nil</c>, gdy ramka jest zadokowana.</summary>
+    Property EnginesWindow : TfrmViewWindow Read fEnginesWindow;
+    /// <summary>Osadzona ramka podglądu ekranów FMC/MCDU (<c>TfraFMC</c>).</summary>
+    Property FMCFrame : TfraFMC Read fFMCFrame;
+    /// <summary>Pływające okno ramki FMC/MCDU lub <c>nil</c>, gdy ramka jest zadokowana.</summary>
+    Property FMCWindow : TfrmViewWindow Read fFMCWindow;
+    /// <summary>Osadzona ramka wykresów telemetrycznych (<c>TfraGraph</c>).</summary>
+    Property GraphFrame : TfraGraph Read fGraphFrame;
+    /// <summary>Pływające okno ramki wykresów lub <c>nil</c>, gdy ramka jest zadokowana.</summary>
+    Property GraphWindow : TfrmViewWindow Read fGraphWindow;
+    /// <summary>Osadzona ramka mapy lotu (<c>TfraMap</c>).</summary>
+    Property MapFrame : TfraMap Read fMapFrame;
+    /// <summary>Panel hostujący mapę lotu wewnątrz <see cref="MapFrame"/>.</summary>
+    Property MapHost : TPanel Read GetMapHost;
+    /// <summary>Pływające okno ramki mapy lub <c>nil</c>, gdy ramka jest zadokowana.</summary>
+    Property MapWindow : TfrmViewWindow Read fMapWindow;
+    /// <summary>Zapytanie FireDAC z bieżącą listą wierszy historii nagrań.</summary>
+    Property RecordingRows : TFDQuery Read fHistory;
+    /// <summary>Osadzona ramka podglądu planu lotu SimBrief (<c>TfraSimBrief</c>).</summary>
+    Property SimBriefFrame : TfraSimBrief Read fSimBrief;
+    /// <summary>Pływające okno ramki SimBrief lub <c>nil</c>, gdy ramka jest zadokowana.</summary>
     Property SimBriefWindow : TfrmViewWindow Read fSimBriefWindow;
-    Property SixPackFrame   : TfraSixPack Read fSixPackFrame;
-    Property SixPackWindow  : TfrmViewWindow Read fSixPackWindow;
+    /// <summary>Osadzona ramka klasycznego zestawu przyrządów SixPack (<c>TfraSixPack</c>).</summary>
+    Property SixPackFrame : TfraSixPack Read fSixPackFrame;
+    /// <summary>Pływające okno ramki przyrządów lub <c>nil</c>, gdy ramka jest zadokowana.</summary>
+    Property SixPackWindow : TfrmViewWindow Read fSixPackWindow;
   End;
 
  Var
+  /// <summary>
+  /// Globalna instancja głównego okna aplikacji MSFS2024-FDR tworzona podczas startu programu.
+  /// </summary>
   frmMain : TfrmMain;
 
 Implementation

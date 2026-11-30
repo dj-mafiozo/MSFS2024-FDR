@@ -1,4 +1,7 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Jednostka okna szczegółowych informacji o nagraniu lotu oraz integracji z planem SimBrief i eksportem OFP.
+/// </summary>
 Unit frmTripInfoU;
 
 Interface
@@ -9,6 +12,17 @@ Interface
   Vcl.Controls, System.IniFiles, SimBriefImportU, i18nCore;
 
  Type
+  /// <summary>
+  /// Okno dialogowe prezentujące podsumowanie metadanych nagrania, liczników tabel, raportów METAR,
+  /// ostatnich wartości FMC/MCDU oraz stanu planu SimBrief wraz z możliwością jego pobrania i eksportu OFP.
+  /// </summary>
+  /// <remarks>
+  /// Przed otwarciem okna należy skonfigurować konto SimBrief metodą <see cref="ConfigureSimBrief"/>
+  /// oraz wskazać połączenie i identyfikator lotu przez <see cref="LoadTrip"/>. Pobieranie planu SimBrief
+  /// odbywa się asynchronicznie w wątku <c>TSimBriefFetch</c> i jest monitorowane przez <c>FetchTimer</c>.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TForm">Wymaga wywołania z głównego wątku VCL.</permission>
   TfrmTripInfo = Class(TLocalizedForm)
     AppTranslator    : TTranslator;
     btnClose         : TButton;
@@ -22,9 +36,29 @@ Interface
     mInfo            : TMemo;
     SimBriefPanel    : TPanel;
     TripInfoGroupBox : TGroupBox;
-    Procedure ImportClick (Sender : TObject);
-    Procedure OFPClick    (Sender : TObject);
-    Procedure FetchTick   (Sender : TObject);
+    /// <summary>
+    /// Rozpoczyna asynchroniczne pobieranie planu lotu z serwisu SimBrief dla konta wpisanego w <c>eAccount</c>.
+    /// </summary>
+    /// <param name="Sender">Przycisk <c>btnImport</c>.</param>
+    /// <remarks>
+    /// Zapisuje nazwę użytkownika i opcję <c>allow_older</c> w przekazanym wcześniej pliku INI oraz blokuje
+    /// zamknięcie okna na czas trwania pobierania.
+    /// </remarks>
+    Procedure ImportClick(Sender : TObject);
+    /// <summary>
+    /// Eksportuje zapisany w bazie dokument OFP (HTML) z planu SimBrief do pliku wybranego przez użytkownika.
+    /// </summary>
+    /// <param name="Sender">Przycisk <c>btnOFP</c>.</param>
+    Procedure OFPClick(Sender : TObject);
+    /// <summary>
+    /// Sprawdza zakończenie wątku pobierania SimBrief, dopasowuje i zapisuje plan w bazie oraz odświeża widok.
+    /// </summary>
+    /// <param name="Sender">Timer <c>FetchTimer</c>.</param>
+    Procedure FetchTick(Sender : TObject);
+    /// <summary>
+    /// Ponownie odczytuje z bazy danych pełne podsumowanie lotu, liczniki rekordów, METAR, dane FMC/MCDU i status SimBrief.
+    /// </summary>
+    /// <param name="Sender">Przycisk <c>btnRefresh</c> lub <c>nil</c> przy wywołaniu wewnętrznym.</param>
     Procedure RefreshClick(Sender : TObject);
    Private
     fAllowOlder : Boolean;
@@ -35,9 +69,23 @@ Interface
     fMetadata   : TFDConnection;
     fMetadataID : Integer;
    Public
+    /// <summary>
+    /// Kończy ewentualny aktywny wątek pobierania SimBrief (<c>TSimBriefFetch</c>) i zwalnia zasoby formularza.
+    /// </summary>
     Destructor Destroy; Override;
+    /// <summary>
+    /// Przekazuje konfigurację INI oraz wczytuje zapisaną nazwę konta SimBrief i ustawienie dopuszczania starszych planów.
+    /// </summary>
+    /// <param name="Config">Plik konfiguracyjny INI z sekcją <c>simbrief</c>.</param>
     Procedure  ConfigureSimBrief(Config : TMemIniFile);
-    Procedure  LoadTrip         (Connection : TFDConnection; Trip : Integer; Metadata : TFDConnection = Nil; MetadataID : Integer = 0);
+    /// <summary>
+    /// Wiąże formularz z wybranym nagraniem lotu i natychmiast ładuje jego podsumowanie.
+    /// </summary>
+    /// <param name="Connection">Połączenie FireDAC do bazy danych zawierającej nagranie.</param>
+    /// <param name="Trip">Identyfikator lotu (<c>trips.id</c>) w bazie <paramref name="Connection"/>.</param>
+    /// <param name="Metadata">Opcjonalne połączenie do bazy indeksu metadanych (dla nazwy grupy i statusu przerwania); domyślnie <c>nil</c>.</param>
+    /// <param name="MetadataID">Identyfikator wpisu w bazie <paramref name="Metadata"/>; domyślnie <c>0</c>.</param>
+    Procedure  LoadTrip(Connection : TFDConnection; Trip : Integer; Metadata : TFDConnection = Nil; MetadataID : Integer = 0);
   End;
 
 Implementation

@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Odczytuje wspólne zmienne L-var z grupy <c>AIRLINER_*</c> przez SimConnect
+/// i udostępnia je jako migawkę JSON z opcjonalną sekcją referencyjnych prędkości V.
+/// </summary>
 Unit AirlinerVarsU;
 
 Interface
@@ -7,14 +11,36 @@ Interface
   System.JSON, AircraftLVarReaderU, AirlinerCatalogU;
 
  Type
+  /// <summary>
+  /// Czytnik wspólnych zmiennych L-var <c>AIRLINER_*</c> z katalogu <see cref="AirlinerCatalogU"/>.
+  /// </summary>
+  /// <remarks>
+  /// Zmienne te są opcjonalne i zależne od samolotu; wartość zero nie dowodzi ich istnienia
+  /// ani aktualności. Preferowane są dane z dedykowanych SDK/FMS konkretnego dodatku.
+  /// </remarks>
+  /// <threadsafety static="true" instance="false"/>
   TAirlinerVars = Class
    Private
     fReader : TAircraftLVarReader;
    Public
+    /// <summary>
+    /// Tworzy czytnik wszystkich zmiennych zdefiniowanych w <see cref="AirlinerCatalogU.AirlinerNames"/>.
+    /// </summary>
+    /// <param name="DLL">Opcjonalna ścieżka do biblioteki <c>SimConnect.dll</c>.</param>
     Constructor Create(Const DLL : String = '');
+    /// <summary>Zwalnia wewnętrzny czytnik L-var.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Zamyka połączenie SimConnect czytnika L-var.</summary>
     Procedure   Close;
+    /// <summary>Wykonuje cykliczny odbiór danych z kanału SimConnect.</summary>
     Procedure   Tick;
+    /// <summary>
+    /// Tworzy migawkę JSON bieżących wartości L-var wraz ze statusem i sekcją <c>performance_reference</c>.
+    /// </summary>
+    /// <remarks>
+    /// Wywołujący przejmuje własność zwróconego obiektu <see cref="TJSONObject"/>.
+    /// </remarks>
+    /// <returns>Nowy obiekt <see cref="TJSONObject"/> z polami <c>source</c>, <c>status</c>, <c>fields</c>, <c>performance_reference</c> i <c>semantics</c>.</returns>
     Function    Snapshot : TJSONObject;
   End;
 

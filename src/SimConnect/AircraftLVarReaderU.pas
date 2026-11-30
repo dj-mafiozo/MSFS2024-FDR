@@ -1,4 +1,5 @@
 ﻿{$StackFrames On}
+/// <summary>Wsadowy czytnik zmiennych lokalnych (L-Vars) oraz dodatkowych zmiennych symulatora (A-Vars) dla konkretnych samolotów przez osobne połączenie SimConnect.</summary>
 Unit AircraftLVarReaderU;
 
 Interface
@@ -8,9 +9,11 @@ Interface
   LocalizationU;
 
  Const
+  /// <summary>Maksymalna liczba zmiennych grupowanych w pojedynczej definicji wsadowej SimConnect.</summary>
   LVarBatchSize = 128;
 
  Type
+  /// <summary>Czytnik zarządzający własnym połączeniem SimConnect do cyklicznego lub subskrypcyjnego odczytu tablicy zmiennych L-Var/A-Var.</summary>
   TAircraftLVarReader = Class
    Private
     fPollInterval : Integer;
@@ -42,14 +45,35 @@ Interface
     Procedure Track  (Batch : Integer);
     Procedure Receive(p : Pointer; Size : DWORD; NowTick : UInt64);
    Public
-    Constructor Create  (Const Names : TArray<String>; Const ClientName : String; Const DLL : String = ''; BatchSize : Integer = LVarBatchSize; Polling : Boolean = False; Const Units : TArray<String> = Nil);
+    /// <summary>Tworzy czytnik dla podanej listy nazw zmiennych L-Var (lub A-Var z prefiksem <c>A:</c>).</summary>
+    /// <param name="Names">Tablica nazw zmiennych do odczytu.</param>
+    /// <param name="ClientName">Nazwa klienta przekazywana do <c>SimConnect_Open</c>.</param>
+    /// <param name="DLL">Ścieżka do <c>SimConnect.dll</c> (pusta oznacza katalog aplikacji).</param>
+    /// <param name="BatchSize">Rozmiar pojedynczej partii definicji (1..<see cref="LVarBatchSize"/>).</param>
+    /// <param name="Polling">Gdy <c>True</c>, wymusza okresowe odpytywanie zamiast subskrypcji co klatkę symulatora.</param>
+    /// <param name="Units">Opcjonalna tablica jednostek odpowiadająca elementom <paramref name="Names"/> dla zmiennych <c>A:</c>.</param>
+    Constructor Create(Const Names : TArray<String>; Const ClientName : String; Const DLL : String = ''; BatchSize : Integer = LVarBatchSize; Polling : Boolean = False; Const Units : TArray<String> = Nil);
+    /// <summary>Zamyka połączenie SimConnect i zwalnia wewnętrzne struktury śledzenia partii.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Zamyka bieżące połączenie SimConnect, zwalnia bibliotekę DLL i resetuje odczytane wartości do <c>NaN</c>.</summary>
     Procedure   Close;
+    /// <summary>Utrzymuje połączenie, odbiera pakiety SimConnect oraz w trybie odpytywania ponawia żądania partii.</summary>
     Procedure   Tick;
+    /// <summary>Zwraca kopię bieżących wartości zmiennych, o ile dane są świeże względem <paramref name="MaxAgeMS"/>.</summary>
+    /// <param name="Values">Zwracana tablica wartości odpowiadająca kolejności nazw z konstruktora.</param>
+    /// <param name="AgeMS">Zwracany wiek najstarszej świeżej partii w milisekundach.</param>
+    /// <param name="MaxAgeMS">Maksymalny dopuszczalny wiek danych w milisekundach.</param>
+    /// <returns>Liczba zmiennych pochodzących ze świeżych partii.</returns>
     Function    Snapshot(Out Values : TArray<Double>; Out AgeMS : UInt64; MaxAgeMS : UInt64) : Integer;
+    /// <summary>Interwał odpytywania w milisekundach używany w trybie <c>Polling</c> (domyślnie 500 ms).</summary>
     Property PollIntervalMS : Integer Read fPollInterval Write fPollInterval;
-    Property LastError      : String Read fError;
+    /// <summary>Ostatni komunikat błędu połączenia lub definicji partii.</summary>
+    Property LastError : String Read fError;
     {$IFDEF PORT_TEST}
+    /// <summary>Wstrzykuje surowy pakiet SimConnect w testach jednostkowych ze sztucznym znacznikiem czasu.</summary>
+    /// <param name="p">Wskaźnik do bufora pakietu.</param>
+    /// <param name="Size">Rozmiar pakietu w bajtach.</param>
+    /// <param name="NowTick">Symulowany czas w milisekundach.</param>
     Procedure Feed(p : Pointer; Size : DWORD; NowTick : UInt64); {$ENDIF}
   End;
 

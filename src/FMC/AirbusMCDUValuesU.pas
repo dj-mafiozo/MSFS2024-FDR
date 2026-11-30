@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Rozpoznaje strony osiągów i inicjalizacji Airbus MCDU (Fenix/FBW) oraz parsuje
+/// widoczne na ekranie wartości do ustrukturyzowanego obiektu JSON.
+/// </summary>
 Unit AirbusMCDUValuesU;
 
 Interface
@@ -6,7 +10,32 @@ Interface
  Uses
   System.Classes, System.JSON;
 
+/// <summary>
+/// Identyfikuje typ strony Airbus MCDU na podstawie nagłówka i zawartości ekranu.
+/// </summary>
+/// <remarks>
+/// Rozpoznaje strony <c>AIRBUS_PERF_TAKEOFF</c>, <c>AIRBUS_PERF_APPR</c>,
+/// <c>AIRBUS_PERF_GO_AROUND</c>, <c>AIRBUS_PERF_CLB</c>, <c>AIRBUS_PERF_CRZ</c>,
+/// <c>AIRBUS_PERF_DES</c>, <c>AIRBUS_INIT_A</c> oraz <c>AIRBUS_INIT_B</c>.
+/// </remarks>
+/// <param name="Lines">Wiersze tekstu ekranu MCDU (zazwyczaj 14 wierszy po 24 znaki).</param>
+/// <returns>Kanoniczny identyfikator strony lub pusty napis, gdy strona nie jest obsługiwana.</returns>
+
  Function AirbusMCDUPage(Lines : TStrings) : String;
+
+ /// <summary>
+ /// Parsuje parametry osiągów i inicjalizacji ze wskazanych wierszy ekranu Airbus MCDU.
+ /// </summary>
+ /// <remarks>
+ /// Odczytuje wyłącznie pary wierszy etykieta/wartość w granicach lewej i prawej połowy ekranu
+ /// (po 12 znaków), pomijając wiersz scratchpad (wiersz 13). Wartości puste lub maski pól
+ /// zapisywane są jako <see cref="TJSONNull"/>. Wywołujący przejmuje własność zwróconego obiektu.
+ /// </remarks>
+ /// <param name="Lines">Wiersze tekstu ekranu MCDU.</param>
+ /// <returns>
+ /// Nowy obiekt <see cref="TJSONObject"/> z wyodrębnionymi polami (np. <c>v1_kt</c>,
+ /// <c>vr_kt</c>, <c>v2_kt</c>, <c>vapp_kt</c>, <c>approach_qnh_hpa</c>, <c>takeoff_flaps</c>).
+ /// </returns>
  Function ParseAirbusMCDU(Lines : TStrings) : TJSONObject;
 
 Implementation

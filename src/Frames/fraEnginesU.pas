@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Jednostka zawierająca ramkę <see cref="TfraEngines"/> hostującą uniwersalny
+/// panel przyrządów silnikowych dla różnych typów statków powietrznych.
+/// </summary>
 Unit fraEnginesU;
 
 Interface
@@ -9,6 +13,16 @@ Interface
   System.ImageList, Vcl.ImgList;
 
  Type
+  /// <summary>
+  /// Ramka VCL osadzająca komponent <see cref="EngineGaugesU.TEngineGauges"/>
+  /// z paskiem narzędzi i etykietą rodzaju przyrządów oraz czasu próbki.
+  /// </summary>
+  /// <remarks>
+  /// Komponent <see cref="Display"/> jest tworzony dynamicznie w czasie uruchomienia
+  /// (z pominięciem trybu projektowania <c>csDesigning</c>) i wypełnia obszar klienta ramki.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TApplication">Wymaga wywołania w głównym wątku interfejsu VCL.</permission>
   TfraEngines = Class(TFrame)
     Actions     : TActionList;
     aWindow     : TAction;
@@ -17,16 +31,42 @@ Interface
     lTime       : TLabel;
     ToolBar1    : TToolBar;
     ToolButton2 : TToolButton;
+    /// <summary>
+    /// Obsługuje zmianę rozmiaru ramki, wymuszając przerysowanie przyrządów silnikowych.
+    /// </summary>
+    /// <param name="Sender">Obiekt zgłaszający zdarzenie zmiany rozmiaru.</param>
     Procedure FrameResize(Sender : TObject);
    Private
     fLocalized : Boolean;
     fDisplay   : TEngineGauges;
    Protected
+    /// <summary>
+    /// Przypisuje kontrolkę nadrzędną i jednorazowo lokalizuje etykiety ramki w czasie działania.
+    /// </summary>
+    /// <param name="AParent">Docelowa kontrolka nadrzędna lub <c>nil</c>.</param>
     Procedure SetParent(AParent : TWinControl); Override;
    Public
-    Constructor Create  (AOwner : TComponent); Override;
+    /// <summary>
+    /// Inicjalizuje ramkę i tworzy wewnętrzny wyświetlacz <see cref="Display"/>
+    /// (poza trybem projektowania).
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu zarządzający jego czasem życia.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Ustawia bieżący punkt telemetrii na wyświetlaczu silnikowym oraz aktualizuje
+    /// nagłówek <see cref="lTime"/> nazwą profilu przyrządów i czasem próbki.
+    /// </summary>
+    /// <param name="Plot">Dane wykresu lotu zawierające serię próbek telemetrycznych.</param>
+    /// <param name="Index">Indeks wybranej próbki w <paramref name="Plot"/>.</param>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer);
+    /// <summary>
+    /// Czyści stan wyświetlacza silnikowego oraz etykietę czasu <see cref="lTime"/>.
+    /// </summary>
     Procedure   Clear;
+    /// <summary>
+    /// Wewnętrzny komponent renderujący wskaźniki silnikowe.
+    /// </summary>
+    /// <value>Instancja <see cref="EngineGaugesU.TEngineGauges"/> lub <c>nil</c> w trybie projektowania.</value>
     Property Display : TEngineGauges Read fDisplay;
   End;
 

@@ -1,4 +1,14 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Czytnik obszarów SimConnect Client Data w trybie tylko do odczytu dla SDK PMDG 737 NG3.
+/// </summary>
+/// <remarks>
+/// Subskrybuje 3 obszary danych: główną strukturę <c>PMDG_NG3_Data</c> (indeks 0) oraz dwa ekrany CDU
+/// (<c>PMDG_NG3_CDU_0..1</c>, indeksy 1..2). Automatycznie ponawia połączenie po rozłączeniu symulatora
+/// lub braku danych przez 30 sekund.
+/// </remarks>
+/// <seealso cref="PMDGNG3CatalogU"/>
+/// <seealso cref="PMDGNG3DecodeU"/>
 Unit PMDGNG3ReaderU;
 
 Interface
@@ -7,6 +17,10 @@ Interface
   Winapi.Windows, System.SysUtils, System.Generics.Collections, PMDGNG3CatalogU, LocalizationU;
 
  Type
+  /// <summary>
+  /// Klasa zarządzająca połączeniem SimConnect z obszarami Client Data samolotu PMDG 737 NG3.
+  /// </summary>
+  /// <threadsafety static="true" instance="false"/>
   TPMDGNG3Reader = Class
    Private
     fLib        : HMODULE;
@@ -31,20 +45,59 @@ Interface
     Procedure Connect;
     Procedure Receive(p : Pointer; Size : DWORD; NowTick : UInt64);
    Public
-    Constructor Create  (Const DLL : String = '');
+    /// <summary>
+    /// Tworzy instancję czytnika PMDG 737 NG3 bez natychmiastowego łączenia z symulatorem.
+    /// </summary>
+    /// <param name="DLL">
+    /// Opcjonalna ścieżka do biblioteki <c>SimConnect.dll</c>. Pusty ciąg oznacza użycie pliku obok pliku wykonywalnego.
+    /// </param>
+    Constructor Create(Const DLL : String = '');
+    /// <summary>
+    /// Zamyka aktywne połączenie SimConnect i zwalnia zasoby wewnętrzne czytnika.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Zamyka sesję SimConnect, zwalnia bibliotekę DLL i zeruje zbuforowane migawki wszystkich 3 obszarów.
+    /// </summary>
     Procedure   Close;
+    /// <summary>
+    /// Nawiązuje połączenie (jeśli rozłączone), odbiera oczekujące komunikaty SimConnect (do 512 na wywołanie)
+    /// i nadzoruje limit czasu oczekiwania na pierwsze dane.
+    /// </summary>
     Procedure   Tick;
+    /// <summary>
+    /// Zwraca kopię ostatnio odebranego bufora dla wskazanego obszaru Client Data oraz jego wiek w milisekundach.
+    /// </summary>
+    /// <param name="Area">Indeks obszaru: <c>0</c> = dane główne, <c>1..2</c> = CDU 0..1.</param>
+    /// <param name="Data">Wyjściowa kopia bufora bajtów (pusta, gdy brak ważnych danych).</param>
+    /// <param name="AgeMS">Wiek migawki w milisekundach względem bieżącego licznika <c>GetTickCount64</c>.</param>
+    /// <returns>
+    /// <c>True</c>, jeżeli obszar ma ważny, nieuszkodzony bufor; w przeciwnym razie <c>False</c>.
+    /// </returns>
     Function    Snapshot(Area : Integer; Out Data : TBytes; Out AgeMS : UInt64) : Boolean;
+    /// <summary>
+    /// Ostatni komunikat błędu połączenia, mapowania lub wyjątku SimConnect (pusty przy braku błędu).
+    /// </summary>
+    /// <value>Tekstowy opis ostatniego błędu.</value>
     Property LastError : String Read fError;
     {$IFDEF PORT_TEST}
+    /// <summary>
+    /// Wstrzykuje surowy pakiet SimConnect bezpośrednio do odbiornika (dostępne wyłącznie przy zdefiniowanym <c>PORT_TEST</c>).
+    /// </summary>
+    /// <param name="p">Wskaźnik na strukturę <c>SIMCONNECT_RECV</c>.</param>
+    /// <param name="Size">Rozmiar pakietu w bajtach.</param>
+    /// <param name="NowTick">Znacznik czasu w milisekundach używany w testach deterministycznych.</param>
     Procedure Feed(p : Pointer; Size : DWORD; NowTick : UInt64); {$ENDIF}
   End;
 
  Const
+  /// <summary>Identyfikatory obszarów Client Data SimConnect dla danych głównych oraz CDU 0..1.</summary>
   PMDGAreaIDs : Array [0..2] Of DWORD = (PMDGDataID, PMDGCDU0ID, PMDGCDU1ID);
+/// <summary>Identyfikatory definicji Client Data SimConnect odpowiadające poszczególnym obszarom.</summary>
   PMDGAreaDefinitions : Array [0..2] Of DWORD = (PMDGDataDefinition, PMDGCDU0Definition, PMDGCDU1Definition);
+/// <summary>Oczekiwane rozmiary w bajtach dla każdego z 3 obszarów Client Data PMDG 737 NG3.</summary>
   PMDGAreaSizes : Array [0..2] Of Integer = (PMDGDataSize, PMDGCDUSize, PMDGCDUSize);
+/// <summary>Nazwy obszarów Client Data rejestrowane w SimConnect przez PMDG 737 NG3.</summary>
   PMDGAreaNames : Array [0..2] Of String = (PMDGDataName, 'PMDG_NG3_CDU_0', 'PMDG_NG3_CDU_1');
 
 Implementation

@@ -1,4 +1,8 @@
-﻿Unit FSLTLU;
+/// <summary>
+/// Zapewnia indeksowanie zainstalowanych modeli AI (FSLTL, AIG i domyślnych) z katalogów Community
+/// oraz dopasowywanie modeli i profili animacji dla odtwarzania Ghost Replay.
+/// </summary>
+Unit FSLTLU;
 
 Interface
 
@@ -6,24 +10,50 @@ Interface
   System.SysUtils, System.Classes, System.SyncObjs, System.Generics.Collections;
 
  Type
+  /// <summary>
+  /// Źródło (dostawca) modelu AI wykrytego w pakietach symulatora.
+  /// </summary>
   TAIModelProvider = (ampDefault, ampAIG, ampFSLTL);
 
+/// <summary>
+/// Wpis profilu modelu FSLTL określający prefiks tytułu, kod ICAO oraz obsługiwane zmienne animacji.
+/// </summary>
+
   TFSLTLProfile = Record
+   /// <summary>Prefiks tytułu modelu FSLTL (porównywany bez rozróżniania wielkości liter).</summary>
    Prefix : String;
-   ICAO   : String;
+   /// <summary>Kod ICAO typu samolotu przypisany do profilu.</summary>
+   ICAO : String;
+   /// <summary>Lista nazw zmiennych SimVar obsługiwanych przez model, rozdzielona znakiem <c>|</c>.</summary>
    Inputs : String;
   End;
 
+/// <summary>
+/// Metadane pojedynczego modelu samolotu AI odczytane z plików <c>aircraft.cfg</c>.
+/// </summary>
+
   TAIModelInfo = Record
-   Title        : String;
-   Livery       : String;
-   ICAO         : String;
-   Airline      : String;
+   /// <summary>Pełny tytuł wariantu (<c>title</c>) używany w SimConnect.</summary>
+   Title : String;
+   /// <summary>Nazwa malowania (livery).</summary>
+   Livery : String;
+   /// <summary>Kod ICAO typu samolotu.</summary>
+   ICAO : String;
+   /// <summary>Kod lub nazwa linii lotniczej.</summary>
+   Airline : String;
+   /// <summary>Znaki rejestracyjne malowania.</summary>
    Registration : String;
-   Variation    : String;
-   Model        : String;
-   Provider     : TAIModelProvider;
+   /// <summary>Nazwa wariantu (<c>ui_variation</c>).</summary>
+   Variation : String;
+   /// <summary>Nazwa modelu bazowego.</summary>
+   Model : String;
+   /// <summary>Rozpoznany dostawca modelu (<see cref="TAIModelProvider"/>).</summary>
+   Provider : TAIModelProvider;
   End;
+
+/// <summary>
+/// Wątek skanujący w tle pakiety MSFS w celu zbudowania inwentarza dostępnych modeli AI.
+/// </summary>
 
   TAIModelInventory = Class(TThread)
    Private
@@ -32,17 +62,58 @@ Interface
     fModels  : TArray<TAIModelInfo>;
     fError   : String;
    Protected
+    /// <summary>Wyszukuje katalogi Community i wywołuje <see cref="ReadAIModels"/>.</summary>
     Procedure Execute; Override;
    Public
+    /// <summary>
+    /// Tworzy i uruchamia wątek skanowania modeli AI dla podanych ścieżek danych użytkownika.
+    /// </summary>
+    /// <param name="LocalData">Ścieżka katalogu LocalAppData.</param>
+    /// <param name="RoamingData">Ścieżka katalogu RoamingAppData.</param>
     Constructor Create(Const LocalData, RoamingData : String);
+    /// <summary>
+    /// Kończy pracę wątku i oczekuje na jego zatrzymanie.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Zwraca kopię tablicy wykrytych modeli AI po zakończeniu skanowania.
+    /// </summary>
+    /// <returns>Tablica rekordów <see cref="TAIModelInfo"/>.</returns>
     Function    Models : TArray<TAIModelInfo>;
+    /// <summary>Komunikat błędu, jeśli skanowanie napotkało wyjątek; w przeciwnym razie pusty napis.</summary>
+    /// <value>Tekst błędu lub pusty ciąg.</value>
     Property Error : String Read fError;
   End;
 
+/// <summary>
+/// Wyszukuje najlepszy (najdłuższy dopasowany prefiks) profil FSLTL dla podanego tytułu modelu.
+/// </summary>
+/// <param name="Title">Tytuł samolotu w symulatorze.</param>
+/// <returns>Indeks w tablicy profili FSLTL albo <c>-1</c>, jeśli tytuł nie pasuje do żadnego profilu.</returns>
+
  Function FSLTLProfileIndex(Const Title : String) : Integer;
+ /// <summary>
+ /// Sprawdza, czy model FSLTL o podanym tytule wykorzystuje wskazaną zmienną SimVar do animacji.
+ /// </summary>
+ /// <param name="Title">Tytuł modelu samolotu.</param>
+ /// <param name="SimVar">Nazwa zmiennej SimVar (z opcjonalnym indeksem po dwukropku).</param>
+ /// <returns><c>True</c>, jeśli profil FSLTL deklaruje obsługę tej zmiennej; w przeciwnym razie <c>False</c>.</returns>
  Function FSLTLUses(Const Title, SimVar : String) : Boolean;
+ /// <summary>
+ /// Oblicza punktację dopasowania modelu AI do nagranego samolotu na podstawie ICAO, linii, rejestracji i tytułu.
+ /// </summary>
+ /// <param name="Model">Kandydat z inwentarza modeli AI.</param>
+ /// <param name="ICAO">Kod ICAO nagranego samolotu.</param>
+ /// <param name="Airline">Linia lotnicza nagranego lotu.</param>
+ /// <param name="Registration">Rejestracja nagranego samolotu.</param>
+ /// <param name="AircraftTitle">Pełny tytuł nagranego samolotu.</param>
+ /// <returns>Wynik punktowy dopasowania (wyższa wartość oznacza lepsze dopasowanie).</returns>
  Function AIModelMatchScore(Const Model : TAIModelInfo; Const ICAO, Airline, Registration, AircraftTitle : String) : Integer;
+ /// <summary>
+ /// Skanuje wskazane katalogi Community i wczytuje listę wszystkich modeli AI z plików <c>aircraft.cfg</c>.
+ /// </summary>
+ /// <param name="Communities">Tablica ścieżek do katalogów Community symulatora.</param>
+ /// <returns>Tablica odnalezionych modeli <see cref="TAIModelInfo"/>.</returns>
  Function ReadAIModels(Const Communities : TArray<String>) : TArray<TAIModelInfo>;
 
 Implementation

@@ -1,4 +1,8 @@
-﻿Unit DockPreviewU;
+/// <summary>
+/// Zapewnia nowoczesny podgląd ramki dokowania VCL realizowany za pomocą półprzezroczystego okna
+/// warstwowego zamiast domyślnego rysowania XOR po pulpicie.
+/// </summary>
+Unit DockPreviewU;
 
 Interface
 
@@ -6,16 +10,42 @@ Interface
   Winapi.Windows, System.Types, Vcl.Controls;
 
  Type
+  /// <summary>
+  /// Obiekt przeciągania i dokowania VCL zastępujący domyślną ramkę XOR rzeczywistym oknem
+  /// warstwowym (<c>WS_EX_LAYERED</c>) z wyciętym wnętrzem.
+  /// </summary>
+  /// <remarks>
+  /// Protokół dokowania VCL pozostaje niezmieniony; nadpisane są wyłącznie metody rysowania
+  /// i ukrywania obrazu podglądu.
+  /// </remarks>
   // The docking protocol remains VCL's; only its desktop XOR image is replaced.
   TWindowDragDockObject = Class(TDragDockObjectEx)
    Private
     fPreview : HWND;
    Protected
+    /// <summary>
+    /// Tworzy (w razie potrzeby) i pozycjonuje półprzezroczyste okno ramki podglądu w obszarze <c>DockRect</c>.
+    /// </summary>
     Procedure DrawDragDockImage; Override;
+    /// <summary>
+    /// Ukrywa okno podglądu dokowania.
+    /// </summary>
     Procedure EraseDragDockImage; Override;
+    /// <summary>
+    /// Informuje VCL, że nie ma potrzeby wymazywania poprzedniego obrazu przed przesunięciem,
+    /// ponieważ przesuwane jest rzeczywiste okno systemowe.
+    /// </summary>
+    /// <returns>Zawsze zwraca <c>False</c>.</returns>
     Function  GetEraseWhenMoving : Boolean; Override;
    Public
+    /// <summary>
+    /// Niszczy okno podglądu dokowania (jeśli zostało utworzone) i zwalnia obiekt.
+    /// </summary>
     Destructor Destroy; Override;
+    /// <summary>
+    /// Uchwyt Win32 okna podglądu dokowania lub <c>0</c>, jeśli okno nie zostało jeszcze utworzone.
+    /// </summary>
+    /// <value>Uchwyt <c>HWND</c> okna podglądu.</value>
     Property PreviewHandle : HWND Read fPreview;
   End;
 

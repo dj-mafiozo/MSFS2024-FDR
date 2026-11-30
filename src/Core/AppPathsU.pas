@@ -1,4 +1,12 @@
 {$StackFrames On}
+/// <summary>
+///  Zarządzanie ścieżkami danych aplikacji, blokadą pojedynczej instancji oraz bezpieczną migracją magazynu danych.
+/// </summary>
+/// <remarks>
+///  Jednostka udostępnia muteks pojedynczej instancji aplikacji, obsługę argumentu podglądu pliku
+///  <c>.mfzr</c>, wyznaczanie katalogu wykonywalnego i katalogu danych użytkownika (<c>%LOCALAPPDATA%\MSFS24-FDR</c>
+///  lub katalogu testowego w trybie <c>PORT_TEST</c>) oraz atomową migrację bazy SQLite i plików ustawień.
+/// </remarks>
 Unit AppPathsU;
 
 Interface
@@ -6,11 +14,87 @@ Interface
  Uses
   Winapi.Windows, System.SysUtils;
 
+/// <summary>
+///  Tworzy lub przejmuje nazwany muteks pojedynczej instancji aplikacji (<c>MSFS24-FDR-Run_Once</c>).
+/// </summary>
+/// <returns>
+///  Uchwyt utworzonego muteksu, gdy bieżący proces jest pierwszą instancją, albo <c>0</c>,
+///  jeżeli inna instancja aplikacji już działa.
+/// </returns>
+/// <exception cref="System.SysUtils.EOSError">
+///  Zgłaszany przez <c>RaiseLastOSError</c>, gdy wywołanie <c>CreateMutex</c> zakończy się błędem systemu Windows.
+/// </exception>
+
  Function AcquireApplicationMutex : THandle;
+
+ /// <summary>
+ ///  Zwraca pełną ścieżkę do pliku nagrania <c>.mfzr</c> przekazanego jako jedyny argument wiersza poleceń.
+ /// </summary>
+ /// <returns>
+ ///  Rozwinięta ścieżka do istniejącego pliku <c>.mfzr</c> lub pusty łańcuch, gdy nie uruchomiono trybu podglądu.
+ /// </returns>
  Function PreviewRecordingArgument : String;
+
+ /// <summary>
+ ///  Zwraca katalog pliku wykonywalnego aplikacji bez końcowego separatora ścieżki.
+ /// </summary>
+ /// <returns>Ścieżka do katalogu zawierającego plik EXE aplikacji.</returns>
  Function ApplicationDirectory : String;
+
+ /// <summary>
+ ///  Zwraca katalog przechowywania danych aplikacji i zapewnia jego istnienie na dysku.
+ /// </summary>
+ /// <remarks>
+ ///  W kompilacji standardowej zwraca <c>%LOCALAPPDATA%\MSFS24-FDR</c>. W kompilacji z dyrektywą
+ ///  <c>PORT_TEST</c> wykorzystuje zmienną środowiskową <c>MSFS_FDR_TEST_ROOT</c> (lub katalog aplikacji),
+ ///  aby nie naruszać danych produkcyjnych użytkownika.
+ /// </remarks>
+ /// <returns>Pełna ścieżka do istniejącego katalogu danych aplikacji.</returns>
+ /// <exception cref="System.SysUtils.Exception">
+ ///  Zgłaszany, gdy nie można odczytać katalogu <c>LocalAppData</c> lub utworzyć katalogu docelowego.
+ /// </exception>
  Function AppDataDirectory : String;
+
+ /// <summary>
+ ///  Inicjalizuje magazyn danych aplikacji i wykonuje migrację plików z katalogu programu pod osłoną muteksu.
+ /// </summary>
+ /// <remarks>
+ ///  Synchronizuje migrację pomiędzy procesami za pomocą muteksu <c>Local\MSFS24-FDR-StorageMigration</c>
+ ///  z limitem oczekiwania 30 sekund, a następnie wywołuje <see cref="MigrateAppStorage"/>.
+ /// </remarks>
+ /// <exception cref="System.SysUtils.EOSError">
+ ///  Zgłaszany, gdy nie uda się utworzyć muteksu migracji.
+ /// </exception>
+ /// <exception cref="System.SysUtils.Exception">
+ ///  Zgłaszany przy przekroczeniu czasu oczekiwania na inną instancję migrującą dane lub przy błędzie migracji.
+ /// </exception>
+ /// <seealso cref="MigrateAppStorage"/>
  Procedure InitializeAppStorage;
+
+ /// <summary>
+ ///  Migruje bazę danych SQLite (<c>flight_data.db</c> wraz z plikami WAL/SHM), ustawienia i logi
+ ///  z katalogu źródłowego do docelowego.
+ /// </summary>
+ /// <remarks>
+ ///  <para>
+ ///   Kopiowanie odbywa się najpierw do katalogu tymczasowego <c>migration.pending</c> z zablokowaniem
+ ///   zapisu plików źródłowych, a po utworzeniu znacznika <c>ready</c> pliki są przenoszone w kolejności
+ ///   zapewniającej spójność SQLite (najpierw WAL/SHM, potem główny plik bazy).
+ ///  </para>
+ ///  <para>
+ ///   W przypadku przerwania poprzedniej migracji wznowienie publikuje kompletną migawkę z katalogu
+ ///   <c>migration.pending</c>. Jeśli pliki źródłowe są tylko do odczytu (np. w <c>Program Files</c>),
+ ///   ich nieudane usunięcie po poprawnej migracji nie przerywa startu aplikacji.
+ ///  </para>
+ /// </remarks>
+ /// <param name="Source">Katalog źródłowy ze starszymi plikami danych.</param>
+ /// <param name="Destination">Docelowy katalog danych aplikacji.</param>
+ /// <exception cref="System.SysUtils.Exception">
+ ///  Zgłaszany w razie konfliktu pliku docelowego podczas wznawiania migracji.
+ /// </exception>
+ /// <exception cref="System.SysUtils.EOSError">
+ ///  Zgłaszany, gdy nie uda się zablokować plików źródłowych do odczytu lub usunąć atrybutu tylko do odczytu.
+ /// </exception>
  Procedure MigrateAppStorage(Const Source, Destination : String);
 
 Implementation

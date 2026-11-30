@@ -1,4 +1,8 @@
-﻿Unit fraA320ECAMU;
+﻿/// <summary>
+/// Jednostka zawierająca ramkę <see cref="TfraA320ECAM"/> hostującą górny (E/WD)
+/// i dolny (SD) wyświetlacz ECAM dla samolotów rodziny Airbus A320.
+/// </summary>
+Unit fraA320ECAMU;
 
 Interface
 
@@ -8,6 +12,17 @@ Interface
   Vcl.ToolWin, Vcl.ActnList, Vcl.ImgList, FlightDatabaseU, AirbusECAMU, AirbusDataU;
 
  Type
+  /// <summary>
+  /// Ramka VCL prezentująca dwa wyświetlacze ECAM (<see cref="UpperDisplay"/> i <see cref="LowerDisplay"/>)
+  /// oraz panel przycisków wyboru strony systemowej (SD) i trybu strony zarejestrowanej.
+  /// </summary>
+  /// <remarks>
+  /// Układ paneli górnego i dolnego dostosowuje się automatycznie do proporcji okna
+  /// w <see cref="FrameResize"/> (układ poziomy dla szerokich okien, pionowy dla wąskich).
+  /// Wybór strony SD aktualizuje kontekst pomocy <c>LowerPanel.HelpContext</c>.
+  /// </remarks>
+  /// <threadsafety static="false" instance="false"/>
+  /// <permission cref="Vcl.Forms.TApplication">Wymaga wywołania w głównym wątku interfejsu VCL.</permission>
   TfraA320ECAM = Class(TFrame)
     Actions      : TActionList;
     aWindow      : TAction;
@@ -34,19 +49,56 @@ Interface
     ToolBar1     : TToolBar;
     ToolButton2  : TToolButton;
     UpperPanel   : TPanel;
+    /// <summary>
+    /// Przelicza wysokość paska wyboru stron ECAM oraz orientację podziału
+    /// między <see cref="UpperPanel"/> i <see cref="LowerPanel"/>.
+    /// </summary>
+    /// <param name="Sender">Obiekt zgłaszający zdarzenie zmiany rozmiaru.</param>
     Procedure FrameResize(Sender : TObject);
-    Procedure PageClick  (Sender : TObject);
+    /// <summary>
+    /// Przełącza aktywną stronę dolnego wyświetlacza ECAM (SD) na podstawie
+    /// właściwości <c>Tag</c> klikniętego przycisku <c>TSpeedButton</c>.
+    /// </summary>
+    /// <param name="Sender">Przycisk strony ECAM wywołujący zdarzenie.</param>
+    Procedure PageClick(Sender : TObject);
    Private
     fUpper     : TAirbusEWD;
     fLower     : TAirbusSD;
     fLocalized : Boolean;
    Protected
+    /// <summary>
+    /// Przypisuje kontrolkę nadrzędną i jednorazowo lokalizuje etykiety ramki w czasie działania.
+    /// </summary>
+    /// <param name="AParent">Docelowa kontrolka nadrzędna lub <c>nil</c>.</param>
     Procedure SetParent(AParent : TWinControl); Override;
    Public
-    Constructor Create  (AOwner : TComponent); Override;
+    /// <summary>
+    /// Inicjalizuje ramkę oraz tworzy wewnętrzne wyświetlacze <see cref="UpperDisplay"/>
+    /// i <see cref="LowerDisplay"/> (poza trybem projektowania).
+    /// </summary>
+    /// <param name="AOwner">Właściciel komponentu zarządzający jego czasem życia.</param>
+    Constructor Create(AOwner : TComponent); Override;
+    /// <summary>
+    /// Aktualizuje oba wyświetlacze ECAM dla wskazanego punktu telemetrii,
+    /// odświeża etykietę czasu <see cref="lTime"/> oraz podpowiedź źródła strony zarejestrowanej.
+    /// </summary>
+    /// <param name="Plot">Dane wykresu lotu zawierające serię próbek telemetrycznych.</param>
+    /// <param name="Index">Indeks wybranej próbki w <paramref name="Plot"/>.</param>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer);
+    /// <summary>
+    /// Czyści oba wyświetlacze ECAM, przywraca tryb strony zarejestrowanej (<c>Page = -1</c>)
+    /// oraz zeruje etykietę czasu.
+    /// </summary>
     Procedure   Clear;
+    /// <summary>
+    /// Górny wyświetlacz ECAM (Engine/Warning Display).
+    /// </summary>
+    /// <value>Instancja <see cref="AirbusECAMU.TAirbusEWD"/> lub <c>nil</c> w trybie projektowania.</value>
     Property UpperDisplay : TAirbusEWD Read fUpper;
+    /// <summary>
+    /// Dolny wyświetlacz ECAM (System Display).
+    /// </summary>
+    /// <value>Instancja <see cref="AirbusECAMU.TAirbusSD"/> lub <c>nil</c> w trybie projektowania.</value>
     Property LowerDisplay : TAirbusSD Read fLower;
   End;
 

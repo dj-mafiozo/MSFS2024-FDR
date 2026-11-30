@@ -1,4 +1,5 @@
 ﻿{$StackFrames On}
+/// <summary>Asynchroniczne pobieranie i dekodowanie rzeczywistych depesz METAR z serwisu <c>aviationweather.gov</c>.</summary>
 Unit MetarU;
 
 Interface
@@ -9,22 +10,40 @@ Interface
   Data.DB, FireDAC.Comp.Client, FlightDatabaseU, AppLogU;
 
  Type
+  /// <summary>Wątek roboczy pobierający pojedynczą depeszę METAR przez HTTP i dekodujący odpowiedź JSON.</summary>
   TMetarWorker = Class(TThread)
    Protected
+    /// <summary>Wykonuje zapytanie HTTP do API METAR i zapisuje wynik lub komunikat błędu w polach wątku.</summary>
     Procedure Execute; Override;
    Public
-    Station     : String;
-    TableName   : String;
-    ReportText  : String;
+    /// <summary>Kod ICAO stacji, dla której pobierany jest raport.</summary>
+    Station : String;
+    /// <summary>Nazwa tabeli zdarzenia w bazie (<c>trip_liftoffs</c> lub <c>trip_touchdowns</c>).</summary>
+    TableName : String;
+    /// <summary>Zdekodowana surowa treść depeszy METAR.</summary>
+    ReportText : String;
+    /// <summary>Czas obserwacji wybranej depeszy w formacie ISO 8601 UTC.</summary>
     ObservedUTC : String;
-    FetchedUTC  : String;
-    Error       : String;
-    RowID       : Integer;
-    TargetUTC   : String;
-    JSON        : String;
-    Endpoint    : String;
+    /// <summary>Czas pobrania odpowiedzi w formacie ISO 8601 UTC.</summary>
+    FetchedUTC : String;
+    /// <summary>Komunikat błędu w przypadku niepowodzenia pobrania lub parsowania.</summary>
+    Error : String;
+    /// <summary>Identyfikator wiersza zdarzenia w tabeli <see cref="TableName"/>.</summary>
+    RowID : Integer;
+    /// <summary>Opcjonalny docelowy czas UTC dla zapytań historycznych.</summary>
+    TargetUTC : String;
+    /// <summary>Surowa odpowiedź JSON zwrócona przez serwer.</summary>
+    JSON : String;
+    /// <summary>Adres URL punktu końcowego API METAR.</summary>
+    Endpoint : String;
+    /// <summary>Tworzy uśpiony wątek pobierania depeszy METAR dla wskazanej stacji i zdarzenia.</summary>
+    /// <param name="ICAO">Czteroliterowy kod ICAO lotniska.</param>
+    /// <param name="Table_">Nazwa tabeli zdarzenia w bazie danych.</param>
+    /// <param name="ID">Identyfikator wiersza zdarzenia.</param>
     Constructor Create(Const ICAO, Table_ : String; ID : Integer);
   End;
+
+/// <summary>Usługa zarządzająca pobieraniem bieżących i historycznych depesz METAR oraz współpracująca z usługą pogody symulatora.</summary>
 
   TMetarService = Class
    Private
@@ -34,15 +53,39 @@ Interface
     fNext       : UInt64;
     Procedure FinishRequest;
    Public
+    /// <summary>Adres URL punktu końcowego API METAR (domyślnie <c>https://aviationweather.gov/api/data/metar</c>).</summary>
     Endpoint : String;
-    Procedure   AttachBridge     (Bridge : TRouteBridge);
-    Constructor Create           (DB : TFlightDatabase);
+    /// <summary>Podłącza lub odłącza mostek <see cref="TRouteBridge"/> na potrzeby pobierania pogody z symulatora.</summary>
+    /// <param name="Bridge">Instancja mostka lub <c>Nil</c> w celu odłączenia.</param>
+    Procedure   AttachBridge(Bridge : TRouteBridge);
+    /// <summary>Tworzy usługę METAR powiązaną ze wskazaną bazą danych lotów.</summary>
+    /// <param name="DB">Baza danych lotów.</param>
+    Constructor Create(DB : TFlightDatabase);
+    /// <summary>Kończy bieżący wątek pobierania, zapisuje wynik i zwalnia powiązaną usługę pogody symulatora.</summary>
     Destructor  Destroy; Override;
+    /// <summary>Oznacza zdarzenia startu i lądowania wybranego lotu do pobrania historycznych depesz METAR.</summary>
+    /// <param name="Trip">Identyfikator lotu (trip) w bazie danych.</param>
+    /// <exception cref="Exception">Zgłaszany, gdy lot nie zawiera zdarzeń z poprawnym kodem ICAO i czasem UTC.</exception>
     Procedure   RequestHistorical(Trip : Integer);
+    /// <summary>Cyklicznie obsługuje kolejkę zapytań METAR, odbiera zakończone wątki oraz wywołuje <c>Tick</c> usługi pogody symulatora.</summary>
     Procedure   Tick;
   End;
 
+/// <summary>Dekoduje najnowszą depeszę METAR dla wskazanej stacji z tablicy JSON zwróconej przez API.</summary>
+/// <param name="JSON">Surowa odpowiedź JSON z serwisu METAR.</param>
+/// <param name="Station">Kod ICAO szukanej stacji.</param>
+/// <param name="ReportText">Zwracana surowa treść depeszy METAR.</param>
+/// <param name="ObservedUTC">Zwracany czas obserwacji w formacie ISO 8601 UTC.</param>
+/// <exception cref="Exception">Zgłaszany przy niepoprawnym JSON lub braku pasującej depeszy.</exception>
+
  Procedure DecodeMetar(Const JSON, Station : String; Out ReportText, ObservedUTC : String);
+ /// <summary>Dekoduje najnowszą depeszę METAR niepóźniejszą niż <paramref name="TargetUTC"/> (w oknie do 3 godzin wstecz).</summary>
+ /// <param name="JSON">Surowa odpowiedź JSON z serwisu METAR.</param>
+ /// <param name="Station">Kod ICAO szukanej stacji.</param>
+ /// <param name="TargetUTC">Docelowy czas UTC w formacie ISO 8601 lub pusty ciąg dla najnowszej depeszy.</param>
+ /// <param name="ReportText">Zwracana surowa treść depeszy METAR.</param>
+ /// <param name="ObservedUTC">Zwracany czas obserwacji w formacie ISO 8601 UTC.</param>
+ /// <exception cref="Exception">Zgłaszany przy błędnej dacie docelowej, niepoprawnym JSON lub braku depeszy w oknie czasowym.</exception>
  Procedure DecodeMetarForTime(Const JSON, Station, TargetUTC : String; Out ReportText, ObservedUTC : String);
 
 Implementation

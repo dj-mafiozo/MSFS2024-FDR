@@ -1,4 +1,5 @@
 ﻿{$StackFrames On}
+/// <summary>Model danych planu lotu oraz parsery plików MSFS <c>.PLN</c> i tras JSON z EFB.</summary>
 Unit FlightPlanU;
 
 Interface
@@ -9,56 +10,114 @@ Interface
   Winapi.ActiveX, System.StrUtils;
 
  Type
+  /// <summary>Pojedynczy punkt nawigacyjny lub odcinek trasy w planie lotu.</summary>
   TPlanPoint = Record
-   Ident               : String;
-   ProcedureName       : String;
-   ConstraintText      : String;
-   LegType             : String;
-   MissedApproach      : Boolean;
-   Course              : Double;
-   RouteDistance       : Double;
-   ArcLat              : Double;
-   ArcLon              : Double;
-   Altitude1           : Double;
-   Altitude2           : Double;
-   SpeedLimit          : Double;
-   TurnDirection       : Integer;
+   /// <summary>Identyfikator punktu nawigacyjnego (np. kod ICAO lotniska lub nazwa waypointu).</summary>
+   Ident : String;
+   /// <summary>Nazwa procedury (SID, STAR lub podejścia), do której należy punkt.</summary>
+   ProcedureName : String;
+   /// <summary>Czytelny opis ograniczeń wysokościowych i prędkościowych punktu.</summary>
+   ConstraintText : String;
+   /// <summary>Kod typu odcinka procedury (np. <c>TF</c>, <c>CF</c>, <c>DF</c>, <c>RF</c>).</summary>
+   LegType : String;
+   /// <summary>Określa, czy punkt należy do procedury nieudanego podejścia (missed approach).</summary>
+   MissedApproach : Boolean;
+   /// <summary>Kurs odcinka w stopniach.</summary>
+   Course : Double;
+   /// <summary>Długość odcinka.</summary>
+   RouteDistance : Double;
+   /// <summary>Szerokość geograficzna środka łuku (stopnie).</summary>
+   ArcLat : Double;
+   /// <summary>Długość geograficzna środka łuku (stopnie).</summary>
+   ArcLon : Double;
+   /// <summary>Pierwsze ograniczenie wysokościowe.</summary>
+   Altitude1 : Double;
+   /// <summary>Drugie ograniczenie wysokościowe.</summary>
+   Altitude2 : Double;
+   /// <summary>Ograniczenie prędkości w węzłach.</summary>
+   SpeedLimit : Double;
+   /// <summary>Kierunek zakrętu dla odcinka procedury.</summary>
+   TurnDirection : Integer;
+   /// <summary>Typ ograniczenia wysokościowego.</summary>
    AltitudeDescription : Integer;
-   TrueCourse          : Boolean;
-   DistanceMinute      : Boolean;
-   Lat                 : Double;
-   Lon                 : Double;
-   BreakBefore         : Boolean;
+   /// <summary>Określa, czy kurs jest rzeczywisty (<c>True</c>) czy magnetyczny (<c>False</c>).</summary>
+   TrueCourse : Boolean;
+   /// <summary>Określa, czy <see cref="RouteDistance"/> jest wyrażona w minutach lotu.</summary>
+   DistanceMinute : Boolean;
+   /// <summary>Szerokość geograficzna punktu w stopniach.</summary>
+   Lat : Double;
+   /// <summary>Długość geograficzna punktu w stopniach.</summary>
+   Lon : Double;
+   /// <summary>Określa przerwę ciągłości (discontinuity) przed tym punktem.</summary>
+   BreakBefore : Boolean;
   End;
 
+/// <summary>Reprezentacja aktywnego lub zapisanego planu lotu wraz z metadanymi procedur i listą punktów trasy.</summary>
+
   TFlightPlan = Class
-   DepartureICAO      : String;
-   DestinationICAO    : String;
-   SID                : String;
-   STAR               : String;
-   SIDTransition      : String;
-   STARTransition     : String;
-   DepartureRunway    : String;
-   DestinationRunway  : String;
-   ApproachType       : String;
-   ApproachRunway     : String;
-   ApproachSuffix     : String;
+   /// <summary>Kod ICAO lotniska wylotu.</summary>
+   DepartureICAO : String;
+   /// <summary>Kod ICAO lotniska docelowego.</summary>
+   DestinationICAO : String;
+   /// <summary>Nazwa procedury odlotu SID.</summary>
+   SID : String;
+   /// <summary>Nazwa procedury dolotu STAR.</summary>
+   STAR : String;
+   /// <summary>Nazwa tranzycji dla procedury SID.</summary>
+   SIDTransition : String;
+   /// <summary>Nazwa tranzycji dla procedury STAR.</summary>
+   STARTransition : String;
+   /// <summary>Oznaczenie pasa startowego lotniska wylotu.</summary>
+   DepartureRunway : String;
+   /// <summary>Oznaczenie pasa startowego lotniska docelowego.</summary>
+   DestinationRunway : String;
+   /// <summary>Typ podejścia (np. <c>ILS</c>, <c>RNAV</c>).</summary>
+   ApproachType : String;
+   /// <summary>Oznaczenie pasa docelowego podejścia.</summary>
+   ApproachRunway : String;
+   /// <summary>Sufiks podejścia (np. <c>Y</c>, <c>Z</c>).</summary>
+   ApproachSuffix : String;
+   /// <summary>Nazwa tranzycji podejścia.</summary>
    ApproachTransition : String;
-   ProcedureData      : String;
-   BasePoints         : TArray<TPlanPoint>;
+   /// <summary>Zserializowane dane procedur pobrane z SimConnect dla rozwinięcia trasy.</summary>
+   ProcedureData : String;
+   /// <summary>Pierwotna tablica punktów trasy przed rozwinięciem procedur.</summary>
+   BasePoints : TArray<TPlanPoint>;
+   /// <summary>Flaga oznaczająca, czy zapisano już punkty bazowe w <see cref="BasePoints"/>.</summary>
    BasePointsCaptured : Boolean;
-   Source             : String;
-   Path               : String;
-   Format             : String;
-   Raw                : String;
-   Summary            : String;
-   Points             : TList<TPlanPoint>;
+   /// <summary>Nazwa źródła planu lotu (np. <c>SimConnect PLN</c>, <c>MSFS EFB</c>).</summary>
+   Source : String;
+   /// <summary>Ścieżka do pliku źródłowego planu lotu.</summary>
+   Path : String;
+   /// <summary>Format źródłowy planu (<c>PLN</c>, <c>EFB_JSON</c>).</summary>
+   Format : String;
+   /// <summary>Surowa treść źródłowa planu lotu.</summary>
+   Raw : String;
+   /// <summary>Krótkie tekstowe podsumowanie trasy i procedur.</summary>
+   Summary : String;
+   /// <summary>Lista punktów trasy planu lotu.</summary>
+   Points : TList<TPlanPoint>;
+   /// <summary>Tworzy pusty obiekt planu lotu i inicjalizuje listę <see cref="Points"/>.</summary>
    Constructor Create;
+   /// <summary>Zwalnia listę punktów planu lotu.</summary>
    Destructor  Destroy; Override;
   End;
 
+/// <summary>Uzupełnia brakujące nazwy procedur (SID, STAR, pasy) w planie lotu na podstawie danych JSON z SimBrief.</summary>
+/// <param name="Plan">Plan lotu do uzupełnienia.</param>
+/// <param name="SimBriefJSON">Surowy ładunek JSON z SimBrief.</param>
+
  Procedure ResolvePlanNames(Plan : TFlightPlan; Const SimBriefJSON : String);
+ /// <summary>Parsuje plik planu lotu MSFS w formacie XML (<c>.PLN</c>) do obiektu <see cref="TFlightPlan"/>.</summary>
+ /// <param name="Raw">Surowa treść XML pliku <c>.PLN</c>.</param>
+ /// <param name="Path">Ścieżka pliku źródłowego zapisywana w metadanych planu.</param>
+ /// <returns>Nowo utworzony obiekt <see cref="TFlightPlan"/>.</returns>
+ /// <exception cref="Exception">Zgłaszany przy niedozwolonych deklaracjach XML (<c>DOCTYPE</c>/<c>ENTITY</c>), braku sekcji planu lub braku lotnisk.</exception>
  Function ParsePLN(Const Raw, Path : String) : TFlightPlan;
+ /// <summary>Parsuje plan lotu w formacie JSON przesłany z panelu EFB MSFS 2024.</summary>
+ /// <param name="Raw">Surowy ładunek JSON trasy EFB.</param>
+ /// <returns>Nowo utworzony obiekt <see cref="TFlightPlan"/>.</returns>
+ /// <exception cref="Exception">Zgłaszany przy niepoprawnym formacie JSON lub braku punktów trasy.</exception>
  Function ParseEFBRoute(Const Raw : String) : TFlightPlan;
 
 Implementation

@@ -1,4 +1,14 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Zbiorczy katalog profili dodatkowych statków powietrznych korzystających ze zmiennych L:Var
+/// oraz funkcja dopasowująca tytuł samolotu z symulatora do profilu.
+/// </summary>
+/// <remarks>
+/// Podczas inicjalizacji jednostki tablica <see cref="AddonFields"/> jest wypełniana polami
+/// z poszczególnych katalogów dostawców (<c>PMDGDC6</c>, <c>CSS737</c>, <c>MaddogX</c>,
+/// <c>SkySimDC9</c>, <c>SkySimMD11</c>, <c>TFDiMD11</c>, <c>AsoboBell407</c>, <c>AsoboEC135</c>).
+/// </remarks>
+/// <seealso cref="AddonLVarTypesU"/>
 Unit AddonLVarCatalogU;
 
 Interface
@@ -7,7 +17,14 @@ Interface
   AddonLVarTypesU;
 
  Type
+  /// <summary>
+  /// Alias typu <see cref="AddonLVarTypesU.TAddonLVarField"/> udostępniany wywołującym katalog.
+  /// </summary>
   TAddonLVarField = AddonLVarTypesU.TAddonLVarField;
+
+/// <summary>
+/// Alias typu <see cref="AddonLVarTypesU.TAddonLVarProfile"/> udostępniany wywołującym katalog.
+/// </summary>
 
   TAddonLVarProfile = AddonLVarTypesU.TAddonLVarProfile;
 
@@ -86,7 +103,29 @@ Interface
 { FLD- }
 
  Var
+  /// <summary>
+  /// Zbiorcza tablica wszystkich pól L:Var dla obsługiwanych profili dodatków, wypełniana w sekcji <c>Initialization</c>.
+  /// </summary>
+  /// <remarks>
+  /// Zakres indeksów dla konkretnego profilu określają pola <see cref="TAddonLVarProfile.First"/>
+  /// oraz <see cref="TAddonLVarProfile.Count"/> w tablicy <c>AddonProfiles</c>.
+  /// </remarks>
   AddonFields : Array [0..AddonFieldCount - 1] Of TAddonLVarField;
+
+/// <summary>
+/// Sprawdza, czy podany tytuł statku powietrznego odpowiada określonemu profilowi dodatku.
+/// </summary>
+/// <remarks>
+/// Najpierw wykonywane jest dokładne dopasowanie (bez uwzględniania wielkości liter i skrajnych spacji)
+/// do znanych wpisów z tablicy <c>AddonTitles</c>. W przypadku braku dopasowania stosowana jest
+/// heurystyka na znormalizowanej nazwie (bez myślników, podkreśleń i spacji).
+/// </remarks>
+/// <param name="Profile">Indeks profilu w tablicy <c>AddonProfiles</c> (od <c>0</c> do <c>AddonProfileCount - 1</c>).</param>
+/// <param name="Title">Tytuł statku powietrznego zgłoszony przez symulator MSFS.</param>
+/// <returns>
+/// <c>True</c>, jeżeli tytuł pasuje do wskazanego profilu; w przeciwnym razie <c>False</c>
+/// (również dla nieprawidłowego indeksu <paramref name="Profile"/>).
+/// </returns>
 
  Function MatchesAddon(Profile : Integer; Const Title : String) : Boolean;
 

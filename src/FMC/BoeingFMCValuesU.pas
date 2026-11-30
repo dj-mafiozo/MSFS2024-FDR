@@ -1,10 +1,26 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Parsuje strony osiągów Boeing FMC/CDU (<c>TAKEOFF REF</c>, <c>N1 LIMIT</c>, <c>PERF INIT</c>)
+/// i zapisuje wyodrębnione wartości w obiekcie JSON.
+/// </summary>
 Unit BoeingFMCValuesU;
 
 Interface
 
  Uses
   System.Classes, System.JSON;
+
+/// <summary>
+/// Wyodrębnia parametry osiągów z ekranu Boeing FMC i dopisuje lub aktualizuje je w <paramref name="Values"/>.
+/// </summary>
+/// <remarks>
+/// Rozpoznaje strony na podstawie pierwszego wiersza (<c>TAKEOFF REF</c>, <c>N1 LIMIT</c>,
+/// <c>PERF INIT</c> / <c>PREF INIT</c>). Istniejące klucze o tych samych nazwach w
+/// <paramref name="Values"/> są zastępowane nowymi odczytami lub <see cref="TJSONNull"/>,
+/// gdy pole na ekranie jest puste albo niepoprawne.
+/// </remarks>
+/// <param name="Lines">Wiersze tekstu ekranu CDU (24 kolumny na wiersz).</param>
+/// <param name="Values">Docelowy obiekt <see cref="TJSONObject"/> uzupełniany wyodrębnionymi polami.</param>
 
  Procedure ParseBoeingPerformance(Lines : TStrings; Values : TJSONObject);
 

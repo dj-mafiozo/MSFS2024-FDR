@@ -1,11 +1,32 @@
-﻿Unit FenixCatalogU;
+﻿/// <summary>
+/// Katalog zmiennych L:Var rodziny samolotów Fenix Simulations A320 oraz funkcja rozpoznawania tego dodatku.
+/// </summary>
+/// <remarks>
+/// Zawiera statyczną tablicę 1748 aktywnych pól (<c>FenixFields</c>), parametry paczkowania
+/// (<c>FenixBatchSize</c>, <c>FenixBatchCount</c>), sumy kontrolne i wersję pakietu źródłowego,
+/// a także historyczną tablicę wycofanych pól zachowywaną dla zgodności wstecznej nagrań.
+/// </remarks>
+/// <seealso cref="FenixReaderU"/>
+Unit FenixCatalogU;
 
 Interface
 
  Type
+  /// <summary>
+  /// Opis pojedynczej zmiennej L:Var w katalogu Fenix A320.
+  /// </summary>
   TFenixField = Record
-   Name         : String;
-   Description  : String;
+   /// <summary>
+   /// Nazwa zmiennej L:Var w modelu kokpitu Fenix (bez prefiksu <c>L:</c>).
+   /// </summary>
+   Name : String;
+   /// <summary>
+   /// Nazwa szablonu zachowania i parametru źródłowego z definicji modelu Fenix.
+   /// </summary>
+   Description : String;
+   /// <summary>
+   /// Mapa wyświetlania wartości dyskretnych w formacie <c>wartość=ETYKIETA</c> rozdzielonym <c>\r\n</c>.
+   /// </summary>
    DisplayValue : String;
   End;
 
@@ -2075,12 +2096,30 @@ Interface
    );
 { FLD-}
 
+/// <summary>
+/// Sprawdza, czy podany tytuł statku powietrznego odpowiada rodzinie samolotów Fenix A320.
+/// </summary>
+/// <remarks>
+/// Wyszukuje bez uwzględniania wielkości liter fraz <c>FENIX</c>, <c>FNX_32</c> lub <c>FNX A32</c>.
+/// </remarks>
+/// <param name="Title">Tytuł statku powietrznego zgłoszony przez symulator MSFS.</param>
+/// <returns><c>True</c>, jeżeli tytuł identyfikuje samolot Fenix; w przeciwnym razie <c>False</c>.</returns>
+
  Function IsFenixAircraft(Const Title : String) : Boolean;
 
 Implementation
 
  Uses
   System.SysUtils;
+
+/// <summary>
+/// Sprawdza, czy podany tytuł statku powietrznego odpowiada rodzinie samolotów Fenix A320.
+/// </summary>
+/// <remarks>
+/// Wyszukuje bez uwzględniania wielkości liter fraz <c>FENIX</c>, <c>FNX_32</c> lub <c>FNX A32</c>.
+/// </remarks>
+/// <param name="Title">Tytuł statku powietrznego zgłoszony przez symulator MSFS.</param>
+/// <returns><c>True</c>, jeżeli tytuł identyfikuje samolot Fenix; w przeciwnym razie <c>False</c>.</returns>
 
  Function IsFenixAircraft(Const Title : String) : Boolean;
   Var

@@ -1,4 +1,15 @@
 ﻿{$StackFrames On}
+/// <summary>
+///  Trwałe przechowywanie i odtwarzanie stanu odłączonych okien widoków oraz ich dokowania.
+/// </summary>
+/// <remarks>
+///  Jednostka zapisuje w pliku INI geometrię okien pływających (ze skalowaniem DPI/PPI i ograniczeniem
+///  do obszaru roboczego monitora), stan maksymalizacji oraz hosta dokowania, zapewniając spójne
+///  odtwarzanie układu przy kolejnym uruchomieniu aplikacji.
+/// </remarks>
+/// <permission cref="Vcl.Forms.TForm">
+///  Wszystkie operacje na formularzach VCL powinny być wykonywane wyłącznie w głównym wątku interfejsu użytkownika.
+/// </permission>
 Unit ViewStateU;
 
 Interface
@@ -8,13 +19,27 @@ Interface
   System.Generics.Collections, Vcl.Forms;
 
  Type
+  /// <summary>
+  ///  Wpis rejestru pojedynczego widoku zarządzanego przez <see cref="TViewStateStore"/>.
+  /// </summary>
   TViewStateEntry = Class
-   ID     : String;
+   /// <summary>Stabilny, pisany małymi literami identyfikator widoku (znaki <c>a-z</c>, <c>0-9</c>, <c>_</c>, <c>-</c>).</summary>
+   ID : String;
+   /// <summary>Zdarzenie przełączające widok pomiędzy trybem osadzonym a odłączonym oknem.</summary>
    Toggle : TNotifyEvent;
+   /// <summary>Aktualnie otwarte okno odłączonego widoku lub <c>nil</c>, gdy widok jest osadzony.</summary>
    Window : TForm;
   End;
 
 // The configuration remains owned by the caller and must outlive this store.
+
+/// <summary>
+///  Magazyn stanu widoków odpowiedzialny za rejestrację, zapis i odtwarzanie odłączonych okien i dokowania.
+/// </summary>
+/// <remarks>
+///  Przekazany obiekt <see cref="System.IniFiles.TCustomIniFile"/> pozostaje własnością wywołującego
+///  i musi istnieć co najmniej tak długo jak instancja <see cref="TViewStateStore"/>.
+/// </remarks>
 
   TViewStateStore = Class
    Private
@@ -29,13 +54,72 @@ Interface
     Procedure RestoreDockHost(Entry : TViewStateEntry);
     Procedure Flush;
    Public
-    Constructor Create      (Config : TCustomIniFile);
+    /// <summary>
+    ///  Tworzy magazyn stanu widoków powiązany ze wskazaną konfiguracją INI.
+    /// </summary>
+    /// <param name="Config">Instancja pliku INI używana do odczytu i zapisu sekcji <c>view.&lt;ID&gt;</c>.</param>
+    /// <exception cref="System.SysUtils.EArgumentNilException">
+    ///  Zgłaszany, gdy <paramref name="Config"/> ma wartość <c>nil</c>.
+    /// </exception>
+    Constructor Create(Config : TCustomIniFile);
+
+    /// <summary>
+    ///  Zwalnia listę zarejestrowanych wpisów widoków bez zwalniania zewnętrznej konfiguracji INI.
+    /// </summary>
     Destructor  Destroy; Override;
+
+    /// <summary>
+    ///  Rejestruje widok o podanym stabilnym identyfikatorze i akcji przełączającej jego odłączenie.
+    /// </summary>
+    /// <param name="ID">Unikalny identyfikator złożony wyłącznie ze znaków <c>a-z</c>, <c>0-9</c>, <c>_</c> lub <c>-</c>.</param>
+    /// <param name="Toggle">Zdarzenie wywoływane podczas odtwarzania w celu otwarcia odłączonego okna widoku.</param>
+    /// <exception cref="System.SysUtils.EArgumentException">
+    ///  Zgłaszany, gdy <paramref name="ID"/> jest pusty, zawiera niedozwolone znaki, jest zduplikowany
+    ///  lub gdy <paramref name="Toggle"/> nie jest przypisane.
+    /// </exception>
     Procedure   RegisterView(Const ID : String; Toggle : TNotifyEvent);
+
+    /// <summary>
+    ///  Odtwarza odłączone okna oraz ich relacje dokowania na podstawie zapisanej konfiguracji.
+    /// </summary>
+    /// <remarks>
+    ///  Operacja jest jednorazowa w cyklu życia magazynu; kolejne wywołania lub wywołanie po
+    ///  <see cref="BeginShutdown"/> nie wykonują żadnej akcji.
+    /// </remarks>
     Procedure   Restore;
-    Procedure   Opened      (Const ID : String; Window : TForm);
-    Procedure   Returned    (Const ID : String);
+
+    /// <summary>
+    ///  Rejestruje otwarcie odłączonego okna widoku, przywraca jego geometrię i dokowanie oraz zapisuje stan.
+    /// </summary>
+    /// <param name="ID">Identyfikator wcześniej zarejestrowanego widoku.</param>
+    /// <param name="Window">Nowo otwarty formularz widoku.</param>
+    /// <exception cref="System.SysUtils.EArgumentException">
+    ///  Zgłaszany, gdy widok o podanym <paramref name="ID"/> nie jest zarejestrowany, <paramref name="Window"/>
+    ///  ma wartość <c>nil</c> lub dla tego widoku okno jest już otwarte.
+    /// </exception>
+    Procedure   Opened(Const ID : String; Window : TForm);
+
+    /// <summary>
+    ///  Rejestruje powrót (zamknięcie) odłączonego okna widoku, zapisując jego ostatnią geometrię.
+    /// </summary>
+    /// <param name="ID">Identyfikator wcześniej zarejestrowanego widoku.</param>
+    /// <exception cref="System.SysUtils.EArgumentException">
+    ///  Zgłaszany, gdy widok o podanym <paramref name="ID"/> nie jest zarejestrowany.
+    /// </exception>
+    Procedure   Returned(Const ID : String);
+
+    /// <summary>
+    ///  Utrwala bieżącą geometrię i stan odłączenia wszystkich widoków przed zamykaniem aplikacji.
+    /// </summary>
+    /// <remarks>
+    ///  Po wywołaniu tej metody kolejne zdarzenia <see cref="Returned"/> podczas niszczenia formularzy
+    ///  nie nadpisują zapisanego stanu odłączenia.
+    /// </remarks>
     Procedure   BeginShutdown;
+
+    /// <summary>
+    ///  Zamyka wszystkie otwarte odłączone okna widoków i usuwa ich zapisane sekcje z konfiguracji INI.
+    /// </summary>
     Procedure   Reset;
   End;
 

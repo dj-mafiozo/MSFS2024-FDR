@@ -1,4 +1,8 @@
-﻿Unit B38MEICASU;
+/// <summary>
+/// Implementuje renderer wyświetlacza silnikowego EICAS dla Boeinga 737 MAX 8 (B38M)
+/// wraz z funkcjami pomocniczymi dla klap i masy paliwa.
+/// </summary>
+Unit B38MEICASU;
 
 Interface
 
@@ -6,33 +10,66 @@ Interface
   System.Classes, System.Types, Vcl.Graphics, FlightDatabaseU;
 
  Type
+  /// <summary>
+  /// Zestaw zarejestrowanych parametrów pojedynczego silnika prezentowanych na EICAS B38M.
+  /// </summary>
   TEicasEngine = Record
-   N1               : Double;
-   N2               : Double;
-   EGT              : Double;
-   FuelFlow         : Double;
-   OilPressure      : Double;
-   OilTemperature   : Double;
-   OilQuantity      : Double;
-   Vibration        : Double;
-   Starter          : Double;
-   Failed           : Double;
+   /// <summary>Prędkość obrotowa wentylatora N1 w procentach.</summary>
+   N1 : Double;
+   /// <summary>Prędkość obrotowa sprężarki wysokiego ciśnienia N2 w procentach.</summary>
+   N2 : Double;
+   /// <summary>Temperatura gazów wylotowych EGT w stopniach Celsjusza.</summary>
+   EGT : Double;
+   /// <summary>Przepływ paliwa (Fuel Flow).</summary>
+   FuelFlow : Double;
+   /// <summary>Ciśnienie oleju silnikowego.</summary>
+   OilPressure : Double;
+   /// <summary>Temperatura oleju silnikowego.</summary>
+   OilTemperature : Double;
+   /// <summary>Ilość oleju silnikowego.</summary>
+   OilQuantity : Double;
+   /// <summary>Poziom wibracji silnika.</summary>
+   Vibration : Double;
+   /// <summary>Stan rozrusznika silnika.</summary>
+   Starter : Double;
+   /// <summary>Flaga awarii silnika.</summary>
+   Failed : Double;
+   /// <summary>Flaga obejścia filtra paliwa (Fuel Filter Bypass).</summary>
    FuelFilterBypass : Double;
-   ValveClosed      : Double;
+   /// <summary>Flaga zamknięcia zaworu paliwowego silnika.</summary>
+   ValveClosed : Double;
   End;
 
+/// <summary>
+/// Kompletny stan wyświetlacza EICAS B38M dla wybranego punktu lotu.
+/// </summary>
+
   TB38MEicasState = Record
-   Time         : String;
-   Engines      : Array [0..1] Of TEicasEngine;
-   TAT          : Double;
-   FuelDensity  : Double;
-   TotalFuel    : Double;
-   Fuel         : Array [0..2] Of Double; // recorded US gallons; no assumed fuel density
-   FlapLeft     : Double;
-   FlapRight    : Double;
+   /// <summary>Znacznik czasu próbki.</summary>
+   Time : String;
+   /// <summary>Parametry silników nr 1 (indeks 0) i nr 2 (indeks 1).</summary>
+   Engines : Array [0..1] Of TEicasEngine;
+   /// <summary>Temperatura całkowita powietrza (TAT).</summary>
+   TAT : Double;
+   /// <summary>Gęstość paliwa w funtach na galon amerykański.</summary>
+   FuelDensity : Double;
+   /// <summary>Całkowita masa lub ilość paliwa na pokładzie.</summary>
+   TotalFuel : Double;
+   /// <summary>Ilość paliwa w zbiornikach (lewy, centralny, prawy) w galonach US.</summary>
+   Fuel : Array [0..2] Of Double; // recorded US gallons; no assumed fuel density
+   /// <summary>Wychylenie klap lewego skrzydła w stopniach.</summary>
+   FlapLeft : Double;
+   /// <summary>Wychylenie klap prawego skrzydła w stopniach.</summary>
+   FlapRight : Double;
+   /// <summary>Wybrana pozycja dźwigni klap.</summary>
    FlapSelected : Double;
-   OilWarning   : Double;
+   /// <summary>Flaga ostrzeżenia układu olejowego.</summary>
+   OilWarning : Double;
   End;
+
+/// <summary>
+/// Renderer wyświetlacza silnikowego EICAS B38M (bufor 640x800) skalowany do zadanego prostokąta docelowego.
+/// </summary>
 
   TB38MEICAS = Class
    Private
@@ -40,16 +77,57 @@ Interface
     fBuffer : TBitmap;
     Procedure Render;
    Public
+    /// <summary>
+    /// Tworzy renderer EICAS, alokuje 32-bitowy bufor 640x800 i zeruje stan.
+    /// </summary>
     Constructor Create;
+    /// <summary>
+    /// Zwalnia wewnętrzny bufor bitmapowy.
+    /// </summary>
     Destructor  Destroy; Override;
+    /// <summary>
+    /// Resetuje wszystkie pola stanu <see cref="State"/> do wartości <c>NaN</c> lub pustych napisów.
+    /// </summary>
     Procedure   Clear;
+    /// <summary>
+    /// Wczytuje parametry silników, paliwa, TAT i klap dla wskazanego punktu wykresu lotu.
+    /// </summary>
+    /// <param name="Plot">Wykres lotu z telemetrią.</param>
+    /// <param name="Index">Indeks próbki w <paramref name="Plot"/>.</param>
     Procedure   SetPoint(Plot : TTripPlot; Index : Integer);
-    Procedure   PaintTo (Canvas : TCanvas; Const Bounds : TRect);
+    /// <summary>
+    /// Renderuje bieżący stan EICAS na podane płótno w obrębie prostokąta <paramref name="Bounds"/>.
+    /// </summary>
+    /// <param name="Canvas">Docelowe płótno <c>TCanvas</c>.</param>
+    /// <param name="Bounds">Obszar docelowy rysowania w pikselach.</param>
+    Procedure   PaintTo(Canvas : TCanvas; Const Bounds : TRect);
+    /// <summary>
+    /// Zwraca bieżący zdekodowany stan wyświetlacza EICAS.
+    /// </summary>
+    /// <value>Rekord <see cref="TB38MEicasState"/> z ostatniego wywołania <see cref="SetPoint"/>.</value>
     Property State : TB38MEicasState Read fState;
   End;
 
+/// <summary>
+/// Przelicza dyskretny indeks zapadki dźwigni klap Boeinga 737 MAX (0..8) na kąt w stopniach.
+/// </summary>
+/// <param name="Index">Indeks zapadki (0..8 odpowiadający kolejno: 0, 1, 2, 5, 10, 15, 25, 30, 40).</param>
+/// <returns>Kąt klap w stopniach albo <c>NaN</c> dla indeksu niecałkowitego lub spoza zakresu.</returns>
+
  Function B38MSelectedFlaps(Index : Double) : Double;
+ /// <summary>
+ /// Mapuje rzeczywisty kąt wychylenia klap (0..40°) na znormalizowaną pozycję wskazówki (0..1)
+ /// na nieliniowej skali wskaźnika klap B38M.
+ /// </summary>
+ /// <param name="Degrees">Kąt wychylenia klap w stopniach.</param>
+ /// <returns>Znormalizowana pozycja z zakresu <c>0..1</c> albo <c>NaN</c>, gdy wartość wejściowa jest nieprawidłowa.</returns>
  Function B38MFlapDeflection(Degrees : Double) : Double;
+ /// <summary>
+ /// Oblicza masę paliwa na podstawie objętości w galonach US i zarejestrowanej gęstości.
+ /// </summary>
+ /// <param name="Gallons">Objętość paliwa w galonach amerykańskich (nieujemna).</param>
+ /// <param name="DensityLbPerGallon">Gęstość paliwa w funtach na galon (dodatnia).</param>
+ /// <returns>Masa paliwa w funtach albo <c>NaN</c>, jeśli którykolwiek parametr jest nieprawidłowy.</returns>
  Function B38MFuelMass(Gallons, DensityLbPerGallon : Double) : Double;
 
 Implementation

@@ -1,4 +1,8 @@
 ﻿{$StackFrames On}
+/// <summary>
+/// Dekoduje metadane stylu komórek ekranu FMC/MCDU (kolor znaku, kolor tła, mała czcionka,
+/// opcjonalna nakładka) z formatu JSON zapisywanego w <c>style_json</c>.
+/// </summary>
 Unit FMCStyleU;
 
 Interface
@@ -7,11 +11,22 @@ Interface
   System.JSON, Vcl.Graphics;
 
  Type
+  /// <summary>
+  /// Wyliczony styl wizualny pojedynczej komórki znaku na wyświetlaczu CDU/MCDU.
+  /// </summary>
   TFMCCellStyle = Record
+   /// <summary>Kolor znaku (pierwszego planu).</summary>
    Foreground : TColor;
+   /// <summary>Kolor tła komórki.</summary>
    Background : TColor;
-   Small      : Boolean;
+   /// <summary>Czy znak ma być renderowany małą czcionką.</summary>
+   Small : Boolean;
   End;
+
+/// <summary>
+/// Parser i dekoder stylów ekranu FMC obsługujący kodowania <c>rgb-flags-v1</c>
+/// oraz <c>color-font-nibbles-v1</c>.
+/// </summary>
 
   TFMCStyle = Class
    Private
@@ -20,9 +35,28 @@ Interface
     fEncoding : String;
     fOverlay  : String;
    Public
+    /// <summary>
+    /// Parsuje dokument JSON stylów i przygotowuje tablicę wierszy do odczytu komórek.
+    /// </summary>
+    /// <param name="JSON">Tekst JSON z polami <c>encoding</c>, <c>rows</c> i opcjonalnie <c>overlay</c>.</param>
     Constructor Create(Const JSON : String);
+    /// <summary>Zwalnia wewnętrzne drzewo JSON stylów.</summary>
     Destructor  Destroy; Override;
-    Function    Cell  (Row, Column : Integer) : TFMCCellStyle;
+    /// <summary>
+    /// Zwraca styl wizualny komórki dla wskazanego wiersza i kolumny (0..23).
+    /// </summary>
+    /// <remarks>
+    /// Dla współrzędnych spoza zakresu lub brakujących danych zwraca styl domyślny:
+    /// biały tekst na czarnym tle, duża czcionka.
+    /// </remarks>
+    /// <param name="Row">Indeks wiersza ekranu (liczony od 0).</param>
+    /// <param name="Column">Indeks kolumny ekranu (0..23).</param>
+    /// <returns>Struktura <see cref="TFMCCellStyle"/> opisująca wygląd komórki.</returns>
+    Function    Cell(Row, Column : Integer) : TFMCCellStyle;
+    /// <summary>
+    /// Opcjonalny identyfikator lub tekst nakładki wizualnej odczytany z pola <c>overlay</c>.
+    /// </summary>
+    /// <value>Napis nakładki lub pusty napis, jeśli brak.</value>
     Property Overlay : String Read fOverlay;
   End;
 
